@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import type { components } from '../project-sdk/schema.ts';
 import { defaultSubscriptionSekMinor, realizedProfitCategories, subscriptionCharge } from './ledger-profit.ts';
 import { closeFields, ledgerMonthSchema, stockholmMonth } from './ledger-reconciliation.ts';
@@ -36,7 +36,7 @@ const defaultPolicy = {
   qualifying_shared_cost_bps: 10000,
 };
 
-async function loadReportData(pool: Pool, month: string | undefined) {
+async function loadReportData(pool: Pool | PoolClient, month: string | undefined) {
   const { rows: [report] } = await pool.query<ReportData>(`
     WITH bounds AS (
       SELECT coalesce($1::date, ${stockholmMonth}) AS selected_month, ${stockholmMonth} AS current_month
@@ -47,7 +47,7 @@ async function loadReportData(pool: Pool, month: string | undefined) {
         coalesce(original.qualifying_revenue, reconciliation.qualifying_revenue, false) AS qualifies,
         date_trunc('month', recognized_on::timestamp)::date AS recognition_month,
         date_trunc('month', settled_on::timestamp)::date AS settlement_month
-      FROM empire_core.ledger_entries AS entry
+      FROM empire_core.financial_ledger_entries AS entry
       LEFT JOIN empire_core.ledger_effective_reconciliations AS reconciliation USING (entry_id)
       LEFT JOIN empire_core.ledger_effective_reconciliations AS original ON original.entry_id = entry.reverses_entry_id
       CROSS JOIN bounds
@@ -140,15 +140,15 @@ async function loadReportData(pool: Pool, month: string | undefined) {
   return report;
 }
 
-function monthNumber(month: string) {
+export function monthNumber(month: string) {
   return Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1;
 }
 
-function monthName(month: number) {
+export function monthName(month: number) {
   return `${String(Math.floor(month / 12)).padStart(4, '0')}-${String(month % 12 + 1).padStart(2, '0')}`;
 }
 
-function allocatedShare(amount: bigint, bps: number) {
+export function allocatedShare(amount: bigint, bps: number) {
   const scaled = amount * BigInt(bps);
   return (scaled + (scaled < 0n ? -5000n : 5000n)) / 10000n;
 }
@@ -190,6 +190,12 @@ function summarizeMonth(month: string, data: MonthRow | undefined, policy: Omit<
     reconciled_cash_received_sek_minor: data?.cash_received ?? '0',
     reconciled_net_cash_sek_minor: data?.net_cash ?? '0',
   };
+}
+
+export async function loadLedgerHistory(client: PoolClient) {
+  const { months, policies } = await loadReportData(client, undefined);
+  const policyFor = (month: string) => policies.findLast((policy) => policy.effective_month <= month) ?? defaultPolicy;
+  return { months: months.map((row) => summarizeMonth(row.month, row, policyFor(row.month))), policyFor };
 }
 
 function summarize(data: ReportData): LedgerSummary {
@@ -273,7 +279,7 @@ export function registerLedgerReports(app: FastifyInstance, pool: Pool) {
           CASE WHEN reconciliation.statement_match THEN 'statement'
                WHEN reconciliation.entry_id IS NOT NULL THEN 'supporting' END AS reconciliation_basis,
           reconciliation.evidence_system, reconciliation.evidence_reference, reconciliation.qualifying_revenue::text
-        FROM empire_core.ledger_entries AS entry
+        FROM empire_core.financial_ledger_entries AS entry
         LEFT JOIN empire_core.ledger_effective_reconciliations AS reconciliation USING (entry_id)
         CROSS JOIN bounds
         WHERE (entry.recognized_on >= month AND entry.recognized_on < next_month)

@@ -24,8 +24,12 @@ const fields = `
     'rate', trim_scale(fx_rate)::text, 'rate_date', to_char(fx_rate_date, 'YYYY-MM-DD'),
     'source_reference', fx_source
   ) END AS fx,
-  amount_sek_minor::text, reverses_entry_id, recorded_at
+  amount_sek_minor::text, reverses_entry_id, recorded_at, simulated
 `;
+
+function presentEntry({ simulated, ...entry }: EntryRow) {
+  return simulated ? { ...entry, simulated } : entry;
+}
 
 async function findEntry(pool: Pool, entryId: string) {
   const { rows: [entry] } = await pool.query<EntryRow>(`
@@ -34,12 +38,12 @@ async function findEntry(pool: Pool, entryId: string) {
   return entry;
 }
 
-async function appendEntry(pool: Pool, select: string, values: Array<string | null>) {
+async function appendEntry(pool: Pool, select: string, values: Array<string | boolean | null>) {
   const { rows: [entry] } = await pool.query<EntryRow>(`
     WITH recorded AS (
       INSERT INTO empire_core.ledger_entries (
         entry_id, recognized_on, settled_on, source_system, source_reference,
-        project_id, category, amount_minor, currency, fx_rate, fx_rate_date, fx_source, reverses_entry_id
+        project_id, category, amount_minor, currency, fx_rate, fx_rate_date, fx_source, reverses_entry_id, simulated
       )
       ${select}
       ON CONFLICT DO NOTHING
@@ -70,9 +74,9 @@ export function registerLedgerRoutes(app: FastifyInstance, pool: Pool) {
 
     let created: EntryRow | undefined;
     try {
-      created = await appendEntry(pool, 'SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, NULL', [
+      created = await appendEntry(pool, 'SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, NULL, $13', [
         ...evidenceValues(body), body.project_id, body.category, body.amount_minor, body.currency,
-        body.fx?.rate ?? null, body.fx?.rate_date ?? null, body.fx?.source_reference ?? null,
+        body.fx?.rate ?? null, body.fx?.rate_date ?? null, body.fx?.source_reference ?? null, body.simulated ?? false,
       ]);
     } catch (error) {
       const { code, constraint } = error as { code?: string; constraint?: string };
@@ -86,20 +90,22 @@ export function registerLedgerRoutes(app: FastifyInstance, pool: Pool) {
       }
       throw error;
     }
-    if (created) return reply.code(201).send(created);
+    if (created) return reply.code(201).send(presentEntry(created));
 
     // A competing insert can win ON CONFLICT. Read it after its commit.
     const existing = await findEntry(pool, body.entry_id);
     if (existing) {
       const { amount_sek_minor, reverses_entry_id, recorded_at, ...stored } = existing;
-      if (reverses_entry_id === null && isDeepStrictEqual(stored, body)) return existing;
+      if (reverses_entry_id === null && isDeepStrictEqual(stored, { ...body, simulated: body.simulated ?? false })) {
+        return presentEntry(existing);
+      }
     }
     return reply.code(409).send({ error: 'ledger_entry_conflict' });
   });
 
   app.get<{ Params: EntryPath }>(`${path}/:entryId`, { schema: { params: entryParams } }, async (request, reply) => {
     const entry = await findEntry(pool, request.params.entryId);
-    return entry ?? reply.code(404).send({ error: 'ledger_entry_not_found' });
+    return entry ? presentEntry(entry) : reply.code(404).send({ error: 'ledger_entry_not_found' });
   });
 
   app.post<{ Params: EntryPath; Body: ReversalInput }>(`${path}/:entryId/reversals`, {
@@ -111,7 +117,7 @@ export function registerLedgerRoutes(app: FastifyInstance, pool: Pool) {
     try {
       created = await appendEntry(pool, `
         SELECT $1, $2, $3, $4, $5, project_id, category, -amount_minor,
-          currency, fx_rate, fx_rate_date, fx_source, entry_id
+          currency, fx_rate, fx_rate_date, fx_source, entry_id, simulated
         FROM empire_core.ledger_entries
         WHERE entry_id = $6 AND reverses_entry_id IS NULL
       `, [...evidenceValues(body), originalId]);
@@ -119,11 +125,11 @@ export function registerLedgerRoutes(app: FastifyInstance, pool: Pool) {
       if (isTreasurySourceConflict(error)) return reply.code(409).send({ error: 'ledger_reversal_conflict' });
       throw error;
     }
-    if (created) return reply.code(201).send(created);
+    if (created) return reply.code(201).send(presentEntry(created));
 
     const existing = await findEntry(pool, body.entry_id);
     if (existing?.reverses_entry_id === originalId && isDeepStrictEqual(evidenceValues(existing), evidenceValues(body))) {
-      return existing;
+      return presentEntry(existing);
     }
     if (!await findEntry(pool, originalId)) return reply.code(404).send({ error: 'ledger_entry_not_found' });
     return reply.code(409).send({ error: 'ledger_reversal_conflict' });

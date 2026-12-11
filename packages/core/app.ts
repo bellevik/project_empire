@@ -7,6 +7,7 @@ import { registerActionRoutes } from './actions.ts';
 import { registerLedgerRoutes } from './ledger.ts';
 import { registerLedgerReconciliation } from './ledger-reconciliation.ts';
 import { registerLedgerReports } from './ledger-report.ts';
+import { registerLifeRoutes } from './life.ts';
 import { registerCommandRoutes } from './project-commands.ts';
 import { projectParams, registerProjectCredentials } from './project-credentials.ts';
 import { registerReportRoutes } from './reports.ts';
@@ -64,7 +65,8 @@ export function buildApp(pool: Pool, token: string, logger = false, actionDestin
           empire_core.ledger_reconciliations, empire_core.ledger_month_closes,
           empire_core.ledger_reporting_policies, empire_core.treasury_evidence, empire_core.treasury_withdrawals,
           empire_core.treasury_goals, empire_core.treasury_goal_revisions, empire_core.treasury_goal_notices,
-          empire_core.actions, empire_core.action_decisions LIMIT 0
+          empire_core.actions, empire_core.action_decisions,
+          empire_core.financial_ledger_entries, empire_core.life_achievement_events LIMIT 0
       `);
       return { status: 'ok' };
     } catch (error) {
@@ -130,5 +132,6 @@ export function buildApp(pool: Pool, token: string, logger = false, actionDestin
   registerLedgerReconciliation(app, pool);
   registerLedgerReports(app, pool);
   registerTreasuryRoutes(app, pool);
+  registerLifeRoutes(app, pool);
   return app;
 }

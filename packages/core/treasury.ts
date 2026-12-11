@@ -72,7 +72,7 @@ const journalState = `
     count(*) FILTER (WHERE settled_on <= ${stockholmToday}) AS settled_count,
     (count(*) FILTER (WHERE reconciliation.entry_id IS NULL
       AND (recognized_on <= ${stockholmToday} OR settled_on <= ${stockholmToday})))::integer AS unreconciled_entries
-  FROM empire_core.ledger_entries
+  FROM empire_core.financial_ledger_entries
   LEFT JOIN empire_core.ledger_effective_reconciliations AS reconciliation USING (entry_id)
 `;
 
@@ -84,8 +84,8 @@ async function loadTreasuryData(db: Pool | PoolClient) {
         AND (coalesce(original.amount_minor, entry.amount_minor) < 0
           OR (entry.category <> 'gambling_pl' AND source_review.statement_match
               AND coalesce(original.settled_on, entry.settled_on) <= state.today)) AS eligible
-      FROM empire_core.ledger_entries AS entry
-      LEFT JOIN empire_core.ledger_entries AS original ON original.entry_id = entry.reverses_entry_id
+      FROM empire_core.financial_ledger_entries AS entry
+      LEFT JOIN empire_core.financial_ledger_entries AS original ON original.entry_id = entry.reverses_entry_id
       LEFT JOIN empire_core.ledger_effective_reconciliations AS review ON review.entry_id = entry.entry_id
       LEFT JOIN empire_core.ledger_effective_reconciliations AS source_review
         ON source_review.entry_id = coalesce(entry.reverses_entry_id, entry.entry_id)

@@ -101,7 +101,7 @@ export function registerLedgerReconciliation(app: FastifyInstance, pool: Pool) {
           coalesce(sum(coalesce(reconciliation.review_count, 0) + coalesce(original.review_count, 0)), 0)::bigint
             AS review_count,
           count(*) = count(reconciliation.entry_id) AS reconciled
-        FROM empire_core.ledger_entries AS entry
+        FROM empire_core.financial_ledger_entries AS entry
         LEFT JOIN empire_core.ledger_effective_reconciliations AS reconciliation USING (entry_id)
         LEFT JOIN empire_core.ledger_effective_reconciliations AS original ON original.entry_id = entry.reverses_entry_id
         CROSS JOIN bounds

@@ -1842,6 +1842,30 @@
           }
         }
       }
+    },
+    "/v1/life": {
+      "get": {
+        "operationId": "getLifeProgression",
+        "description": "Operator only. Evaluates verified financial evidence and returns cosmetic progression and its audit history.",
+        "responses": {
+          "200": {
+            "description": "Current metrics, cosmetic catalog and audited achievement events.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifeProgression"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2629,6 +2653,10 @@
                 "type": "null"
               }
             ]
+          },
+          "simulated": {
+            "type": "boolean",
+            "description": "Marks a test, projection, or backtest. The journal stores it for inspection and excludes it from financial and cosmetic reporting."
           }
         }
       },
@@ -2834,6 +2862,10 @@
           "recorded_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "simulated": {
+            "type": "boolean",
+            "description": "Marks a test, projection, or backtest. The journal stores it for inspection and excludes it from financial and cosmetic reporting."
           }
         }
       },
@@ -4703,6 +4735,315 @@
                 "type": "null"
               }
             ]
+          }
+        }
+      },
+      "LifeRule": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "version",
+          "track",
+          "metric",
+          "threshold",
+          "monthly_profit_sek_minor",
+          "consecutive_months",
+          "asset",
+          "earned_at",
+          "progress",
+          "qualifying_streak"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "track": {
+            "type": "string",
+            "enum": [
+              "lifestyle",
+              "wealth",
+              "withdrawals",
+              "operations"
+            ]
+          },
+          "metric": {
+            "type": "string",
+            "enum": [
+              "wealth",
+              "sustained_income",
+              "withdrawals",
+              "completed_goal",
+              "profitable_projects"
+            ]
+          },
+          "threshold": {
+            "type": "string",
+            "pattern": "^-?(?:0|[1-9][0-9]*)$"
+          },
+          "monthly_profit_sek_minor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?(?:0|[1-9][0-9]*)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "consecutive_months": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "asset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "earned_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "progress": {
+            "type": "string",
+            "pattern": "^-?(?:0|[1-9][0-9]*)$"
+          },
+          "qualifying_streak": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "LifeAwardBasis": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "as_of",
+          "evaluated_at",
+          "through_month",
+          "observed",
+          "goal_id",
+          "goal_target_sek_minor",
+          "qualifying_streak"
+        ],
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "evaluated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "through_month": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "observed": {
+            "type": "string",
+            "pattern": "^-?(?:0|[1-9][0-9]*)$"
+          },
+          "goal_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "goal_target_sek_minor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?(?:0|[1-9][0-9]*)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "qualifying_streak": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "LifeAwardEvent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "event_id",
+          "achievement_id",
+          "rule_version",
+          "transition",
+          "previous_event_id",
+          "recorded_at",
+          "basis"
+        ],
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "achievement_id": {
+            "type": "string"
+          },
+          "rule_version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "transition": {
+            "type": "string",
+            "enum": [
+              "earned",
+              "revoked"
+            ]
+          },
+          "previous_event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "basis": {
+            "$ref": "#/components/schemas/LifeAwardBasis"
+          }
+        }
+      },
+      "LifeProgression": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "as_of",
+          "wealth_sek_minor",
+          "confirmed_withdrawals_sek_minor",
+          "latest_elapsed_month",
+          "latest_month_qualifying_profit_sek_minor",
+          "qualifying_streak",
+          "lifestyle_id",
+          "lifestyle_asset",
+          "next_lifestyle_id",
+          "rules",
+          "history"
+        ],
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "wealth_sek_minor": {
+            "type": "string",
+            "pattern": "^-?(?:0|[1-9][0-9]*)$"
+          },
+          "confirmed_withdrawals_sek_minor": {
+            "type": "string",
+            "pattern": "^-?(?:0|[1-9][0-9]*)$"
+          },
+          "latest_elapsed_month": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "latest_month_qualifying_profit_sek_minor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?(?:0|[1-9][0-9]*)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "qualifying_streak": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lifestyle_id": {
+            "type": "string"
+          },
+          "lifestyle_asset": {
+            "type": "string"
+          },
+          "next_lifestyle_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifeRule"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifeAwardEvent"
+            }
           }
         }
       }

@@ -467,6 +467,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/life": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Operator only. Evaluates verified financial evidence and returns cosmetic progression and its audit history. */
+        get: operations["getLifeProgression"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -626,6 +643,8 @@ export interface components {
                 rate_date: string;
                 source_reference: string;
             } | null;
+            /** @description Marks a test, projection, or backtest. The journal stores it for inspection and excludes it from financial and cosmetic reporting. */
+            simulated?: boolean;
         };
         LedgerReversalInput: {
             /** Format: uuid */
@@ -663,6 +682,8 @@ export interface components {
             reverses_entry_id: string | null;
             /** Format: date-time */
             recorded_at: string;
+            /** @description Marks a test, projection, or backtest. The journal stores it for inspection and excludes it from financial and cosmetic reporting. */
+            simulated?: boolean;
         };
         LedgerReconciliationInput: {
             /** @description Stable source namespace. Include the account scope if the provider reuses IDs across accounts. */
@@ -1022,6 +1043,59 @@ export interface components {
                 amount_minor: string;
                 currency: string;
             } | null;
+        };
+        LifeRule: {
+            id: string;
+            title: string;
+            version: number;
+            /** @enum {string} */
+            track: "lifestyle" | "wealth" | "withdrawals" | "operations";
+            /** @enum {string} */
+            metric: "wealth" | "sustained_income" | "withdrawals" | "completed_goal" | "profitable_projects";
+            threshold: string;
+            monthly_profit_sek_minor: string | null;
+            consecutive_months: number | null;
+            asset: string | null;
+            earned_at: string | null;
+            progress: string;
+            qualifying_streak: number | null;
+        };
+        LifeAwardBasis: {
+            /** Format: date */
+            as_of: string;
+            /** Format: date-time */
+            evaluated_at: string;
+            through_month: string;
+            observed: string;
+            goal_id: string | null;
+            goal_target_sek_minor: string | null;
+            qualifying_streak: number | null;
+        };
+        LifeAwardEvent: {
+            /** Format: uuid */
+            event_id: string;
+            achievement_id: string;
+            rule_version: number;
+            /** @enum {string} */
+            transition: "earned" | "revoked";
+            previous_event_id: string | null;
+            /** Format: date-time */
+            recorded_at: string;
+            basis: components["schemas"]["LifeAwardBasis"];
+        };
+        LifeProgression: {
+            /** Format: date */
+            as_of: string;
+            wealth_sek_minor: string;
+            confirmed_withdrawals_sek_minor: string;
+            latest_elapsed_month: string;
+            latest_month_qualifying_profit_sek_minor: string | null;
+            qualifying_streak: number;
+            lifestyle_id: string;
+            lifestyle_asset: string;
+            next_lifestyle_id: string | null;
+            rules: components["schemas"]["LifeRule"][];
+            history: components["schemas"]["LifeAwardEvent"][];
         };
     };
     responses: {
@@ -2420,6 +2494,28 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    getLifeProgression: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current metrics, cosmetic catalog and audited achievement events. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifeProgression"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
             500: components["responses"]["Unexpected"];
         };
     };

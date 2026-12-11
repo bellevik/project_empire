@@ -69,6 +69,7 @@ test('Core on a fresh PostgreSQL database', async (t) => {
       '0007-treasury-availability.sql',
       '0008-treasury-withdrawals.sql',
       '0009-action-center.sql',
+      '0010-life-progression.sql',
     ]);
     assert.deepEqual(await migrate(testConfig), []);
     const ready = await app.inject({ url: '/v1/health', headers });
@@ -1247,6 +1248,184 @@ test('Core on a fresh PostgreSQL database', async (t) => {
     await assert.rejects(sdk.recordActionDecision(expiring.action_id, decision('approve')), http(410));
     assert.equal((await sdk.getAction(deadline.action_id)).status, 'expired');
     await assert.rejects(sdk.recordActionDecision(deadline.action_id, decision('reject')), http(410));
+  });
+
+  await t.test('derives and audits cosmetic progression from corrected financial evidence', async (t) => {
+    const database = `empire_test_${randomUUID().replaceAll('-', '')}`;
+    const lifeConfig = { ...config, database };
+    await admin.query(`CREATE DATABASE ${database}`);
+    const lifePool = new Pool(lifeConfig);
+    const server = buildApp(lifePool, token);
+    t.after(async () => {
+      try {
+        await server.close();
+      } finally {
+        await admin.query(`DROP DATABASE ${database}`);
+      }
+    });
+    await migrate(lifeConfig);
+    const origin = await server.listen({ host: '127.0.0.1', port: 0 });
+    const sdk = createCoreClient(token, origin);
+    const initial = await sdk.getLifeProgression();
+    assert.equal(initial.lifestyle_id, 'cramped-apartment');
+    assert.equal(initial.next_lifestyle_id, 'better-furniture');
+    assert.equal(initial.wealth_sek_minor, '0');
+    assert.equal(initial.qualifying_streak, 0);
+    assert.deepEqual(initial.history, []);
+    const project = { id: 'synthetic-life', name: 'Synthetic Empire Life' };
+    await sdk.registerProject(project);
+    const scoped = createCoreClient((await sdk.rotateProjectCredential(project.id)).token, origin);
+    await assert.rejects(scoped.getLifeProgression(),
+      (error: unknown) => error instanceof CoreApiError && error.status === 401);
+    const day = initial.as_of;
+    const priorMonth = (months: number) => {
+      const first = new Date(`${day.slice(0, 7)}-01T00:00:00Z`);
+      first.setUTCMonth(first.getUTCMonth() - months);
+      return first.toISOString().slice(0, 7);
+    };
+    const sourceSystem = 'synthetic-life-fixture';
+    const record = (category: LedgerEntryInput['category'], amount_minor: string, change: Partial<LedgerEntryInput> = {}) =>
+      sdk.recordLedgerEntry({
+        entry_id: randomUUID(), category, amount_minor, currency: 'SEK', recognized_on: day, settled_on: day,
+        project_id: null, source_system: sourceSystem, source_reference: randomUUID(), fx: null, ...change,
+      });
+    const reconcile = (entry: Awaited<ReturnType<typeof record>>, statement = true) => sdk.reconcileLedgerEntry(entry.entry_id, {
+      evidence_system: 'synthetic-life-review', evidence_reference: entry.entry_id,
+      qualifying_revenue: entry.category === 'revenue' && entry.reverses_entry_id === null,
+      statement: statement ? { amount_minor: entry.amount_minor, currency: entry.currency, settled_on: entry.settled_on! } : null,
+    });
+    const sale = async (months: number, amount: string) => {
+      const date = `${priorMonth(months)}-04`;
+      const entry = await record('revenue', amount, { recognized_on: date, settled_on: date, project_id: project.id });
+      await reconcile(entry);
+      return entry;
+    };
+    const close = (month: string) => sdk.closeLedgerMonth(month, {
+      evidence_reference: `synthetic-life-close-${randomUUID()}`, tax: null,
+    });
+    const earned = (state: Awaited<ReturnType<typeof sdk.getLifeProgression>>, id: string) =>
+      state.rules.find((rule) => rule.id === id)?.earned_at;
+
+    for (const [category, amount] of [
+      ['capital_contribution', '5000000'], ['unrealized_investment_pl', '5000000'],
+      ['gambling_pl', '5000000'], ['withdrawal', '-100'],
+    ] as const) {
+      await reconcile(await record(category, amount));
+    }
+    const backtest = await record('revenue', '5000000', { simulated: true });
+    assert.equal(backtest.simulated, true);
+    await reconcile(backtest);
+    const simulatedReversal = await sdk.reverseLedgerEntry(backtest.entry_id, {
+      entry_id: randomUUID(), recognized_on: day, settled_on: null, source_system: sourceSystem, source_reference: randomUUID(),
+    });
+    assert.equal(simulatedReversal.simulated, true);
+    const excluded = await sdk.getLifeProgression();
+    assert.equal(excluded.wealth_sek_minor, '0');
+    assert.equal(excluded.confirmed_withdrawals_sek_minor, '0');
+    assert.deepEqual(excluded.history, []);
+    assert.equal((await sdk.getLedgerSummary()).month.qualifying_profit_sek_minor, '0');
+
+    const oldest = await sale(4, '1300000');
+    await sale(3, '1300000');
+    await sale(2, '1300000');
+    const subscriptionDate = `${priorMonth(4)}-04`;
+    await reconcile(await record('ai_subscription', '-70000', { recognized_on: subscriptionDate, settled_on: subscriptionDate }));
+    for (const months of [4, 3, 2]) await close(priorMonth(months));
+    const [vested, replay] = await Promise.all([sdk.getLifeProgression(), sdk.getLifeProgression()]);
+    assert.deepEqual(replay, vested);
+    assert.equal(vested.wealth_sek_minor, '3470000');
+    assert.equal(vested.lifestyle_id, 'nice-house');
+    assert.equal(vested.next_lifestyle_id, 'luxury-house');
+    assert.equal(vested.qualifying_streak, 0);
+    assert.ok(earned(vested, 'the-machines-pay-rent'));
+    assert.equal(vested.history.filter((event) => event.achievement_id === 'nice-house').length, 1);
+
+    await sale(1, '250000');
+    await close(priorMonth(1));
+    const stable = await sdk.getLifeProgression();
+    assert.equal(stable.qualifying_streak, 4);
+    assert.equal(stable.latest_month_qualifying_profit_sek_minor, '250000');
+    assert.equal(stable.wealth_sek_minor, '3720000');
+    assert.equal(stable.lifestyle_id, vested.lifestyle_id);
+    assert.deepEqual(stable.history, vested.history);
+
+    const review = await sdk.recordTreasuryEvidence({
+      evidence_id: randomUUID(),
+      cash: {
+        eligible_liquid_cash_sek_minor: '3000000', outstanding_obligations_sek_minor: '0',
+        protected_operating_reserves_sek_minor: '0', evidence_reference: 'synthetic-life-cash',
+      },
+      tax: { status: 'confirmed', total_tax_sek_minor: '0', evidence_reference: 'synthetic-life-tax' },
+    });
+    const [mac] = (await sdk.listTreasuryGoals()).goals;
+    assert.equal(mac.state, 'funded');
+    assert.equal(earned(await sdk.getLifeProgression(), 'the-new-machine'), null);
+    await reconcile(await record('revenue', '8000000', { simulated: true }));
+    assert.equal((await sdk.getTreasuryAvailability()).cash_evidence_status, 'current');
+    const withdrawal = await sdk.recordTreasuryWithdrawal({
+      withdrawal_id: randomUUID(), occurred_on: day, amount_sek_minor: '3000000', goal_id: mac.goal_id,
+      source_account_reference: 'synthetic-life-account', evidence_reference: 'synthetic-life-withdrawal',
+      availability_evidence_id: review.evidence_id, owner_confirmed: true,
+    });
+    const rewarded = await sdk.getLifeProgression();
+    assert.equal(rewarded.confirmed_withdrawals_sek_minor, '3000000');
+    assert.equal(rewarded.wealth_sek_minor, stable.wealth_sek_minor);
+    assert.ok(earned(rewarded, 'the-new-machine'));
+    assert.ok(earned(rewarded, 'treat-yourself'));
+    assert.ok(earned(rewarded, 'payday'));
+    assert.equal(earned(rewarded, 'money-well-spent'), null);
+
+    const lossDate = `${priorMonth(1)}-06`;
+    await reconcile(await record('direct_cost', '-3750000', { recognized_on: lossDate, settled_on: lossDate }));
+    await close(priorMonth(1));
+    const downturn = await sdk.getLifeProgression();
+    assert.equal(downturn.qualifying_streak, 0);
+    assert.equal(downturn.latest_month_qualifying_profit_sek_minor, '-3500000');
+    assert.equal(downturn.wealth_sek_minor, '-30000');
+    assert.equal(downturn.lifestyle_id, 'nice-house');
+    assert.equal(earned(downturn, 'nice-house'), earned(vested, 'nice-house'));
+
+    await sdk.reverseTreasuryWithdrawal(withdrawal.withdrawal_id, {
+      withdrawal_id: randomUUID(), occurred_on: day, evidence_reference: 'synthetic-life-withdrawal-reversal',
+      owner_confirmed: true,
+    });
+    const correction = await sdk.reverseLedgerEntry(oldest.entry_id, {
+      entry_id: randomUUID(), recognized_on: day, settled_on: null, source_system: sourceSystem,
+      source_reference: 'synthetic-life-oldest-sale-reversal',
+    });
+    await reconcile(correction, false);
+    const corrected = await sdk.getLifeProgression();
+    assert.equal(corrected.confirmed_withdrawals_sek_minor, '0');
+    assert.equal(corrected.wealth_sek_minor, '-1330000');
+    assert.equal(earned(corrected, 'nice-house'), null);
+    assert.equal(earned(corrected, 'the-machines-pay-rent'), null);
+    assert.ok(earned(corrected, 'improved-workstation'));
+    assert.equal(earned(corrected, 'the-new-machine'), null);
+    for (const id of ['nice-house', 'the-new-machine', 'the-machines-pay-rent']) {
+      const events = corrected.history.filter((event) => event.achievement_id === id);
+      assert.deepEqual(events.map((event) => event.transition), ['earned', 'revoked']);
+      assert.equal(events[1].previous_event_id, events[0].event_id);
+      assert.equal(events[1].rule_version, 1);
+    }
+    await reconcile(await record('revenue', '8000000', { settled_on: null }), false);
+    assert.equal((await sdk.getLifeProgression()).wealth_sek_minor, corrected.wealth_sek_minor);
+    await reconcile(await record('realized_investment_pl', '500000'));
+    const recovered = await sdk.getLifeProgression();
+    assert.equal(recovered.wealth_sek_minor, '-830000');
+    assert.deepEqual(recovered.history, corrected.history);
+    const diversificationMonth = priorMonth(2);
+    for (const id of ['second-synthetic-life', 'third-synthetic-life']) {
+      await sdk.registerProject({ id, name: id });
+      await reconcile(await record('revenue', '10000', {
+        project_id: id, recognized_on: `${diversificationMonth}-04`, settled_on: `${diversificationMonth}-04`,
+      }));
+    }
+    assert.equal(earned(await sdk.getLifeProgression(), 'diversification'), null);
+    await close(diversificationMonth);
+    const diversified = await sdk.getLifeProgression();
+    assert.ok(earned(diversified, 'diversification'));
+    assert.equal(earned(diversified, 'the-corporation'), null);
+    await assert.rejects(lifePool.query('DELETE FROM empire_core.life_achievement_events'), { code: '55000' });
   });
 
 });

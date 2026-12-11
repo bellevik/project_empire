@@ -54,6 +54,7 @@ printf 'header = "Authorization: Bearer %s"\n' "$(cat .dev/core-token)" |
 
 | Route | Behavior |
 | --- | --- |
+| `GET /v1/life` | Evaluates verified cosmetic milestones and returns current metrics, the catalog and its audit history |
 | `GET /v1/health` | Returns 200 when PostgreSQL and the Core tables are available, or 503 otherwise |
 | `GET /v1/projects` | Lists registered projects |
 | `GET /v1/projects/{id}` | Retrieves a registered project |
@@ -162,6 +163,14 @@ To roll back Core, run the previous Core version against the retained database. 
 All amounts are integer strings in öre. Positive profit entries need a settled statement match for Treasury eligibility. Actual costs and losses reduce the profit limit, and gambling gains are excluded. Booked monthly subscription charges replace the configured charge. When determining eligibility, an unmatched subscription credit cannot offset a charge without the original expense or a cleared statement match.
 
 Availability is unset until cash and tax evidence are present and effective journal entries have reconciliation evidence. A new journal entry, evidence update, monthly close or reporting-month change can make the review stale. Reconcile the changes and record a new evidence UUID. Core keeps the earlier reviews and returns the original receipt on retry.
+
+### Verify Empire Life progression
+
+1. Reconcile actual journal income to a statement and close elapsed months through the ledger. `getLifeProgression` evaluates current verified wealth and reconstructs milestones from eligible closed history. It records new or corrected awards once and returns the cosmetic catalog, the next lifestyle unlock and the evidence window for each award. Furniture and workstation unlocks use cumulative wealth. Higher tiers also need three consecutive qualifying closed months.
+2. Keep demonstration progress in a disposable database. Use `simulated: true` for journal simulations and backtests. Journal inspection retains that marker and reversals inherit it. Close coverage, financial reports, Treasury and Life use actual journal entries.
+3. Use Treasury to record confirmed withdrawals and completed goals. Life credits those records and applies their reversals. Verified wealth uses non-gambling realized portfolio results and one subscription charge per active financial month. New losses change current progress. Reversals and backdated corrections re-evaluate the evidence for prior awards.
+
+For a local rollback, retain migration 0010 and the award history. With Core releases from before 0010, keep simulations in a separate database because older report queries read the full journal.
 
 ### Migration recovery
 

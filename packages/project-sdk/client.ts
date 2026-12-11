@@ -107,6 +107,7 @@ export function createCoreClient(token: string, origin = 'http://127.0.0.1:4310'
       request<Schemas['LedgerSummary']>('GET', '/v1/ledger/summary' + (month ? `?month=${encodeURIComponent(month)}` : '')),
     exportLedgerMonth: async (month: string) =>
       (await send('GET', `/v1/ledger/export?month=${encodeURIComponent(month)}`)).text(),
+    getLifeProgression: () => request<Schemas['LifeProgression']>('GET', '/v1/life'),
     getTreasuryAvailability: () => request<Schemas['TreasuryAvailability']>('GET', '/v1/treasury/availability'),
     recordTreasuryEvidence: (evidence: TreasuryEvidenceInput) =>
       request<Schemas['TreasuryEvidence']>('POST', '/v1/treasury/evidence', evidence),
