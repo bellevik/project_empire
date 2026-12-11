@@ -60,8 +60,12 @@ printf 'header = "Authorization: Bearer %s"\n' "$(cat .dev/core-token)" |
 | `POST /v1/projects/register` | Creates a project from JSON fields `id`, `name`, and an optional `manifest`. A duplicate ID returns 409. |
 | `POST /v1/heartbeats` | Records health and resource usage for a registered project |
 | `POST /v1/events` | Records a project job completion event |
+| `POST /v1/projects/{id}/credentials/rotate` | Issues a new 24-hour credential for a registered project |
+| `POST /v1/projects/{id}/commands` | Issues an expiring command allowed by the project's manifest |
+| `GET /v1/projects/{id}/commands` | Polls for the oldest visible pending command with that project's credential |
+| `POST /v1/projects/{id}/commands/{commandId}/acknowledge` | Records the project's outcome and returns a receipt |
 
-Every request requires the bearer token. Stop the API with Ctrl-C before stopping PostgreSQL.
+Every request requires a bearer credential. Stop the API with Ctrl-C before stopping PostgreSQL.
 
 ### Run the Core worker
 
@@ -90,7 +94,15 @@ python3 packages/project-sdk/mock_adapter.py sync
 
 `record` saves one synthetic heartbeat and one event to `.dev/mock-adapter.sqlite3` and works while Core is offline. `sync` retries in insertion order and removes a row only after Core acknowledges that report. To exercise replay, stop Core, run `record` and then `sync`, and run `sync` again after restarting Core. The first sync exits with an error and leaves the queue in SQLite. An unchanged replay counts as an acknowledgement. Set `--token-file` when using a Core token file other than `.dev/core-token`.
 
-The [OpenAPI document](../contracts/core.openapi.json) defines the manifest and report payloads. The [TypeScript SDK](../../packages/project-sdk/client.ts) uses the generated types. Both examples connect to IPv4 loopback with the development operator token.
+The [OpenAPI document](../contracts/core.openapi.json) defines the manifest and report payloads. The [TypeScript SDK](../../packages/project-sdk/client.ts) uses the generated types. Both clients connect to IPv4 loopback. The Python example accepts the development operator token for `register` and a scoped token file for `sync`.
+
+### Rotate a project credential and send a command
+
+1. Use the operator client's `rotateProjectCredential(id)` after registering the project. Pass the new token to that project's client from a local secret file with mode `0600`. Core returns the token in the rotation response and stores its SHA-256 digest. Rotation replaces the previous token for subsequent authentication. If the response is lost, rotate again.
+2. Register command-capable projects with the supported types in the manifest's `permitted_controls`. The operator calls `issueProjectCommand(id, { command_id, type, ttl_seconds })` with a caller-generated UUID, `pause` or `resume`, and a lifetime of 1–3,600 seconds. Reuse the same input on retry to recover the original command and expiry.
+3. Use the scoped client to call `pollProjectCommands(id)`. The adapter must check the project ID, expiry, and its own safety limits before applying any effect. Persist the outcome by command ID on the project side before sending it so a retry can resend the receipt without repeating the effect. Use `acknowledgeProjectCommand(id, commandId, { outcome })` with `applied` or `rejected`. A first acknowledgement after expiry returns 410. If Core already recorded the same outcome, the retry returns the original receipt even after expiry.
+
+Core stores and delivers commands. Each adapter owns its execution. The Python example declares no permitted controls and continues to demonstrate report replay. Command issuance and acknowledgement appear in the Core audit table with the project and command IDs.
 
 ### Migration recovery
 

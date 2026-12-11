@@ -59,7 +59,9 @@ test('Core on a fresh PostgreSQL database', async (t) => {
     const unavailable = await app.inject({ url: '/v1/health', headers });
     assert.equal(unavailable.statusCode, 503);
     const results = await Promise.all([migrate(testConfig), migrate(testConfig)]);
-    assert.deepEqual(results.flat(), ['0001-projects.sql', '0002-audit-and-jobs.sql', '0003-project-reports.sql']);
+    assert.deepEqual(results.flat(), [
+      '0001-projects.sql', '0002-audit-and-jobs.sql', '0003-project-reports.sql', '0004-project-controls.sql',
+    ]);
     assert.deepEqual(await migrate(testConfig), []);
     const ready = await app.inject({ url: '/v1/health', headers });
     assert.equal(ready.statusCode, 200);
@@ -71,13 +73,13 @@ test('Core on a fresh PostgreSQL database', async (t) => {
     const original = new URL('./migrations/', import.meta.url);
     try {
       await cp(original, directory, { recursive: true });
-      const extra = new URL('0004-synthetic.sql', directory);
+      const extra = new URL('0005-synthetic.sql', directory);
       const create = 'CREATE TABLE empire_core.synthetic_test (id integer);';
       await writeFile(extra, `${create}\nSELECT 1 / 0;`);
       await assert.rejects(migrate(testConfig, directory), { code: '22012' });
       assert.deepEqual(await migrate(testConfig), []);
       await writeFile(extra, create);
-      assert.deepEqual(await migrate(testConfig, directory), ['0004-synthetic.sql']);
+      assert.deepEqual(await migrate(testConfig, directory), ['0005-synthetic.sql']);
       await writeFile(extra, `${create}\n-- Edited after application`);
       await assert.rejects(migrate(testConfig, directory), /Migration history differs/);
     } finally {
@@ -293,5 +295,124 @@ test('Core on a fresh PostgreSQL database', async (t) => {
       }),
     ]);
     assert.deepEqual(rejects.map(({ statusCode }) => statusCode), [401, 400, 400, 400]);
+  });
+
+  await t.test('scopes credentials and commands over HTTP', async (t) => {
+    const server = buildApp(new Pool(testConfig), token);
+    t.after(() => server.close());
+    const origin = await server.listen({ host: '127.0.0.1', port: 0 });
+    const operator = createCoreClient(token, origin);
+    const adapter = (credential: string) => createCoreClient(credential, origin);
+    const http = (status: number) => (error: unknown) =>
+      error instanceof CoreApiError && error.status === status;
+    const manifest = (await operator.getProject('synthetic-adapter')).manifest!;
+    const id = 'synthetic-controls';
+    await operator.registerProject({
+      id, name: 'Synthetic controls', manifest: { ...manifest, permitted_controls: ['pause'] },
+    });
+    const first = await operator.rotateProjectCredential(id);
+    const scoped = adapter(first.token);
+    const other = adapter((await operator.rotateProjectCredential(project.id)).token);
+    assert.equal((await scoped.getProject(id)).id, id);
+    assert.equal((await other.getProject(project.id)).id, project.id);
+    for (const action of [
+      () => scoped.getProject(project.id),
+      () => scoped.getProject('missing-project'),
+      () => scoped.pollProjectCommands(project.id),
+      () => scoped.acknowledgeProjectCommand(project.id, randomUUID(), { outcome: 'applied' }),
+      () => operator.pollProjectCommands(id),
+    ]) await assert.rejects(action(), http(403));
+    for (const action of [
+      () => scoped.listProjects(),
+      () => scoped.health(),
+      () => scoped.rotateProjectCredential(id),
+      () => scoped.registerProject({ id: 'synthetic-denied', name: 'Synthetic denied' }),
+      () => scoped.issueProjectCommand(id, { command_id: randomUUID(), type: 'pause', ttl_seconds: 60 }),
+    ]) await assert.rejects(action(), http(401));
+
+    const { rows: reports } = await pool.query<{ document: Heartbeat | ProjectEvent }>(`
+      SELECT DISTINCT ON (kind) document FROM empire_core.project_reports
+      WHERE project_id = 'synthetic-adapter' ORDER BY kind, received_at
+    `);
+    const [event, heartbeat] = reports.map(({ document }) => document);
+    assert.ok('event_id' in event && 'heartbeat_id' in heartbeat);
+    await assert.rejects(scoped.sendEvent(event), http(403));
+    await assert.rejects(scoped.sendHeartbeat(heartbeat), http(403));
+    assert.equal((await scoped.sendHeartbeat({ ...heartbeat, project_id: id })).status, 'accepted');
+    assert.equal((await scoped.sendEvent({ ...event, project_id: id })).status, 'accepted');
+
+    const command = { command_id: randomUUID(), type: 'pause', ttl_seconds: 60 } as const;
+    await assert.rejects(operator.issueProjectCommand(id, { ...command, ttl_seconds: 0 }), http(400));
+    await assert.rejects(operator.issueProjectCommand(id, { ...command, type: 'resume' }), http(403));
+    await assert.rejects(operator.issueProjectCommand(project.id, command), http(403));
+    await assert.rejects(operator.issueProjectCommand('missing-project', command), http(404));
+    const issued = await Promise.all([
+      operator.issueProjectCommand(id, command), operator.issueProjectCommand(id, command),
+    ]);
+    assert.deepEqual(issued[0], issued[1]);
+    assert.equal(issued[0].project_id, id);
+    await assert.rejects(operator.issueProjectCommand(id, { ...command, ttl_seconds: 30 }), http(409));
+    assert.deepEqual(await scoped.pollProjectCommands(id), { commands: [issued[0]] });
+    assert.deepEqual(await other.pollProjectCommands(project.id), { commands: [] });
+    const applied = { outcome: 'applied' } as const;
+    await assert.rejects(other.acknowledgeProjectCommand(id, command.command_id, applied), http(403));
+    await assert.rejects(other.acknowledgeProjectCommand(project.id, command.command_id, applied), http(404));
+    await assert.rejects(operator.acknowledgeProjectCommand(id, command.command_id, applied), http(403));
+    const receipts = await Promise.all([
+      scoped.acknowledgeProjectCommand(id, command.command_id, applied),
+      scoped.acknowledgeProjectCommand(id, command.command_id, applied),
+    ]);
+    assert.deepEqual(receipts[0], receipts[1]);
+    assert.equal(receipts[0].outcome, 'applied');
+    await assert.rejects(
+      scoped.acknowledgeProjectCommand(id, command.command_id, { outcome: 'rejected' }), http(409),
+    );
+    assert.deepEqual(await scoped.pollProjectCommands(id), { commands: [] });
+    await pool.query(`
+      UPDATE empire_core.project_commands SET expires_at = acknowledged_at + interval '1 microsecond'
+      WHERE project_id = $1 AND id = $2
+    `, [id, command.command_id]);
+    assert.deepEqual(await scoped.acknowledgeProjectCommand(id, command.command_id, applied), receipts[0]);
+
+    const expired = { ...command, command_id: randomUUID() };
+    const expires = await operator.issueProjectCommand(id, expired);
+    await pool.query(`
+      UPDATE empire_core.project_commands
+      SET created_at = created_at - interval '1 day', expires_at = expires_at - interval '1 day'
+      WHERE project_id = $1 AND id = $2
+    `, [id, expired.command_id]);
+    assert.ok(Date.parse(expires.expires_at) > Date.parse(expires.created_at));
+    assert.deepEqual(await scoped.pollProjectCommands(id), { commands: [] });
+    await assert.rejects(scoped.acknowledgeProjectCommand(id, expired.command_id, applied), http(410));
+
+    const replacement = await operator.rotateProjectCredential(id);
+    const rotated = adapter(replacement.token);
+    assert.notEqual(first.token, replacement.token);
+    await assert.rejects(scoped.getProject(id), http(401));
+    assert.equal((await rotated.getProject(id)).id, id);
+    assert.equal((await other.getProject(project.id)).id, project.id);
+    const { rows: [stored] } = await pool.query(`
+      SELECT encode(token_digest, 'hex') AS digest FROM empire_core.project_credentials WHERE project_id = $1
+    `, [id]);
+    assert.notEqual(stored.digest, replacement.token);
+    await pool.query(
+      "UPDATE empire_core.project_credentials SET expires_at = now() - interval '1 second' WHERE project_id = $1",
+      [id],
+    );
+    await assert.rejects(rotated.getProject(id), http(401));
+
+    const { rows: audits } = await pool.query(`
+      SELECT action, actor FROM empire_core.audit_events WHERE project_id = $1 ORDER BY action
+    `, [id]);
+    assert.deepEqual(audits, [
+      { action: 'project.command.applied', actor: `project:${id}` },
+      { action: 'project.command.issued', actor: 'local-operator' },
+      { action: 'project.command.issued', actor: 'local-operator' },
+      { action: 'project.credential.rotated', actor: 'local-operator' },
+      { action: 'project.credential.rotated', actor: 'local-operator' },
+      { action: 'project.event.received', actor: `project:${id}` },
+      { action: 'project.heartbeat.received', actor: `project:${id}` },
+      { action: 'project.registered', actor: 'local-operator' },
+    ]);
   });
 });

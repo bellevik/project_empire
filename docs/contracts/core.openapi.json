@@ -2,8 +2,8 @@
   "openapi": "3.1.1",
   "info": {
     "title": "Empire Core project API",
-    "version": "1.0.0",
-    "description": "Local development contract. The operator bearer token authorizes all implemented routes. Report identity is scoped by project ID, report kind, and report ID."
+    "version": "1.1.0",
+    "description": "Local development contract. The operator bearer token manages projects and issues commands. A scoped project credential can read its own registration, send its own reports, and poll and acknowledge its own commands. Report identity is scoped by project ID, report kind, and report ID."
   },
   "servers": [
     {
@@ -107,8 +107,19 @@
           },
           "500": {
             "$ref": "#/components/responses/Unexpected"
+          },
+          "403": {
+            "$ref": "#/components/responses/ScopeMismatch"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "projectBearerAuth": []
+          }
+        ]
       }
     },
     "/v1/projects/register": {
@@ -231,8 +242,19 @@
           },
           "500": {
             "$ref": "#/components/responses/Unexpected"
+          },
+          "403": {
+            "$ref": "#/components/responses/ScopeMismatch"
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "projectBearerAuth": []
+          }
+        ]
       }
     },
     "/v1/events": {
@@ -296,6 +318,309 @@
           },
           "500": {
             "$ref": "#/components/responses/Unexpected"
+          },
+          "403": {
+            "$ref": "#/components/responses/ScopeMismatch"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "projectBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/projects/{id}/credentials/rotate": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "rotateProjectCredential",
+        "description": "Operator only. Returns a new 24-hour credential once and immediately replaces the prior credential for requests that authenticate after rotation.",
+        "responses": {
+          "200": {
+            "description": "New credential. Store it securely.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectCredential"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/MissingProject"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/v1/projects/{id}/commands": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "pollProjectCommands",
+        "security": [
+          {
+            "projectBearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "At most one unacknowledged, unexpired command for this project, oldest first among visible records.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingCommands"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "The credential belongs to a different project or is an operator credential.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      },
+      "post": {
+        "operationId": "issueProjectCommand",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommandInput"
+              }
+            }
+          }
+        },
+        "description": "Operator only. The project manifest must permit the command type. Retries reuse the same command ID, type, and TTL.",
+        "responses": {
+          "200": {
+            "description": "Existing command with its original expiry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectCommand"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Command and audit record committed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectCommand"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "The project manifest does not permit the command.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/MissingProject"
+          },
+          "409": {
+            "description": "This project already used the command ID with different input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/v1/projects/{id}/commands/{commandId}/acknowledge": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          }
+        },
+        {
+          "name": "commandId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "acknowledgeProjectCommand",
+        "security": [
+          {
+            "projectBearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommandAcknowledgement"
+              }
+            }
+          }
+        },
+        "description": "A project reports the outcome of a command. An identical retry returns the original receipt even after command expiry.",
+        "responses": {
+          "200": {
+            "description": "Original receipt for an identical acknowledgement.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandReceipt"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Acknowledgement and audit record committed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "The credential belongs to a different project or is an operator credential.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Command ID is unknown for this project.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The command already has a different outcome.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The command expired before its first acknowledgement.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
           }
         }
       }
@@ -305,7 +630,13 @@
     "securitySchemes": {
       "bearerAuth": {
         "type": "http",
-        "scheme": "bearer"
+        "scheme": "bearer",
+        "description": "Local development operator bearer token."
+      },
+      "projectBearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Expiring bearer token for one registered project."
       }
     },
     "responses": {
@@ -320,7 +651,7 @@
         }
       },
       "Unauthorized": {
-        "description": "A valid development operator token is required.",
+        "description": "A valid bearer credential accepted by this operation is required.",
         "content": {
           "application/json": {
             "schema": {
@@ -369,6 +700,16 @@
       },
       "Unexpected": {
         "description": "Core could not complete the request.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "ScopeMismatch": {
+        "description": "The credential cannot access the requested project.",
         "content": {
           "application/json": {
             "schema": {
@@ -487,7 +828,7 @@
                 "resume"
               ]
             },
-            "description": "Declarative metadata. Command execution is tracked under P03-02."
+            "description": "Controls the project accepts, subject to its own local safety limits."
           },
           "reporting_currency": {
             "type": "string",
@@ -793,6 +1134,150 @@
               "accepted",
               "duplicate"
             ]
+          }
+        }
+      },
+      "ProjectCredential": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "token",
+          "expires_at"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CommandInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "command_id",
+          "type",
+          "ttl_seconds"
+        ],
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "pause",
+              "resume"
+            ]
+          },
+          "ttl_seconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3600
+          }
+        }
+      },
+      "ProjectCommand": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "command_id",
+          "project_id",
+          "type",
+          "created_at",
+          "expires_at"
+        ],
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "pause",
+              "resume"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PendingCommands": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "commands"
+        ],
+        "properties": {
+          "commands": {
+            "type": "array",
+            "maxItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/ProjectCommand"
+            }
+          }
+        }
+      },
+      "CommandAcknowledgement": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "outcome"
+        ],
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "applied",
+              "rejected"
+            ]
+          }
+        }
+      },
+      "CommandReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "command_id",
+          "outcome",
+          "acknowledged_at"
+        ],
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "applied",
+              "rejected"
+            ]
+          },
+          "acknowledged_at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       }

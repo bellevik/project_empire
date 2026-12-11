@@ -8,7 +8,7 @@ type Event = components['schemas']['Event'];
 type Report = Heartbeat | Event;
 type ReportKind = 'heartbeat' | 'event';
 
-async function storeReport(pool: Pool, kind: ReportKind, reportId: string, report: Report) {
+async function storeReport(pool: Pool, kind: ReportKind, reportId: string, report: Report, actor: string) {
   const { rowCount } = await pool.query(`
     WITH stored AS (
       INSERT INTO empire_core.project_reports
@@ -18,9 +18,9 @@ async function storeReport(pool: Pool, kind: ReportKind, reportId: string, repor
       RETURNING project_id, kind, report_id
     )
     INSERT INTO empire_core.audit_events (action, project_id, actor, report_id, provenance)
-    SELECT 'project.' || kind || '.received', project_id, 'local-operator', report_id, 'core-reporting'
+    SELECT 'project.' || kind || '.received', project_id, $7, report_id, 'core-reporting'
     FROM stored
-  `, [report.project_id, kind, reportId, report.occurred_at, report.schema_version, report]);
+  `, [report.project_id, kind, reportId, report.occurred_at, report.schema_version, report, actor]);
   if (rowCount === 1) return 'accepted';
 
   // A concurrent insert can win ON CONFLICT. Read it in a new statement after its commit.
@@ -39,10 +39,16 @@ export function registerReportRoutes(app: FastifyInstance, pool: Pool) {
     ['/v1/heartbeats', 'heartbeat', schemas.Heartbeat],
     ['/v1/events', 'event', schemas.Event],
   ] as const) {
-    app.post<{ Body: Report }>(url, { schema: { body } }, async (request, reply) => {
+    app.post<{ Body: Report }>(url, {
+      config: { projectAccess: 'allowed' }, schema: { body },
+    }, async (request, reply) => {
       const report = request.body;
+      const projectId = request.credentialProjectId;
+      if (projectId !== null && projectId !== report.project_id) {
+        return reply.code(403).send({ error: 'project_scope_mismatch' });
+      }
       const reportId = 'heartbeat_id' in report ? report.heartbeat_id : report.event_id;
-      const result = await storeReport(pool, kind, reportId, report);
+      const result = await storeReport(pool, kind, reportId, report, projectId ? `project:${projectId}` : 'local-operator');
       if (result === 'project_not_found') return reply.code(404).send({ error: result });
       if (result === 'report_id_conflict') return reply.code(409).send({ error: result });
       return reply.code(result === 'accepted' ? 201 : 200).send({ report_id: reportId, status: result });

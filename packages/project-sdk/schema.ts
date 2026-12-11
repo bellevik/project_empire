@@ -102,6 +102,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/projects/{id}/credentials/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Operator only. Returns a new 24-hour credential once and immediately replaces the prior credential for requests that authenticate after rotation. */
+        post: operations["rotateProjectCredential"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{id}/commands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get: operations["pollProjectCommands"];
+        put?: never;
+        /** @description Operator only. The project manifest must permit the command type. Retries reuse the same command ID, type, and TTL. */
+        post: operations["issueProjectCommand"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{id}/commands/{commandId}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                commandId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A project reports the outcome of a command. An identical retry returns the original receipt even after command expiry. */
+        post: operations["acknowledgeProjectCommand"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -125,7 +183,7 @@ export interface components {
         ProjectManifest: {
             version: string;
             capabilities: ("heartbeats" | "events")[];
-            /** @description Declarative metadata. Command execution is tracked under P03-02. */
+            /** @description Controls the project accepts, subject to its own local safety limits. */
             permitted_controls: ("pause" | "resume")[];
             reporting_currency: string;
             health_interval_seconds: number;
@@ -201,6 +259,44 @@ export interface components {
             /** @enum {string} */
             status: "accepted" | "duplicate";
         };
+        ProjectCredential: {
+            token: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        CommandInput: {
+            /** Format: uuid */
+            command_id: string;
+            /** @enum {string} */
+            type: "pause" | "resume";
+            ttl_seconds: number;
+        };
+        ProjectCommand: {
+            /** Format: uuid */
+            command_id: string;
+            project_id: string;
+            /** @enum {string} */
+            type: "pause" | "resume";
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        PendingCommands: {
+            commands: components["schemas"]["ProjectCommand"][];
+        };
+        CommandAcknowledgement: {
+            /** @enum {string} */
+            outcome: "applied" | "rejected";
+        };
+        CommandReceipt: {
+            /** Format: uuid */
+            command_id: string;
+            /** @enum {string} */
+            outcome: "applied" | "rejected";
+            /** Format: date-time */
+            acknowledged_at: string;
+        };
     };
     responses: {
         /** @description Request validation failed. */
@@ -212,7 +308,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description A valid development operator token is required. */
+        /** @description A valid bearer credential accepted by this operation is required. */
         Unauthorized: {
             headers: {
                 "WWW-Authenticate"?: "Bearer";
@@ -251,6 +347,15 @@ export interface components {
         };
         /** @description Core could not complete the request. */
         Unexpected: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description The credential cannot access the requested project. */
+        ScopeMismatch: {
             headers: {
                 [name: string]: unknown;
             };
@@ -340,6 +445,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["ScopeMismatch"];
             404: components["responses"]["MissingProject"];
             500: components["responses"]["Unexpected"];
         };
@@ -416,6 +522,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["ScopeMismatch"];
             404: components["responses"]["MissingProject"];
             /** @description The same project and report kind already used this ID for different JSON. */
             409: {
@@ -464,9 +571,206 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["ScopeMismatch"];
             404: components["responses"]["MissingProject"];
             /** @description The same project and report kind already used this ID for different JSON. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    rotateProjectCredential: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description New credential. Store it securely. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectCredential"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["MissingProject"];
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    pollProjectCommands: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description At most one unacknowledged, unexpired command for this project, oldest first among visible records. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingCommands"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description The credential belongs to a different project or is an operator credential. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    issueProjectCommand: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommandInput"];
+            };
+        };
+        responses: {
+            /** @description Existing command with its original expiry. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectCommand"];
+                };
+            };
+            /** @description Command and audit record committed. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectCommand"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description The project manifest does not permit the command. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            404: components["responses"]["MissingProject"];
+            /** @description This project already used the command ID with different input. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    acknowledgeProjectCommand: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                commandId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommandAcknowledgement"];
+            };
+        };
+        responses: {
+            /** @description Original receipt for an identical acknowledgement. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandReceipt"];
+                };
+            };
+            /** @description Acknowledgement and audit record committed. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandReceipt"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description The credential belongs to a different project or is an operator credential. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Command ID is unknown for this project. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The command already has a different outcome. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The command expired before its first acknowledgement. */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };

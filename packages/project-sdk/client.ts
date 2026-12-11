@@ -4,6 +4,11 @@ type Schemas = components['schemas'];
 export type ProjectRegistration = Schemas['ProjectRegistration'];
 export type Heartbeat = Schemas['Heartbeat'];
 export type ProjectEvent = Schemas['Event'];
+export type CommandInput = Schemas['CommandInput'];
+export type ProjectCommand = Schemas['ProjectCommand'];
+export type CommandAcknowledgement = Schemas['CommandAcknowledgement'];
+
+type RequestBody = ProjectRegistration | Heartbeat | ProjectEvent | CommandInput | CommandAcknowledgement;
 
 export class CoreApiError extends Error {
   readonly status: number;
@@ -21,9 +26,9 @@ export function createCoreClient(token: string, origin = 'http://127.0.0.1:4310'
     throw new Error('Use an IPv4 loopback Core origin');
   }
 
-  async function request<Result>(path: string, body?: ProjectRegistration | Heartbeat | ProjectEvent): Promise<Result> {
+  async function request<Result>(method: 'GET' | 'POST', path: string, body?: RequestBody): Promise<Result> {
     const response = await fetch(new URL(path, url), {
-      method: body === undefined ? 'GET' : 'POST',
+      method,
       headers: {
         authorization: `Bearer ${token}`,
         ...(body === undefined ? {} : { 'content-type': 'application/json' }),
@@ -39,12 +44,24 @@ export function createCoreClient(token: string, origin = 'http://127.0.0.1:4310'
     return response.json();
   }
 
+  const projectPath = (id: string) => `/v1/projects/${encodeURIComponent(id)}`;
+
   return {
-    health: () => request<Schemas['Health']>('/v1/health'),
-    listProjects: () => request<Schemas['ProjectList']>('/v1/projects'),
-    getProject: (id: string) => request<Schemas['Project']>(`/v1/projects/${encodeURIComponent(id)}`),
-    registerProject: (project: ProjectRegistration) => request<Schemas['Project']>('/v1/projects/register', project),
-    sendHeartbeat: (heartbeat: Heartbeat) => request<Schemas['ReportReceipt']>('/v1/heartbeats', heartbeat),
-    sendEvent: (event: ProjectEvent) => request<Schemas['ReportReceipt']>('/v1/events', event),
+    health: () => request<Schemas['Health']>('GET', '/v1/health'),
+    listProjects: () => request<Schemas['ProjectList']>('GET', '/v1/projects'),
+    getProject: (id: string) => request<Schemas['Project']>('GET', projectPath(id)),
+    registerProject: (project: ProjectRegistration) => request<Schemas['Project']>('POST', '/v1/projects/register', project),
+    sendHeartbeat: (heartbeat: Heartbeat) => request<Schemas['ReportReceipt']>('POST', '/v1/heartbeats', heartbeat),
+    sendEvent: (event: ProjectEvent) => request<Schemas['ReportReceipt']>('POST', '/v1/events', event),
+    rotateProjectCredential: (id: string) =>
+      request<Schemas['ProjectCredential']>('POST', `${projectPath(id)}/credentials/rotate`),
+    issueProjectCommand: (id: string, command: CommandInput) =>
+      request<ProjectCommand>('POST', `${projectPath(id)}/commands`, command),
+    pollProjectCommands: (id: string) =>
+      request<Schemas['PendingCommands']>('GET', `${projectPath(id)}/commands`),
+    acknowledgeProjectCommand: (id: string, commandId: string, acknowledgement: CommandAcknowledgement) =>
+      request<Schemas['CommandReceipt']>(
+        'POST', `${projectPath(id)}/commands/${encodeURIComponent(commandId)}/acknowledge`, acknowledgement,
+      ),
   };
 }

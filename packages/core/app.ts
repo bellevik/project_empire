@@ -1,9 +1,10 @@
-import { timingSafeEqual } from 'node:crypto';
 import Fastify from 'fastify';
 import type { FastifyError } from 'fastify';
 import type { Pool } from 'pg';
 import contract from '../../docs/contracts/core.openapi.json' with { type: 'json' };
 import type { components } from '../project-sdk/schema.ts';
+import { registerCommandRoutes } from './project-commands.ts';
+import { projectParams, registerProjectCredentials } from './project-credentials.ts';
 import { registerReportRoutes } from './reports.ts';
 
 type ProjectInput = components['schemas']['ProjectRegistration'];
@@ -16,7 +17,6 @@ type ProjectRow = Omit<ProjectInput, 'manifest'> & {
 };
 
 const { ProjectRegistration, ProjectManifest } = contract.components.schemas;
-const projectId = ProjectRegistration.properties.id;
 const projectFields = 'id, name, manifest, created_at, updated_at, provenance, schema_version';
 
 function projectResponse({ manifest, ...project }: ProjectRow) {
@@ -24,8 +24,6 @@ function projectResponse({ manifest, ...project }: ProjectRow) {
 }
 
 export function buildApp(pool: Pool, token: string, logger = false) {
-  if (!/^[0-9a-f]{64}$/.test(token)) throw new Error('Invalid Core token configuration');
-  const expectedToken = Buffer.from(token, 'hex');
   const app = Fastify({
     logger: logger && {
       serializers: {
@@ -38,12 +36,7 @@ export function buildApp(pool: Pool, token: string, logger = false) {
     ajv: { customOptions: { coerceTypes: false, removeAdditional: false } },
   });
 
-  app.addHook('onRequest', async (request, reply) => {
-    const match = /^Bearer ([0-9a-f]{64})$/i.exec(request.headers.authorization ?? '');
-    if (!match || !timingSafeEqual(Buffer.from(match[1], 'hex'), expectedToken)) {
-      return reply.header('WWW-Authenticate', 'Bearer').code(401).send({ error: 'unauthorized' });
-    }
-  });
+  registerProjectCredentials(app, pool, token);
   app.setErrorHandler<FastifyError>((error, request, reply) => {
     const status = error.statusCode;
     if (status && status >= 400 && status < 500) {
@@ -61,7 +54,8 @@ export function buildApp(pool: Pool, token: string, logger = false) {
     try {
       await pool.query(`
         SELECT 1 FROM empire_core.projects, empire_core.audit_events,
-          empire_core.jobs, empire_core.events, empire_core.project_reports LIMIT 0
+          empire_core.jobs, empire_core.events, empire_core.project_reports,
+          empire_core.project_credentials, empire_core.project_commands LIMIT 0
       `);
       return { status: 'ok' };
     } catch (error) {
@@ -78,10 +72,12 @@ export function buildApp(pool: Pool, token: string, logger = false) {
   });
 
   app.get<{ Params: { id: string } }>('/v1/projects/:id', {
-    schema: {
-      params: { type: 'object', required: ['id'], properties: { id: projectId } },
-    },
+    config: { projectAccess: 'allowed' },
+    schema: { params: projectParams },
   }, async (request, reply) => {
+    if (request.credentialProjectId !== null && request.credentialProjectId !== request.params.id) {
+      return reply.code(403).send({ error: 'project_scope_mismatch' });
+    }
     const { rows: [project] } = await pool.query<ProjectRow>(
       `SELECT ${projectFields} FROM empire_core.projects WHERE id = $1`,
       [request.params.id],
@@ -119,5 +115,6 @@ export function buildApp(pool: Pool, token: string, logger = false) {
   });
 
   registerReportRoutes(app, pool);
+  registerCommandRoutes(app, pool);
   return app;
 }
