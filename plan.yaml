@@ -154,18 +154,18 @@ tasks:
     depends_on: ["G0-03", "G0-04"]
     risk: "local"
     estimated_hours: 5
-    status: "ready"
+    status: "complete"
     spec: "docs/plan/p02a-intelligence-gateway.md"
     acceptance: ["Known tasks select allowed providers, unknown tasks defer, and routine routing invokes no Codex."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/IG01.md"]
+    commit_ref: "60d6ca75b2107be998136c338bb700ae8e62b4b4"
   - id: IG02
     epic: "P02A"
     title: "Implement typed worker and rules baseline"
     depends_on: ["IG01"]
     risk: "local"
     estimated_hours: 7
-    status: "queued"
+    status: "ready"
     spec: "docs/plan/p02a-intelligence-gateway.md"
     acceptance: ["Test offline execution, malformed output rejection, scoped inputs and baseline decisions."]
     evidence: []
