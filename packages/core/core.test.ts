@@ -11,7 +11,7 @@ import { Client, Pool } from 'pg';
 import { CoreApiError, createCoreClient } from '../project-sdk/client.ts';
 import type {
   Heartbeat, LedgerEntryInput, LedgerMonthCloseInput, LedgerReconciliationInput, LedgerReversalInput, ProjectEvent,
-  TreasuryEvidenceInput, TreasuryWithdrawalInput,
+  ActionDecisionInput, ActionInput, TreasuryEvidenceInput, TreasuryWithdrawalInput,
 } from '../project-sdk/client.ts';
 import { buildApp } from './app.ts';
 import { databaseConfig } from './config.ts';
@@ -68,6 +68,7 @@ test('Core on a fresh PostgreSQL database', async (t) => {
       '0006-ledger-reconciliation.sql',
       '0007-treasury-availability.sql',
       '0008-treasury-withdrawals.sql',
+      '0009-action-center.sql',
     ]);
     assert.deepEqual(await migrate(testConfig), []);
     const ready = await app.inject({ url: '/v1/health', headers });
@@ -1073,6 +1074,179 @@ test('Core on a fresh PostgreSQL database', async (t) => {
       const response = await server.inject({ method: 'POST', url: `/v1/treasury/${action}`, headers });
       assert.equal(response.statusCode, 404);
     }
+  });
+
+  await t.test('deduplicates Action Center proposals and audits the decision workflow', async (t) => {
+    const destination = 'https://console.example.com/review';
+    const actionPool = new Pool(testConfig);
+    const server = buildApp(actionPool, token, false, [destination]);
+    t.after(() => server.close());
+    const origin = await server.listen({ host: '127.0.0.1', port: 0 });
+    const sdk = createCoreClient(token, origin);
+    const http = (status: number) => (error: unknown) =>
+      error instanceof CoreApiError && error.status === status;
+    const project = { id: 'synthetic-actions', name: 'Synthetic Action Center' };
+    const otherProject = { id: 'other-synthetic-actions', name: 'Other Synthetic Action Center' };
+    await sdk.registerProject(project);
+    await sdk.registerProject(otherProject);
+    const scoped = createCoreClient((await sdk.rotateProjectCredential(project.id)).token, origin);
+    const dateIn = (milliseconds: number) => new Date(Date.now() + milliseconds).toISOString();
+    const sourceEvent = (): ProjectEvent => ({
+      project_id: project.id, event_id: randomUUID(), schema_version: 1, type: 'job.completed',
+      occurred_at: dateIn(0), correlation_id: randomUUID(),
+      payload: { job_id: randomUUID(), result: 'failed', duration_ms: 10 },
+    });
+    const event = sourceEvent();
+    const events = await Promise.all([scoped.sendEvent(event), scoped.sendEvent(event)]);
+    assert.deepEqual(events.map(({ status }) => status).sort(), ['accepted', 'duplicate']);
+    assert.deepEqual(await sdk.listActions(), { actions: [] });
+
+    const proposal: ActionInput = {
+      project_id: project.id, source_event_id: event.event_id, title: 'Review synthetic job result',
+      reason: 'A human decision is required', evidence_references: ['synthetic:job-log'], estimated_minutes: 5,
+      deadline_at: dateIn(60_000), risk: 'medium', amount: { amount_minor: '1200', currency: 'SEK' },
+      external_url: destination, instructions: 'Review this synthetic result.',
+      approval: { scope: 'Review one synthetic result', expires_at: dateIn(30_000) },
+    };
+    const newProposal = async (change: Partial<ActionInput> = {}) => {
+      const event = sourceEvent();
+      await scoped.sendEvent(event);
+      return { ...proposal, source_event_id: event.event_id, ...change };
+    };
+
+    await assert.rejects(scoped.createAction(proposal), http(401));
+    await assert.rejects(sdk.createAction({ ...proposal, project_id: otherProject.id }), http(404));
+    await assert.rejects(sdk.createAction({ ...proposal, source_event_id: randomUUID() }), http(404));
+    await assert.rejects(sdk.createAction({ ...proposal, deadline_at: dateIn(-1_000), approval: null }), http(410));
+    await assert.rejects(sdk.createAction({ ...proposal, approval: { scope: 'Synthetic', expires_at: dateIn(120_000) } }), http(400));
+    for (const url of [
+      'http://console.example.com/review', 'https://console.example.com.evil.example/review',
+      'https://example.com@console.example.com/review', 'https://console.example.com:8443/review',
+      'https://console.example.com/review?token=synthetic', 'https://console.example.com/review#synthetic',
+      'https://console.example.com/redirect', 'https://console.example.com/review%2f',
+      'https://console.example.com/tool/../review', 'https://console.example.com/review\n',
+    ]) {
+      await assert.rejects(sdk.createAction({ ...proposal, external_url: url }), http(400));
+    }
+    const [action, duplicate] = await Promise.all([sdk.createAction(proposal), sdk.createAction(proposal)]);
+    const id = action.action_id;
+    assert.deepEqual(duplicate, action);
+    assert.deepEqual(await sdk.getAction(id), action);
+    assert.equal(action.status, 'pending');
+    assert.equal(action.external_host, 'console.example.com');
+    assert.equal(action.external_url, destination);
+    assert.deepEqual(await sdk.listActionDecisions(id), { decisions: [] });
+    assert.equal((await sdk.listActions()).actions.length, 1);
+    await assert.rejects(sdk.createAction({ ...proposal, title: 'Changed proposal' }), http(409));
+    await assert.rejects(scoped.listActions(), http(401));
+    await assert.rejects(scoped.getAction(id), http(401));
+    await assert.rejects(scoped.listActionDecisions(id), http(401));
+    await assert.rejects(scoped.getCurrentActionApproval(id), http(401));
+
+    const withoutDestination = buildApp(new Pool(testConfig), token);
+    t.after(() => withoutDestination.close());
+    const hidden = await withoutDestination.inject({ url: `/v1/actions/${id}`, headers });
+    assert.equal(hidden.json().external_url, null);
+    assert.equal(hidden.json().external_host, null);
+    assert.equal(hidden.headers['cache-control'], 'no-store');
+
+    const decision = (kind: ActionDecisionInput['decision'], fields: Partial<ActionDecisionInput> = {}): ActionDecisionInput =>
+      ({ decision_id: randomUUID(), decision: kind, ...fields });
+    const deferred = decision('defer', { defer_until: dateIn(15_000), note: 'Review after the synthetic check' });
+    await assert.rejects(sdk.recordActionDecision(id, decision('defer')), http(400));
+    await assert.rejects(sdk.recordActionDecision(id, { ...deferred, defer_until: dateIn(-5_000) }), http(400));
+    await assert.rejects(sdk.recordActionDecision(id, { ...deferred, defer_until: proposal.deadline_at }), http(400));
+    await sdk.recordActionDecision(id, deferred);
+    assert.equal((await sdk.getAction(id)).status, 'deferred');
+    const approve = decision('approve');
+    await assert.rejects(scoped.recordActionDecision(id, approve), http(401));
+    await assert.rejects(sdk.getCurrentActionApproval(id), http(409));
+    const [receipt, retry] = await Promise.all([
+      sdk.recordActionDecision(id, approve), sdk.recordActionDecision(id, approve),
+    ]);
+    assert.deepEqual(retry, receipt);
+    assert.equal(receipt.actor, 'local-operator');
+    const approved = await sdk.getCurrentActionApproval(id);
+    assert.deepEqual(approved, {
+      action_id: id, project_id: project.id, decision_id: approve.decision_id,
+      scope: proposal.approval!.scope, expires_at: proposal.approval!.expires_at, amount: proposal.amount,
+    });
+    assert.equal((await sdk.getAction(id)).status, 'approved');
+    await assert.rejects(sdk.recordActionDecision(id, { ...approve, decision: 'reject' }), http(409));
+    await assert.rejects(sdk.recordActionDecision(id, decision('complete_manually')), http(400));
+    assert.equal((await sdk.getAction(id)).status, 'approved');
+
+    const research = decision('request_research', { note: 'Gather more evidence' });
+    await sdk.recordActionDecision(id, research);
+    assert.equal((await sdk.getAction(id)).status, 'research_requested');
+    await assert.rejects(sdk.getCurrentActionApproval(id), http(409));
+    const complete = decision('complete_manually', { completion_evidence_reference: 'synthetic:manual-receipt', actual_minutes: 3 });
+    await sdk.recordActionDecision(id, complete);
+    assert.equal((await sdk.getAction(id)).status, 'completed');
+    await assert.rejects(sdk.recordActionDecision(id, decision('reject')), http(409));
+    assert.deepEqual(await sdk.recordActionDecision(id, approve), receipt);
+    await assert.rejects(sdk.getCurrentActionApproval(id), http(409));
+    assert.deepEqual((await sdk.listActionDecisions(id)).decisions.map(({ decision }) => decision),
+      ['defer', 'approve', 'request_research', 'complete_manually']);
+
+    const audit = await actionPool.query(`
+      SELECT action, actor FROM empire_core.audit_events WHERE action_id = $1 ORDER BY created_at, action
+    `, [id]);
+    assert.deepEqual(audit.rows.map(({ action }) => action),
+      ['action.created', 'action.defer', 'action.approve', 'action.request_research', 'action.complete_manually']);
+    assert.ok(audit.rows.every(({ actor }) => actor === 'local-operator'));
+    await assert.rejects(actionPool.query('UPDATE empire_core.actions SET created_at = now() WHERE id = $1', [id]), { code: '55000' });
+    await assert.rejects(actionPool.query('DELETE FROM empire_core.action_decisions WHERE action_id = $1', [id]), { code: '55000' });
+
+    const rejectable = await sdk.createAction(await newProposal({ approval: null, external_url: null }));
+    await assert.rejects(sdk.recordActionDecision(rejectable.action_id, decision('approve')), http(409));
+    const reject = decision('reject');
+    await actionPool.query(`ALTER TABLE empire_core.audit_events
+      ADD CONSTRAINT synthetic_action_audit_failure CHECK (action <> 'action.reject') NOT VALID`);
+    try {
+      await assert.rejects(sdk.recordActionDecision(rejectable.action_id, reject), http(500));
+      assert.equal((await sdk.getAction(rejectable.action_id)).status, 'pending');
+      assert.deepEqual(await sdk.listActionDecisions(rejectable.action_id), { decisions: [] });
+    } finally {
+      await actionPool.query('ALTER TABLE empire_core.audit_events DROP CONSTRAINT synthetic_action_audit_failure');
+    }
+    await sdk.recordActionDecision(rejectable.action_id, reject);
+    assert.equal((await sdk.getAction(rejectable.action_id)).status, 'rejected');
+    await assert.rejects(sdk.recordActionDecision(rejectable.action_id, complete), http(409));
+
+    const expires = dateIn(1_750);
+    const briefScope = { scope: 'One synthetic review', expires_at: expires };
+    const expiring = await sdk.createAction(await newProposal({ approval: briefScope }));
+    const waiting = await sdk.createAction(await newProposal({ approval: briefScope }));
+    const deadline = await sdk.createAction(await newProposal({ deadline_at: expires, approval: null }));
+    const priorApproval = decision('approve');
+    await sdk.recordActionDecision(expiring.action_id, priorApproval);
+    assert.equal((await sdk.getAction(expiring.action_id)).status, 'approved');
+
+    const lock = await actionPool.connect();
+    let pendingApproval: Promise<void>;
+    try {
+      await lock.query('BEGIN');
+      await lock.query('SELECT id FROM empire_core.actions WHERE id = $1 FOR UPDATE', [waiting.action_id]);
+      pendingApproval = assert.rejects(sdk.recordActionDecision(waiting.action_id, decision('approve')), http(410));
+      await lock.query('SELECT pg_sleep(GREATEST(0, extract(epoch FROM ($1::timestamptz - clock_timestamp()))) + 0.05)', [expires]);
+    } finally {
+      try {
+        await lock.query('ROLLBACK');
+      } finally {
+        lock.release();
+      }
+    }
+    await pendingApproval;
+
+    assert.equal((await sdk.getAction(expiring.action_id)).status, 'approval_expired');
+    assert.deepEqual((await sdk.listActionDecisions(waiting.action_id)).decisions, []);
+    assert.deepEqual(await sdk.recordActionDecision(expiring.action_id, priorApproval),
+      (await sdk.listActionDecisions(expiring.action_id)).decisions[0]);
+    await assert.rejects(sdk.getCurrentActionApproval(expiring.action_id), http(410));
+    await assert.rejects(sdk.recordActionDecision(expiring.action_id, decision('approve')), http(410));
+    assert.equal((await sdk.getAction(deadline.action_id)).status, 'expired');
+    await assert.rejects(sdk.recordActionDecision(deadline.action_id, decision('reject')), http(410));
   });
 
 });

@@ -3,7 +3,8 @@ import { buildApp } from './app.ts';
 import { databaseConfig, readCoreToken } from './config.ts';
 
 const token = readCoreToken();
-const app = buildApp(new Pool({ ...databaseConfig(), max: 5 }), token, true);
+const actionDestinations = (process.env.EMPIRE_ACTION_DESTINATIONS ?? '').split(/\s+/).filter(Boolean);
+const app = buildApp(new Pool({ ...databaseConfig(), max: 5 }), token, true, actionDestinations);
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {

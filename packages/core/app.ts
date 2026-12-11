@@ -3,6 +3,7 @@ import type { FastifyError } from 'fastify';
 import type { Pool } from 'pg';
 import contract from '../../docs/contracts/core.openapi.json' with { type: 'json' };
 import type { components } from '../project-sdk/schema.ts';
+import { registerActionRoutes } from './actions.ts';
 import { registerLedgerRoutes } from './ledger.ts';
 import { registerLedgerReconciliation } from './ledger-reconciliation.ts';
 import { registerLedgerReports } from './ledger-report.ts';
@@ -27,7 +28,7 @@ function projectResponse({ manifest, ...project }: ProjectRow) {
   return manifest === null ? project : { ...project, manifest };
 }
 
-export function buildApp(pool: Pool, token: string, logger = false) {
+export function buildApp(pool: Pool, token: string, logger = false, actionDestinations: string[] = []) {
   const app = Fastify({
     logger: logger && {
       serializers: {
@@ -62,7 +63,8 @@ export function buildApp(pool: Pool, token: string, logger = false) {
           empire_core.project_credentials, empire_core.project_commands, empire_core.ledger_entries,
           empire_core.ledger_reconciliations, empire_core.ledger_month_closes,
           empire_core.ledger_reporting_policies, empire_core.treasury_evidence, empire_core.treasury_withdrawals,
-          empire_core.treasury_goals, empire_core.treasury_goal_revisions, empire_core.treasury_goal_notices LIMIT 0
+          empire_core.treasury_goals, empire_core.treasury_goal_revisions, empire_core.treasury_goal_notices,
+          empire_core.actions, empire_core.action_decisions LIMIT 0
       `);
       return { status: 'ok' };
     } catch (error) {
@@ -122,6 +124,7 @@ export function buildApp(pool: Pool, token: string, logger = false) {
   });
 
   registerReportRoutes(app, pool);
+  registerActionRoutes(app, pool, actionDestinations);
   registerCommandRoutes(app, pool);
   registerLedgerRoutes(app, pool);
   registerLedgerReconciliation(app, pool);

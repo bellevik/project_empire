@@ -16,10 +16,12 @@ export type TreasuryEvidenceInput = Schemas['TreasuryEvidenceInput'];
 export type TreasuryWithdrawalInput = Schemas['TreasuryWithdrawalInput'];
 export type TreasuryReversalInput = Schemas['TreasuryReversalInput'];
 export type TreasuryGoalInput = Schemas['TreasuryGoalInput'];
+export type ActionInput = Schemas['ActionInput'];
+export type ActionDecisionInput = Schemas['ActionDecisionInput'];
 
 type RequestBody = ProjectRegistration | Heartbeat | ProjectEvent | CommandInput | CommandAcknowledgement
   | LedgerEntryInput | LedgerReversalInput | LedgerReconciliationInput | LedgerMonthCloseInput | LedgerPolicyInput
-  | TreasuryEvidenceInput | TreasuryWithdrawalInput | TreasuryReversalInput | TreasuryGoalInput;
+  | TreasuryEvidenceInput | TreasuryWithdrawalInput | TreasuryReversalInput | TreasuryGoalInput | ActionInput | ActionDecisionInput;
 
 export class CoreApiError extends Error {
   readonly status: number;
@@ -59,9 +61,19 @@ export function createCoreClient(token: string, origin = 'http://127.0.0.1:4310'
     return (await send(method, path, body)).json();
   }
 
+  const actionPath = (id: string) => `/v1/actions/${encodeURIComponent(id)}`;
   const projectPath = (id: string) => `/v1/projects/${encodeURIComponent(id)}`;
 
   return {
+    createAction: (action: ActionInput) => request<Schemas['Action']>('POST', '/v1/actions', action),
+    listActions: () => request<Schemas['ActionList']>('GET', '/v1/actions'),
+    getAction: (id: string) => request<Schemas['Action']>('GET', actionPath(id)),
+    listActionDecisions: (id: string) =>
+      request<Schemas['ActionDecisionHistory']>('GET', `${actionPath(id)}/decisions`),
+    recordActionDecision: (id: string, decision: ActionDecisionInput) =>
+      request<Schemas['ActionDecision']>('POST', `${actionPath(id)}/decisions`, decision),
+    getCurrentActionApproval: (id: string) =>
+      request<Schemas['CurrentActionApproval']>('GET', `${actionPath(id)}/approval`),
     health: () => request<Schemas['Health']>('GET', '/v1/health'),
     listProjects: () => request<Schemas['ProjectList']>('GET', '/v1/projects'),
     getProject: (id: string) => request<Schemas['Project']>('GET', projectPath(id)),

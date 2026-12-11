@@ -391,6 +391,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Operator only. Lists tasks with their current status. */
+        get: operations["listActions"];
+        put?: never;
+        /** @description Operator only. Creates one action for an accepted project event. */
+        post: operations["createAction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/actions/{actionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                actionId: string;
+            };
+            cookie?: never;
+        };
+        /** @description Operator only. Reads an action with its current status. */
+        get: operations["getAction"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/actions/{actionId}/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                actionId: string;
+            };
+            cookie?: never;
+        };
+        /** @description Operator only. Reads the action’s decision history in order. */
+        get: operations["listActionDecisions"];
+        put?: never;
+        /** @description Operator only. Records a decision. A manual completion needs external evidence. */
+        post: operations["recordActionDecision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/actions/{actionId}/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                actionId: string;
+            };
+            cookie?: never;
+        };
+        /** @description Operator only. Reads the scope and expiry of a still-active approval. */
+        get: operations["getCurrentActionApproval"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -842,6 +918,110 @@ export interface components {
         };
         TreasuryGoals: {
             goals: components["schemas"]["TreasuryGoal"][];
+        };
+        ActionInput: {
+            project_id: string;
+            /** Format: uuid */
+            source_event_id: string;
+            title: string;
+            reason: string;
+            evidence_references: string[];
+            estimated_minutes: number;
+            /** Format: date-time */
+            deadline_at: string;
+            /** @enum {string} */
+            risk: "low" | "medium" | "high" | "critical";
+            amount?: {
+                amount_minor: string;
+                currency: string;
+            } | null;
+            external_url?: string | null;
+            instructions: string;
+            approval?: {
+                scope: string;
+                /** Format: date-time */
+                expires_at: string;
+            } | null;
+        };
+        ActionDecisionInput: {
+            /** Format: uuid */
+            decision_id: string;
+            /** @enum {string} */
+            decision: "approve" | "reject" | "defer" | "complete_manually" | "request_research";
+            note?: string;
+            /** Format: date-time */
+            defer_until?: string;
+            completion_evidence_reference?: string;
+            actual_minutes?: number;
+        };
+        ActionDecision: {
+            /** Format: uuid */
+            decision_id: string;
+            /** @enum {string} */
+            decision: "approve" | "reject" | "defer" | "complete_manually" | "request_research";
+            note?: string;
+            /** Format: date-time */
+            defer_until?: string;
+            completion_evidence_reference?: string;
+            actual_minutes?: number;
+            /** Format: uuid */
+            action_id: string;
+            /** Format: date-time */
+            decided_at: string;
+            /** @enum {string} */
+            actor: "local-operator";
+        };
+        Action: {
+            project_id: string;
+            /** Format: uuid */
+            source_event_id: string;
+            title: string;
+            reason: string;
+            evidence_references: string[];
+            estimated_minutes: number;
+            /** Format: date-time */
+            deadline_at: string;
+            /** @enum {string} */
+            risk: "low" | "medium" | "high" | "critical";
+            amount?: {
+                amount_minor: string;
+                currency: string;
+            } | null;
+            external_url?: string | null;
+            instructions: string;
+            approval?: {
+                scope: string;
+                /** Format: date-time */
+                expires_at: string;
+            } | null;
+            /** Format: uuid */
+            action_id: string;
+            /** Format: date-time */
+            created_at: string;
+            external_host: string | null;
+            /** @enum {string} */
+            status: "pending" | "deferred" | "research_requested" | "approved" | "approval_expired" | "rejected" | "completed" | "expired";
+            latest_decision: components["schemas"]["ActionDecision"] | null;
+        };
+        ActionList: {
+            actions: components["schemas"]["Action"][];
+        };
+        ActionDecisionHistory: {
+            decisions: components["schemas"]["ActionDecision"][];
+        };
+        CurrentActionApproval: {
+            /** Format: uuid */
+            action_id: string;
+            /** Format: uuid */
+            decision_id: string;
+            project_id: string;
+            scope: string;
+            /** Format: date-time */
+            expires_at: string;
+            amount: {
+                amount_minor: string;
+                currency: string;
+            } | null;
         };
     };
     responses: {
@@ -1969,6 +2149,277 @@ export interface operations {
             };
             413: components["responses"]["TooLarge"];
             415: components["responses"]["UnsupportedMediaType"];
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    listActions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current record. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    createAction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActionInput"];
+            };
+        };
+        responses: {
+            /** @description Current record or identical replay. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Action"];
+                };
+            };
+            /** @description Record committed. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Action"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description Source event was not found for the project. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The source already has a different action. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The deadline has passed. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    getAction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                actionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current record. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Action"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Action was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    listActionDecisions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                actionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current record. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionDecisionHistory"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Action was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    recordActionDecision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                actionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActionDecisionInput"];
+            };
+        };
+        responses: {
+            /** @description Current record or identical replay. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionDecision"];
+                };
+            };
+            /** @description Record committed. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionDecision"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description Action was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Decision conflicts with a prior decision or current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The action deadline or approval expiry has passed. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    getCurrentActionApproval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                actionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current record. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentActionApproval"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Action was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description There is no active approval. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The action deadline or approval expiry has passed. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             500: components["responses"]["Unexpected"];
         };
     };

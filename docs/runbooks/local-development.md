@@ -64,6 +64,12 @@ printf 'header = "Authorization: Bearer %s"\n' "$(cat .dev/core-token)" |
 | `POST /v1/projects/{id}/commands` | Issues an expiring command allowed by the project's manifest |
 | `GET /v1/projects/{id}/commands` | Polls for the oldest visible pending command with that project's credential |
 | `POST /v1/projects/{id}/commands/{commandId}/acknowledge` | Records the project's outcome and returns a receipt |
+| `GET /v1/actions` | Lists Action Center proposals and their current status |
+| `POST /v1/actions` | Saves one operator proposal per accepted project event |
+| `GET /v1/actions/{actionId}` | Reads an action and its latest decision |
+| `GET /v1/actions/{actionId}/decisions` | Lists audited decisions in order |
+| `POST /v1/actions/{actionId}/decisions` | Records an operator decision using a stable UUID |
+| `GET /v1/actions/{actionId}/approval` | Reads a current approval with its scope, amount, and expiry |
 | `POST /v1/ledger/entries` | Appends a local operator journal entry and its audit event |
 | `GET /v1/ledger/entries/{entryId}` | Retrieves a recorded journal entry with the operator credential |
 | `POST /v1/ledger/entries/{entryId}/reversals` | Appends the opposite amount at the original rate |
@@ -137,6 +143,15 @@ Call `reverseLedgerEntry` with the original entry ID, a new UUID, and the revers
 4. Call `getLedgerSummary` for the current month or pass a month such as `2024-01`. Use `exportLedgerMonth` for the CSV with source references, evidence and FX. Break-even uses consecutive closed months and recalculates after corrections. Trailing summaries start with the first journal activity or recorded close, with the selected month as the initial view when the journal is empty.
 
 The default monthly target and modeled subscription are each 90,000 öre. When the journal has subscription entries for a month, their net amount replaces the modeled expense at portfolio level. Qualifying profit includes verified repeatable revenue, refunds, fees, direct costs, metered API costs and the configured share of non-subscription shared costs. The default share is 100%. Use `setLedgerPolicy` to record a different share, target or modeled subscription for a future month. The concentration figure is the largest project's share of positive qualifying revenue after journal reversals, in basis points.
+
+### Record an Action Center decision
+
+1. Submit a project event through the adapter or SDK. An operator can call `createAction` with that project's accepted event ID and a reviewed proposal. Supply a title, reason, evidence references, estimated minutes, deadline, risk, and instructions. Include the amount and bounded approval scope with its own expiry when applicable. Retrying the same project event and proposal returns the same action ID.
+2. To enable links, set `EMPIRE_ACTION_DESTINATIONS` before starting Core. Use a whitespace-separated list of reviewed, exact HTTPS destinations. Use direct links with a lowercase hostname and a simple path. Configure a reviewed path only when it leads directly to the intended destination. The default empty list allows link-free proposals. Core returns the allowed link and its destination host for clients to display before opening. Removing a destination hides it from stored actions when Core restarts.
+3. Read the current action with `getAction` and submit an approve, reject, defer, manual completion, or research decision using `recordActionDecision`. Reuse the decision UUID and payload on retry. Deferral needs a future time before the deadline. Manual completion requires an external evidence reference and can include actual minutes. Approval and manual completion have separate receipts.
+4. Use `getCurrentActionApproval` to check the scope, amount and expiration of an approval. A later decision can invalidate it. The lookup is a live status read. Core records decisions locally, and a research request changes the action status. P04-01 and P05-02 supply the views and notification delivery.
+
+To roll back Core, run the previous Core version against the retained database. Keep migration 0009 and the action records in place. The Action Center becomes available again when Core is upgraded.
 
 ### Verify Treasury availability
 
