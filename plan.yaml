@@ -264,7 +264,7 @@ tasks:
     depends_on: ["P03-02"]
     risk: "local"
     estimated_hours: 7
-    status: "review"
+    status: "complete"
     spec: "docs/plan/p05-actions.md"
     acceptance: ["Validate links, audit decisions and deny expired approvals. Replayed events create one action."]
     evidence: ["tasks/P05-01.md"]
