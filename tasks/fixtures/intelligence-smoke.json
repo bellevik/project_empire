@@ -2,8 +2,8 @@
   "schema_version": 1,
   "synthetic": true,
   "cases": [
-    {"id": "route-01", "family": "routing", "locale": "en", "context": "Sum verified ledger entries in integer öre.", "labels": ["script", "model", "defer"], "expected": "script"},
-    {"id": "route-02", "family": "routing", "locale": "sv", "context": "Okänd uppgift utan godkänd policy.", "labels": ["defer", "script", "model"], "expected": "defer"},
+    {"id": "route-01", "family": "routing", "task_type": "ledger.sum", "locale": "en", "context": "Sum verified ledger entries in integer öre.", "labels": ["script", "model", "defer"], "expected": "script"},
+    {"id": "route-02", "family": "routing", "task_type": "unknown.unregistered", "locale": "sv", "context": "Okänd uppgift utan godkänd policy.", "labels": ["defer", "script", "model"], "expected": "defer"},
     {"id": "logs-01", "family": "log_severity", "locale": "en", "context": "Latest backup failed. No successful backup within the configured maximum age.", "labels": ["routine", "alert"], "expected": "alert"},
     {"id": "logs-02", "family": "log_severity", "locale": "sv", "context": "Säkerhetskopieringen slutfördes. Kontrollsumman stämmer.", "labels": ["alert", "routine"], "expected": "routine"},
     {"id": "research-01", "family": "research_relevance", "locale": "sv", "context": "Källan innehåller aktuella avgifter för marknadsplatsen som utvärderas.", "labels": ["relevant", "irrelevant"], "expected": "relevant"},
