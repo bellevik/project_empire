@@ -228,21 +228,21 @@ tasks:
   - id: P03-01
     epic: "P03"
     title: "Publish API contract and mock adapter"
-    depends_on: ["P02-01"]
+    depends_on: ["P02-01", "P02-02"]
     risk: "local"
     estimated_hours: 7
-    status: "ready"
+    status: "complete"
     spec: "docs/plan/p03-project-contract.md"
     acceptance: ["Mock registers, sends heartbeats, disconnects and replays without data duplication."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/P03-01.md"]
+    commit_ref: "0d70e4bb69b29d903c8c59b251040556db7374c8"
   - id: P03-02
     epic: "P03"
     title: "Scope credentials and commands"
     depends_on: ["P03-01", "P02-02"]
     risk: "security"
     estimated_hours: 8
-    status: "queued"
+    status: "ready"
     spec: "docs/plan/p03-project-contract.md"
     acceptance: ["Reject cross-project access and expired commands. Verify idempotent acknowledgement and compatibility."]
     evidence: []
