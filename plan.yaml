@@ -286,11 +286,11 @@ tasks:
     depends_on: ["P02-02"]
     risk: "local"
     estimated_hours: 7
-    status: "ready"
+    status: "review"
     spec: "docs/plan/p06-ledger.md"
     acceptance: ["Replays and reversals preserve journal integrity. Store integer money, FX and source evidence."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/P06-01.md"]
+    commit_ref: "ff0867f78b6907972e4da773d6eb278ac058714d"
   - id: P06-02
     epic: "P06"
     title: "Reconcile accounts and calculate break-even"
