@@ -165,11 +165,11 @@ tasks:
     depends_on: ["IG01"]
     risk: "local"
     estimated_hours: 7
-    status: "ready"
+    status: "complete"
     spec: "docs/plan/p02a-intelligence-gateway.md"
     acceptance: ["Test offline execution, malformed output rejection, scoped inputs and baseline decisions."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/IG02.md"]
+    commit_ref: "71b410e98dc93286cdf343d61cc1df339dfff21d"
   - id: IG03
     epic: "P02A"
     title: "Benchmark viable local candidates"
