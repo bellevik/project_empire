@@ -132,11 +132,11 @@ tasks:
     depends_on: ["P01-01"]
     risk: "local"
     estimated_hours: 8
-    status: "ready"
+    status: "review"
     spec: "docs/plan/p02-core.md"
     acceptance: ["Clean migration and CI succeed. Authenticated health and registry work. Write reproducible setup instructions."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/P02-01.md"]
+    commit_ref: "aa682ebecd6c96f2df88f5b2d54ff7eb4fa09ea1"
   - id: P02-02
     epic: "P02"
     title: "Implement audit and durable job handling"
