@@ -2,13 +2,14 @@
 
 The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the source of truth for task status, dependencies, and commit references.
 
-## Resume with P16-01
+## Resume with P16-01 hosted verification
 
-Implement the deterministic scheduler with a fake CLI. Start with the [orchestration specification](../docs/plan/p16-orchestration.md), [router evidence](IG01.md), and [durable job evidence](P02-02.md). P20-01 remains ready. P04-01 still depends on P01-02. P05-02 and P19-02 follow P04-01.
+The mock scheduler and local checks are complete. Check GitHub Actions for the checkpoint and update [P16-01](P16-01.md) and the task graph. Start P20-01 with the [Sentinel specification](../docs/plan/p20-sentinel.md) after closing this checkpoint. P16-02 still depends on IG04 and G0-06. P04-01 still depends on P01-02. P05-02 and P19-02 follow P04-01.
 
 ## Last verified
 
-- [P19-01](P19-01.md) passed local checks and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48843726303) for verified financial progression, excluded sources, corrections, later losses, closed-month qualifications, and concurrent replay. Core, the worker and PostgreSQL are stopped. The local volume retains all ten migrations. Use the [local development runbook](../docs/runbooks/local-development.md) to restart.
+- [P16-01](P16-01.md) passed local checks for deterministic routing, dependencies, verification, bounded retries, lease recovery, simulated usage pause, timeout, and cancellation. Core, the worker, the mock scheduler and PostgreSQL are stopped. The local volume retains all eleven migrations. Use the [local development runbook](../docs/runbooks/local-development.md) to restart.
+- [P19-01](P19-01.md) passed local checks and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48843726303) for verified financial progression, excluded sources, corrections, later losses, closed-month qualifications, and concurrent replay.
 - [P05-01](P05-01.md) passed local checks and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48841133214) for event and decision replay, reviewed destinations, expiry, manual completion, and audit atomicity.
 - [P06A-02](P06A-02.md) passed local checks and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48839121233) for confirmed withdrawals, competing requests, reversals, reservations, and the 30,000 SEK goal fixture.
 - [P06A-01](P06A-01.md) passed local checks and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48826786238) for the profit and cash limits, tax and reserves, unsettled revenue, prior losses, and missing or stale evidence.

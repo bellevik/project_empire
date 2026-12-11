@@ -495,11 +495,11 @@ tasks:
     depends_on: ["IG01", "P02-02"]
     risk: "local"
     estimated_hours: 9
-    status: "ready"
+    status: "review"
     spec: "docs/plan/p16-orchestration.md"
     acceptance: ["Verify state transitions, failed tests, dependency ordering, bounded concurrency and crash recovery."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/P16-01.md"]
+    commit_ref: "5d14aa3f3275a2c06ace470ae15217c64d0a8179"
   - id: P16-02
     epic: "P16"
     title: "Verify CLI integration and usage governor"
