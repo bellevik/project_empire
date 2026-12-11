@@ -561,11 +561,11 @@ tasks:
     depends_on: ["P06-02", "P06A-02"]
     risk: "local"
     estimated_hours: 9
-    status: "ready"
+    status: "review"
     spec: "docs/plan/p19-empire-life.md"
     acceptance: ["Test zero balance, allowed sources, corrections, negative streak breaks and replay safety."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/P19-01.md"]
+    commit_ref: "64ab324b12e786e7e49575a515767b36097d1c18"
   - id: P19-02
     epic: "P19"
     title: "Render Life and milestone views"
