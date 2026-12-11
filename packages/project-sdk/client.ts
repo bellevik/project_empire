@@ -9,9 +9,12 @@ export type ProjectCommand = Schemas['ProjectCommand'];
 export type CommandAcknowledgement = Schemas['CommandAcknowledgement'];
 export type LedgerEntryInput = Schemas['LedgerEntryInput'];
 export type LedgerReversalInput = Schemas['LedgerReversalInput'];
+export type LedgerReconciliationInput = Schemas['LedgerReconciliationInput'];
+export type LedgerMonthCloseInput = Schemas['LedgerMonthCloseInput'];
+export type LedgerPolicyInput = Schemas['LedgerPolicyInput'];
 
 type RequestBody = ProjectRegistration | Heartbeat | ProjectEvent | CommandInput | CommandAcknowledgement
-  | LedgerEntryInput | LedgerReversalInput;
+  | LedgerEntryInput | LedgerReversalInput | LedgerReconciliationInput | LedgerMonthCloseInput | LedgerPolicyInput;
 
 export class CoreApiError extends Error {
   readonly status: number;
@@ -29,7 +32,7 @@ export function createCoreClient(token: string, origin = 'http://127.0.0.1:4310'
     throw new Error('Use an IPv4 loopback Core origin');
   }
 
-  async function request<Result>(method: 'GET' | 'POST', path: string, body?: RequestBody): Promise<Result> {
+  async function send(method: 'GET' | 'POST', path: string, body?: RequestBody) {
     const response = await fetch(new URL(path, url), {
       method,
       headers: {
@@ -44,7 +47,11 @@ export function createCoreClient(token: string, origin = 'http://127.0.0.1:4310'
       await response.body?.cancel();
       throw new CoreApiError(response.status);
     }
-    return response.json();
+    return response;
+  }
+
+  async function request<Result>(method: 'GET' | 'POST', path: string, body?: RequestBody): Promise<Result> {
+    return (await send(method, path, body)).json();
   }
 
   const projectPath = (id: string) => `/v1/projects/${encodeURIComponent(id)}`;
@@ -72,5 +79,16 @@ export function createCoreClient(token: string, origin = 'http://127.0.0.1:4310'
       request<Schemas['LedgerEntry']>('GET', `/v1/ledger/entries/${encodeURIComponent(entryId)}`),
     reverseLedgerEntry: (entryId: string, reversal: LedgerReversalInput) =>
       request<Schemas['LedgerEntry']>('POST', `/v1/ledger/entries/${encodeURIComponent(entryId)}/reversals`, reversal),
+    reconcileLedgerEntry: (entryId: string, evidence: LedgerReconciliationInput) =>
+      request<Schemas['LedgerReconciliation']>(
+        'POST', `/v1/ledger/entries/${encodeURIComponent(entryId)}/reconciliation`, evidence,
+      ),
+    closeLedgerMonth: (month: string, close: LedgerMonthCloseInput) =>
+      request<Schemas['LedgerMonthClose']>('POST', `/v1/ledger/months/${encodeURIComponent(month)}/close`, close),
+    setLedgerPolicy: (policy: LedgerPolicyInput) => request<Schemas['LedgerPolicy']>('POST', '/v1/ledger/policies', policy),
+    getLedgerSummary: (month?: string) =>
+      request<Schemas['LedgerSummary']>('GET', '/v1/ledger/summary' + (month ? `?month=${encodeURIComponent(month)}` : '')),
+    exportLedgerMonth: async (month: string) =>
+      (await send('GET', `/v1/ledger/export?month=${encodeURIComponent(month)}`)).text(),
   };
 }

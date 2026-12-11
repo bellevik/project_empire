@@ -67,6 +67,11 @@ printf 'header = "Authorization: Bearer %s"\n' "$(cat .dev/core-token)" |
 | `POST /v1/ledger/entries` | Appends a local operator journal entry and its audit event |
 | `GET /v1/ledger/entries/{entryId}` | Retrieves a recorded journal entry with the operator credential |
 | `POST /v1/ledger/entries/{entryId}/reversals` | Appends the opposite amount at the original rate |
+| `POST /v1/ledger/entries/{entryId}/reconciliation` | Records statement or supporting evidence for a journal entry |
+| `POST /v1/ledger/months/{month}/close` | Records a close for an elapsed, reconciled calendar month |
+| `POST /v1/ledger/policies` | Records reporting settings that take effect in a future month |
+| `GET /v1/ledger/summary` | Shows monthly and trailing profit, settlement cash and break-even status |
+| `GET /v1/ledger/export?month=YYYY-MM` | Downloads the month's journal and evidence references as CSV |
 
 Every request requires a bearer credential. Stop the API with Ctrl-C before stopping PostgreSQL.
 
@@ -115,7 +120,16 @@ Use a stable source namespace and reference for each source record. Include the 
 
 For SEK, send `fx: null`. For another currency, supply the observed rate as a decimal string in SEK minor units per original minor unit, together with the rate date and evidence reference. Core stores the original amount, rate, evidence, and exact integer SEK conversion. Half-unit ties round away from zero.
 
-Call `reverseLedgerEntry` with the original entry ID, a new UUID, and the reversal's own dates and source reference. The reversal inherits the category, currency, project and historical FX. Core records one reversal per original and keeps both records. For a corrected amount or classification, append a replacement with its own source reference after reversing the original. Use `getLedgerEntry` to retrieve either record. Reconciliation and monthly reporting follow in P06-02.
+Call `reverseLedgerEntry` with the original entry ID, a new UUID, and the reversal's own dates and source reference. The reversal inherits the category, currency, project and historical FX. Core records one reversal per original and keeps both records. For a corrected amount or classification, append a replacement with its own source reference after reversing the original. Use `getLedgerEntry` to retrieve either record.
+
+### Reconcile and close a journal month
+
+1. Compare journal entries with the platform, bank or broker statement. Call `reconcileLedgerEntry` with an account-specific evidence namespace and a stable statement line reference. The signed original amount, currency and settlement date must match. Use `statement: null` for supporting records, such as an invoice, an accrual or a noncash correction. A later statement match takes precedence and retains the supporting record. Only mark positive revenue as qualifying when the evidence establishes that it is recurring or demonstrably repeatable. A reversal follows the original entry's qualification.
+2. Record an internal payout or return of investment principal as a `transfer` and record the recognized sale or realized gain separately. Keep manual evidence references stable across retries. The summary attributes profit to the recognition month and matched cash to the settlement month. Internal transfers, reserves and unrealized gains are excluded from matched cash. Financing transactions are included in matched net cash and excluded from cash received.
+3. Call `closeLedgerMonth` once the Stockholm calendar month has elapsed and every entry recognized or settled in it has reconciliation evidence. Supply a reference to the review of account coverage. To show after-tax profit, supply a labeled estimated or confirmed total tax amount and its evidence. Enter the total estimate or confirmed amount, including any tax already booked. Core then deducts that total from after-subscription profit. A new review reference can record a revised tax amount. New entries or reconciliation evidence reopen affected months for review.
+4. Call `getLedgerSummary` for the current month or pass a month such as `2024-01`. Use `exportLedgerMonth` for the CSV with source references, evidence and FX. Break-even uses consecutive closed months and recalculates after corrections. Trailing summaries start with the first journal activity or recorded close, with the selected month as the initial view when the journal is empty.
+
+The default monthly target and modeled subscription are each 90,000 öre. When the journal has subscription entries for a month, their net amount replaces the modeled expense at portfolio level. Qualifying profit includes verified repeatable revenue, refunds, fees, direct costs, metered API costs and the configured share of non-subscription shared costs. The default share is 100%. Use `setLedgerPolicy` to record a different share, target or modeled subscription for a future month. The concentration figure is the largest project's share of positive qualifying revenue after journal reversals, in basis points.
 
 ### Migration recovery
 

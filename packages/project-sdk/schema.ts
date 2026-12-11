@@ -215,6 +215,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/ledger/entries/{entryId}/reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Operator only. Match an entry to a statement line by signed amount, currency and settlement date, or record supporting evidence. */
+        post: operations["reconcileLedgerEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ledger/months/{month}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                month: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Operator only. Close an elapsed Stockholm calendar month using its current reconciled entries and statement coverage evidence. */
+        post: operations["closeLedgerMonth"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ledger/policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Operator only. Record a target, subscription and shared-cost allocation for a future month. */
+        post: operations["setLedgerPolicy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ledger/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Operator only. Defaults to the current Stockholm month. Includes up to 3, 6 and 12 months ending in the selected month. */
+        get: operations["getLedgerSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ledger/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Operator only. CSV of entries recognized or settled in the selected month, including FX and reconciliation evidence. */
+        get: operations["exportLedgerMonth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -411,6 +500,119 @@ export interface components {
             reverses_entry_id: string | null;
             /** Format: date-time */
             recorded_at: string;
+        };
+        LedgerReconciliationInput: {
+            /** @description Stable source namespace. Include the account scope if the provider reuses IDs across accounts. */
+            evidence_system: string;
+            evidence_reference: string;
+            qualifying_revenue: boolean;
+            statement: {
+                /** @description Signed, nonzero count of original currency minor units. Magnitude up to 9223372036854775807. */
+                amount_minor: string;
+                currency: string;
+                /** Format: date */
+                settled_on: string;
+            } | null;
+        };
+        LedgerReconciliation: {
+            /** Format: uuid */
+            entry_id: string;
+            /** @description Stable source namespace. Include the account scope if the provider reuses IDs across accounts. */
+            evidence_system: string;
+            evidence_reference: string;
+            qualifying_revenue: boolean;
+            statement: {
+                /** @description Signed, nonzero count of original currency minor units. Magnitude up to 9223372036854775807. */
+                amount_minor: string;
+                currency: string;
+                /** Format: date */
+                settled_on: string;
+            } | null;
+            /** @constant */
+            actor: "local-operator";
+            /** Format: date-time */
+            recorded_at: string;
+        };
+        LedgerMonthCloseInput: {
+            evidence_reference: string;
+            tax: {
+                /** @enum {string} */
+                status: "estimated" | "confirmed";
+                total_sek_minor: string;
+                evidence_reference: string;
+            } | null;
+        };
+        LedgerMonthClose: {
+            month: string;
+            entry_count: number;
+            evidence_reference: string;
+            tax: {
+                /** @enum {string} */
+                status: "estimated" | "confirmed";
+                total_sek_minor: string;
+                evidence_reference: string;
+            } | null;
+            /** @constant */
+            actor: "local-operator";
+            /** Format: date-time */
+            closed_at: string;
+        };
+        LedgerPolicyInput: {
+            effective_month: string;
+            target_sek_minor: string;
+            subscription_sek_minor: string;
+            qualifying_shared_cost_bps: number;
+        };
+        LedgerPolicy: {
+            effective_month: string;
+            target_sek_minor: string;
+            subscription_sek_minor: string;
+            qualifying_shared_cost_bps: number;
+            /** @constant */
+            actor: "local-operator";
+            /** Format: date-time */
+            recorded_at: string;
+        };
+        LedgerMonthSummary: {
+            month: string;
+            /** @enum {string} */
+            reconciliation_status: "open" | "pending" | "reopened" | "closed";
+            journal_entries: number;
+            unreconciled_entries: number;
+            settled_without_statement: number;
+            close: components["schemas"]["LedgerMonthClose"] | null;
+            target_sek_minor: string;
+            qualifying_profit_sek_minor: string;
+            meets_target: boolean;
+            qualifying_shared_cost_bps: number;
+            qualifying_revenue_concentration_bps: number | null;
+            profit_before_subscription_sek_minor: string;
+            subscription_sek_minor: string;
+            /** @enum {string} */
+            subscription_basis: "journal" | "configured";
+            profit_after_subscription_sek_minor: string;
+            booked_tax_sek_minor: string;
+            after_tax_profit_sek_minor: string | null;
+            unrealized_investment_sek_minor: string;
+            reconciled_cash_received_sek_minor: string;
+            reconciled_net_cash_sek_minor: string;
+        };
+        LedgerTrailingSummary: {
+            /** @enum {integer} */
+            months: 3 | 6 | 12;
+            months_reported: number;
+            closed_months: number;
+            qualifying_profit_sek_minor: string;
+            profit_after_subscription_sek_minor: string;
+            reconciled_cash_received_sek_minor: string;
+        };
+        LedgerSummary: {
+            month: components["schemas"]["LedgerMonthSummary"];
+            trailing: components["schemas"]["LedgerTrailingSummary"][];
+            current_streak: number;
+            historical_best_streak: number;
+            stable_break_even: boolean;
+            historical_achievement: boolean;
         };
     };
     responses: {
@@ -1051,6 +1253,210 @@ export interface operations {
             };
             413: components["responses"]["TooLarge"];
             415: components["responses"]["UnsupportedMediaType"];
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    reconcileLedgerEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerReconciliationInput"];
+            };
+        };
+        responses: {
+            /** @description Identical retry returning the existing record. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerReconciliation"];
+                };
+            };
+            /** @description Record committed. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerReconciliation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description Journal entry is unknown. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Request conflicts with existing records or the reporting period. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    closeLedgerMonth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                month: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerMonthCloseInput"];
+            };
+        };
+        responses: {
+            /** @description Identical retry returning the existing record. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerMonthClose"];
+                };
+            };
+            /** @description Record committed. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerMonthClose"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description Request conflicts with existing records or the reporting period. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    setLedgerPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerPolicyInput"];
+            };
+        };
+        responses: {
+            /** @description Identical retry returning the existing record. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerPolicy"];
+                };
+            };
+            /** @description Record committed. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerPolicy"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description Request conflicts with existing records or the reporting period. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    getLedgerSummary: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Monthly, trailing and break-even metrics. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerSummary"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    exportLedgerMonth: {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Journal CSV. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
             500: components["responses"]["Unexpected"];
         };
     };

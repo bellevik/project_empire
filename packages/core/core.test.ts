@@ -9,7 +9,9 @@ import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { Client, Pool } from 'pg';
 import { CoreApiError, createCoreClient } from '../project-sdk/client.ts';
-import type { Heartbeat, LedgerEntryInput, LedgerReversalInput, ProjectEvent } from '../project-sdk/client.ts';
+import type {
+  Heartbeat, LedgerEntryInput, LedgerMonthCloseInput, LedgerReconciliationInput, LedgerReversalInput, ProjectEvent,
+} from '../project-sdk/client.ts';
 import { buildApp } from './app.ts';
 import { databaseConfig } from './config.ts';
 import { claimNextJob, processNextJob, publishJob } from './jobs.ts';
@@ -62,6 +64,7 @@ test('Core on a fresh PostgreSQL database', async (t) => {
     assert.deepEqual(results.flat(), [
       '0001-projects.sql', '0002-audit-and-jobs.sql', '0003-project-reports.sql', '0004-project-controls.sql',
       '0005-ledger-journal.sql',
+      '0006-ledger-reconciliation.sql',
     ]);
     assert.deepEqual(await migrate(testConfig), []);
     const ready = await app.inject({ url: '/v1/health', headers });
@@ -74,13 +77,13 @@ test('Core on a fresh PostgreSQL database', async (t) => {
     const original = new URL('./migrations/', import.meta.url);
     try {
       await cp(original, directory, { recursive: true });
-      const extra = new URL('0006-synthetic.sql', directory);
+      const extra = new URL('0007-synthetic.sql', directory);
       const create = 'CREATE TABLE empire_core.synthetic_test (id integer);';
       await writeFile(extra, `${create}\nSELECT 1 / 0;`);
       await assert.rejects(migrate(testConfig, directory), { code: '22012' });
       assert.deepEqual(await migrate(testConfig), []);
       await writeFile(extra, create);
-      assert.deepEqual(await migrate(testConfig, directory), ['0006-synthetic.sql']);
+      assert.deepEqual(await migrate(testConfig, directory), ['0007-synthetic.sql']);
       await writeFile(extra, `${create}\n-- Edited after application`);
       await assert.rejects(migrate(testConfig, directory), /Migration history differs/);
     } finally {
@@ -519,7 +522,8 @@ test('Core on a fresh PostgreSQL database', async (t) => {
     for (const sql of [
       'UPDATE empire_core.ledger_entries SET recognized_on = recognized_on',
       'DELETE FROM empire_core.ledger_entries',
-      'TRUNCATE empire_core.events, empire_core.jobs, empire_core.audit_events, empire_core.ledger_entries',
+      `TRUNCATE empire_core.events, empire_core.jobs, empire_core.audit_events,
+        empire_core.ledger_entries, empire_core.ledger_reconciliations`,
     ]) await assert.rejects(pool.query(sql), { code: '55000' });
     const { rows } = await pool.query(`
       SELECT audit.ledger_entry_id, audit.project_id, audit.actor, ledger.project_id AS entry_project_id
@@ -532,5 +536,205 @@ test('Core on a fresh PostgreSQL database', async (t) => {
     }));
     assert.deepEqual(rows.sort((a, b) => a.ledger_entry_id.localeCompare(b.ledger_entry_id)),
       expected.sort((a, b) => a.ledger_entry_id.localeCompare(b.ledger_entry_id)));
+  });
+
+  await t.test('reconciles journal entries, closes months and recomputes break-even', async (t) => {
+    const server = buildApp(new Pool(testConfig), token);
+    t.after(() => server.close());
+    const origin = await server.listen({ host: '127.0.0.1', port: 0 });
+    const sdk = createCoreClient(token, origin);
+    const http = (status: number) => (error: unknown) =>
+      error instanceof CoreApiError && error.status === status;
+    const close: LedgerMonthCloseInput = { evidence_reference: 'synthetic-coverage', tax: null };
+    const record = (category: LedgerEntryInput['category'], amount_minor: string, change: Partial<LedgerEntryInput> = {}) =>
+      sdk.recordLedgerEntry({
+        entry_id: randomUUID(), project_id: project.id, category, amount_minor, currency: 'SEK',
+        recognized_on: '2024-01-31', settled_on: null, source_system: 'synthetic-months',
+        source_reference: randomUUID(), fx: null, ...change,
+      });
+    const support = (entryId: string, qualifying_revenue = false) => sdk.reconcileLedgerEntry(entryId, {
+      evidence_system: 'synthetic-review', evidence_reference: 'fixture-support', qualifying_revenue, statement: null,
+    });
+    const statement = (entry: Awaited<ReturnType<typeof record>>, reference: string, qualifying_revenue = false) => ({
+      evidence_system: 'synthetic-bank-account', evidence_reference: reference, qualifying_revenue,
+      statement: { amount_minor: entry.amount_minor, currency: entry.currency, settled_on: entry.settled_on! },
+    } satisfies LedgerReconciliationInput);
+
+    const sale = await record('revenue', '100000', {
+      currency: 'USD', settled_on: '2024-02-01', source_reference: 'january-foreign-sale',
+      fx: { rate: '1.5', rate_date: '2024-01-31', source_reference: 'synthetic-fx' },
+    });
+    const receipt = statement(sale, '=fixture,"foreign sale"', true);
+    assert.equal((await sdk.getLedgerSummary('2024-01')).month.reconciliation_status, 'pending');
+    await assert.rejects(sdk.closeLedgerMonth('2024-01', close), http(409));
+    await assert.rejects(sdk.closeLedgerMonth('2024-02', close), http(409));
+    await assert.rejects(sdk.reconcileLedgerEntry(sale.entry_id, {
+      ...receipt, statement: { ...receipt.statement, amount_minor: '99999' },
+    }), http(409));
+    await assert.rejects(sdk.reconcileLedgerEntry(sale.entry_id, {
+      ...receipt, statement: { ...receipt.statement, currency: 'SEK' },
+    }), http(409));
+    await assert.rejects(sdk.reconcileLedgerEntry(sale.entry_id, {
+      ...receipt, statement: { ...receipt.statement, settled_on: '2024-01-31' },
+    }), http(409));
+    const evidence = await Promise.all([
+      sdk.reconcileLedgerEntry(sale.entry_id, receipt), sdk.reconcileLedgerEntry(sale.entry_id, receipt),
+    ]);
+    assert.deepEqual(evidence[0], evidence[1]);
+    await assert.rejects(sdk.reconcileLedgerEntry(sale.entry_id, { ...receipt, qualifying_revenue: false }), http(409));
+
+    const second = await record('revenue', '30000', { project_id: 'synthetic-adapter', settled_on: '2024-01-31' });
+    await sdk.reconcileLedgerEntry(second.entry_id, statement(second, 'january-second', true));
+    const payout = await record('transfer', '30000', { settled_on: '2024-01-31' });
+    await assert.rejects(sdk.reconcileLedgerEntry(payout.entry_id, statement(payout, 'january-second')), http(409));
+    await sdk.reconcileLedgerEntry(payout.entry_id, statement(payout, 'january-payout'));
+    const refund = await record('refund', '-10000', { settled_on: '2024-01-31' });
+    await assert.rejects(support(refund.entry_id, true), http(400));
+    await sdk.reconcileLedgerEntry(refund.entry_id, statement(refund, 'january-refund'));
+    const deposit = await record('capital_contribution', '100000', { settled_on: '2024-01-31', project_id: null });
+    await sdk.reconcileLedgerEntry(deposit.entry_id, statement(deposit, 'january-deposit'));
+    const supportingEntries = [
+      await record('direct_cost', '-10000'),
+      await record('shared_infrastructure', '-20000', { project_id: null }),
+      await record('ai_subscription', '-90000', { project_id: null }),
+      await record('gambling_pl', '-5000'),
+      await record('realized_investment_pl', '25000'),
+      await record('transfer', '200000'),
+      await record('unrealized_investment_pl', '500000'),
+      await record('tax', '-3000', { project_id: null }),
+    ];
+    await Promise.all(supportingEntries.map(({ entry_id }) => support(entry_id)));
+
+    const estimate: LedgerMonthCloseInput = {
+      ...close, tax: { status: 'estimated', total_sek_minor: '10000', evidence_reference: 'synthetic-estimate' },
+    };
+    const januaryCloses = await Promise.all([
+      sdk.closeLedgerMonth('2024-01', estimate), sdk.closeLedgerMonth('2024-01', estimate),
+    ]);
+    assert.deepEqual(januaryCloses[0], januaryCloses[1]);
+    const january = (await sdk.getLedgerSummary('2024-01')).month;
+    assert.equal(january.reconciliation_status, 'closed');
+    assert.equal(january.unreconciled_entries, 0);
+    assert.equal(january.qualifying_profit_sek_minor, '140000');
+    assert.equal(january.target_sek_minor, '90000');
+    assert.equal(january.qualifying_revenue_concentration_bps, 8333);
+    assert.equal(january.profit_before_subscription_sek_minor, '160000');
+    assert.equal(january.subscription_basis, 'journal');
+    assert.equal(january.subscription_sek_minor, '90000');
+    assert.equal(january.profit_after_subscription_sek_minor, '70000');
+    assert.equal(january.booked_tax_sek_minor, '-3000');
+    assert.equal(january.after_tax_profit_sek_minor, '60000');
+    assert.equal(january.reconciled_cash_received_sek_minor, '30000');
+    assert.equal(january.reconciled_net_cash_sek_minor, '120000');
+    assert.equal(january.unrealized_investment_sek_minor, '500000');
+    await sdk.closeLedgerMonth('2024-01', {
+      evidence_reference: 'synthetic-coverage-confirmed',
+      tax: { status: 'confirmed', total_sek_minor: '12000', evidence_reference: 'synthetic-confirmation' },
+    });
+    const confirmed = (await sdk.getLedgerSummary('2024-01')).month;
+    assert.equal(confirmed.close?.tax?.status, 'confirmed');
+    assert.equal(confirmed.after_tax_profit_sek_minor, '58000');
+
+    const invoices = ['2024-02-29', '2024-03-01'] as const;
+    const monthlySales = [];
+    for (const [index, recognized_on] of invoices.entries()) {
+      const revenue = await record('revenue', index === 0 ? '100000' : '110000', { recognized_on });
+      monthlySales.push(revenue);
+      await support(revenue.entry_id, true);
+      const expense = await record('api_spend', '-10000', { recognized_on });
+      await support(expense.entry_id);
+      await sdk.closeLedgerMonth(recognized_on.slice(0, 7), close);
+    }
+    const february = (await sdk.getLedgerSummary('2024-02')).month;
+    assert.equal(february.reconciled_cash_received_sek_minor, '150000');
+    assert.equal(february.qualifying_profit_sek_minor, '90000');
+    assert.equal(february.profit_after_subscription_sek_minor, '0');
+    assert.equal(february.subscription_basis, 'configured');
+    const march = await sdk.getLedgerSummary('2024-03');
+    assert.equal(march.current_streak, 3);
+    assert.equal(march.historical_best_streak, 3);
+    assert.equal(march.stable_break_even, true);
+    assert.equal(march.historical_achievement, true);
+    assert.deepEqual(march.trailing[0], {
+      months: 3, months_reported: 3, closed_months: 3, qualifying_profit_sek_minor: '330000',
+      profit_after_subscription_sek_minor: '80000', reconciled_cash_received_sek_minor: '180000',
+    });
+
+    const aprilCost = await record('direct_cost', '-10000', {
+      recognized_on: '2024-04-01', settled_on: '2024-04-02',
+    });
+    await support(aprilCost.entry_id);
+    await sdk.closeLedgerMonth('2024-04', close);
+    const april = await sdk.getLedgerSummary('2024-04');
+    assert.equal(april.month.qualifying_profit_sek_minor, '-10000');
+    assert.equal(april.month.settled_without_statement, 1);
+    assert.equal(april.current_streak, 0);
+    assert.equal(april.historical_achievement, true);
+    await sdk.reconcileLedgerEntry(aprilCost.entry_id, statement(aprilCost, 'april-cost'));
+    const matchedApril = (await sdk.getLedgerSummary('2024-04')).month;
+    assert.equal(matchedApril.reconciliation_status, 'reopened');
+    assert.equal(matchedApril.settled_without_statement, 0);
+    assert.equal(matchedApril.reconciled_net_cash_sek_minor, '-10000');
+    await sdk.closeLedgerMonth('2024-04', close);
+    assert.equal((await sdk.getLedgerSummary('2024-04')).month.reconciliation_status, 'closed');
+
+    const reversal = await sdk.reverseLedgerEntry(monthlySales[1].entry_id, {
+      entry_id: randomUUID(), recognized_on: '2024-03-01', settled_on: null,
+      source_system: 'synthetic-months', source_reference: 'march-correction',
+    });
+    const reopened = await sdk.getLedgerSummary('2024-03');
+    assert.equal(reopened.month.reconciliation_status, 'reopened');
+    assert.equal(reopened.month.qualifying_profit_sek_minor, '-10000');
+    assert.equal(reopened.stable_break_even, false);
+    await assert.rejects(sdk.closeLedgerMonth('2024-03', close), http(409));
+    await support(reversal.entry_id);
+    const replacement = await record('revenue', '80000', { recognized_on: '2024-03-01' });
+    await support(replacement.entry_id, true);
+    await sdk.closeLedgerMonth('2024-03', close);
+    const corrected = await sdk.getLedgerSummary('2024-03');
+    assert.equal(corrected.month.qualifying_profit_sek_minor, '70000');
+    assert.equal(corrected.month.reconciliation_status, 'closed');
+    assert.equal(corrected.historical_best_streak, 2);
+    assert.equal(corrected.historical_achievement, false);
+
+    const csv = await sdk.exportLedgerMonth('2024-02');
+    assert.match(csv, /entry_id,project_id/);
+    assert.ok(csv.includes('"2024-01-31","2024-02-01","150000","1.5"'));
+    assert.ok(csv.includes(`"'=fixture,""foreign sale"""`));
+    assert.ok(!csv.includes(second.entry_id));
+    const current = (await sdk.getLedgerSummary()).month.month;
+    const next = new Date(`${current}-01T00:00:00.000Z`);
+    next.setUTCMonth(next.getUTCMonth() + 1);
+    const policy = {
+      effective_month: next.toISOString().slice(0, 7),
+      target_sek_minor: '120000', subscription_sek_minor: '100000', qualifying_shared_cost_bps: 5000,
+    };
+    await assert.rejects(sdk.setLedgerPolicy({ ...policy, effective_month: current }), http(409));
+    await assert.rejects(sdk.closeLedgerMonth(current, close), http(409));
+    await assert.rejects(sdk.getLedgerSummary(policy.effective_month), http(400));
+    const appliedPolicy = await sdk.setLedgerPolicy(policy);
+    assert.deepEqual(await sdk.setLedgerPolicy(policy), appliedPolicy);
+    assert.equal((await sdk.getLedgerSummary('2024-01')).month.target_sek_minor, '90000');
+    // Install a synthetic already-effective policy to exercise historical reporting under different settings.
+    await pool.query(`
+      INSERT INTO empire_core.ledger_reporting_policies
+        (effective_month, target_sek_minor, subscription_sek_minor, qualifying_shared_cost_bps)
+      VALUES ('2024-05-01', 120000, 100000, 5000)
+    `);
+    const mayRevenue = await record('revenue', '125000', { recognized_on: '2024-05-01' });
+    await support(mayRevenue.entry_id, true);
+    const mayShared = await record('shared_infrastructure', '-15001', {
+      recognized_on: '2024-05-01', project_id: null,
+    });
+    await support(mayShared.entry_id);
+    const may = (await sdk.getLedgerSummary('2024-05')).month;
+    assert.equal(may.qualifying_profit_sek_minor, '117499');
+    assert.equal(may.target_sek_minor, '120000');
+    assert.equal(may.subscription_sek_minor, '100000');
+    assert.equal(may.profit_after_subscription_sek_minor, '9999');
+    assert.equal(may.meets_target, false);
+    const scoped = createCoreClient((await sdk.rotateProjectCredential(project.id)).token, origin);
+    await assert.rejects(scoped.getLedgerSummary('2024-03'), http(401));
+    await assert.rejects(scoped.exportLedgerMonth('2024-03'), http(401));
   });
 });

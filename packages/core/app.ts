@@ -4,6 +4,8 @@ import type { Pool } from 'pg';
 import contract from '../../docs/contracts/core.openapi.json' with { type: 'json' };
 import type { components } from '../project-sdk/schema.ts';
 import { registerLedgerRoutes } from './ledger.ts';
+import { registerLedgerReconciliation } from './ledger-reconciliation.ts';
+import { registerLedgerReports } from './ledger-report.ts';
 import { registerCommandRoutes } from './project-commands.ts';
 import { projectParams, registerProjectCredentials } from './project-credentials.ts';
 import { registerReportRoutes } from './reports.ts';
@@ -56,7 +58,9 @@ export function buildApp(pool: Pool, token: string, logger = false) {
       await pool.query(`
         SELECT 1 FROM empire_core.projects, empire_core.audit_events,
           empire_core.jobs, empire_core.events, empire_core.project_reports,
-          empire_core.project_credentials, empire_core.project_commands, empire_core.ledger_entries LIMIT 0
+          empire_core.project_credentials, empire_core.project_commands, empire_core.ledger_entries,
+          empire_core.ledger_reconciliations, empire_core.ledger_month_closes,
+          empire_core.ledger_reporting_policies LIMIT 0
       `);
       return { status: 'ok' };
     } catch (error) {
@@ -118,5 +122,7 @@ export function buildApp(pool: Pool, token: string, logger = false) {
   registerReportRoutes(app, pool);
   registerCommandRoutes(app, pool);
   registerLedgerRoutes(app, pool);
+  registerLedgerReconciliation(app, pool);
+  registerLedgerReports(app, pool);
   return app;
 }
