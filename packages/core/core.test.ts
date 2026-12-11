@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { Client, Pool } from 'pg';
 import { CoreApiError, createCoreClient } from '../project-sdk/client.ts';
-import type { Heartbeat, ProjectEvent } from '../project-sdk/client.ts';
+import type { Heartbeat, LedgerEntryInput, LedgerReversalInput, ProjectEvent } from '../project-sdk/client.ts';
 import { buildApp } from './app.ts';
 import { databaseConfig } from './config.ts';
 import { claimNextJob, processNextJob, publishJob } from './jobs.ts';
@@ -61,6 +61,7 @@ test('Core on a fresh PostgreSQL database', async (t) => {
     const results = await Promise.all([migrate(testConfig), migrate(testConfig)]);
     assert.deepEqual(results.flat(), [
       '0001-projects.sql', '0002-audit-and-jobs.sql', '0003-project-reports.sql', '0004-project-controls.sql',
+      '0005-ledger-journal.sql',
     ]);
     assert.deepEqual(await migrate(testConfig), []);
     const ready = await app.inject({ url: '/v1/health', headers });
@@ -73,13 +74,13 @@ test('Core on a fresh PostgreSQL database', async (t) => {
     const original = new URL('./migrations/', import.meta.url);
     try {
       await cp(original, directory, { recursive: true });
-      const extra = new URL('0005-synthetic.sql', directory);
+      const extra = new URL('0006-synthetic.sql', directory);
       const create = 'CREATE TABLE empire_core.synthetic_test (id integer);';
       await writeFile(extra, `${create}\nSELECT 1 / 0;`);
       await assert.rejects(migrate(testConfig, directory), { code: '22012' });
       assert.deepEqual(await migrate(testConfig), []);
       await writeFile(extra, create);
-      assert.deepEqual(await migrate(testConfig, directory), ['0005-synthetic.sql']);
+      assert.deepEqual(await migrate(testConfig, directory), ['0006-synthetic.sql']);
       await writeFile(extra, `${create}\n-- Edited after application`);
       await assert.rejects(migrate(testConfig, directory), /Migration history differs/);
     } finally {
@@ -414,5 +415,122 @@ test('Core on a fresh PostgreSQL database', async (t) => {
       { action: 'project.heartbeat.received', actor: `project:${id}` },
       { action: 'project.registered', actor: 'local-operator' },
     ]);
+  });
+
+  await t.test('appends exact journal entries and deduplicates corrections over HTTP', async (t) => {
+    const server = buildApp(new Pool(testConfig), token);
+    t.after(() => server.close());
+    const origin = await server.listen({ host: '127.0.0.1', port: 0 });
+    const sdk = createCoreClient(token, origin);
+    const http = (status: number) => (error: unknown) =>
+      error instanceof CoreApiError && error.status === status;
+    const path = '/v1/ledger/entries';
+    const sale: LedgerEntryInput = {
+      entry_id: randomUUID(),
+      project_id: project.id,
+      category: 'revenue',
+      amount_minor: '9007199254740993',
+      currency: 'USD',
+      recognized_on: '2026-10-31',
+      settled_on: '2026-11-02',
+      source_system: 'synthetic-platform-account',
+      source_reference: 'sale-1',
+      fx: { rate: '1.5', rate_date: '2026-10-31', source_reference: 'synthetic-fx-quote' },
+    };
+    const post = (payload: LedgerEntryInput) => server.inject({ method: 'POST', url: path, headers, payload });
+    const replay = await Promise.all([post(sale), post(sale)]);
+    assert.deepEqual(replay.map(({ statusCode }) => statusCode).sort(), [200, 201]);
+    const stored = await sdk.getLedgerEntry(sale.entry_id);
+    assert.deepEqual(replay.map((response) => response.json()), [stored, stored]);
+    assert.deepEqual(stored, {
+      ...sale, amount_sek_minor: '13510798882111490', reverses_entry_id: null, recorded_at: stored.recorded_at,
+    });
+
+    await assert.rejects(sdk.recordLedgerEntry({ ...sale, amount_minor: '1' }), http(409));
+    await assert.rejects(sdk.recordLedgerEntry({ ...sale, entry_id: randomUUID() }), http(409));
+    await assert.rejects(sdk.getLedgerEntry(randomUUID()), http(404));
+    const scoped = createCoreClient((await sdk.rotateProjectCredential(project.id)).token, origin);
+    await assert.rejects(scoped.getLedgerEntry(sale.entry_id), http(401));
+    await assert.rejects(scoped.recordLedgerEntry(sale), http(401));
+
+    const refund: LedgerEntryInput = {
+      ...sale,
+      entry_id: randomUUID(), category: 'refund', amount_minor: '-1', source_reference: 'refund-1',
+      settled_on: null,
+    };
+    assert.equal((await sdk.recordLedgerEntry(refund)).amount_sek_minor, '-2');
+    const cost: LedgerEntryInput = {
+      ...sale,
+      entry_id: randomUUID(), category: 'shared_infrastructure', project_id: null, currency: 'SEK',
+      amount_minor: '-15000', fx: null, source_reference: 'shared-cost-1',
+    };
+    assert.equal((await sdk.recordLedgerEntry(cost)).amount_sek_minor, cost.amount_minor);
+    for (const change of [
+      { amount_minor: '0' },
+      { amount_minor: '1.5' },
+      { amount_minor: '9223372036854775808' },
+      { amount_minor: '-9223372036854775808' },
+      { amount_minor: '9223372036854775807' }, // Fits original currency, overflows at the recorded rate.
+      { recognized_on: '2026-02-29' },
+      { currency: 'SEK' },
+      { fx: null },
+      { fx: { rate: '0', rate_date: '2026-10-31', source_reference: 'synthetic' } },
+      { source_reference: '   ' },
+    ]) await assert.rejects(sdk.recordLedgerEntry({ ...sale, ...change }), http(400));
+    await assert.rejects(sdk.recordLedgerEntry({ ...sale, project_id: 'missing-project', entry_id: randomUUID(),
+      source_reference: 'unregistered-project' }), http(404));
+
+    const reversal: LedgerReversalInput = {
+      entry_id: randomUUID(), recognized_on: '2026-11-03', settled_on: null,
+      source_system: 'synthetic-correction', source_reference: 'sale-1-void',
+    };
+    const reverse = (entryId: string, payload: LedgerReversalInput) =>
+      server.inject({ method: 'POST', url: `${path}/${entryId}/reversals`, headers, payload });
+    const reversalResults = await Promise.all([
+      reverse(sale.entry_id, reversal), reverse(sale.entry_id, reversal),
+    ]);
+    assert.deepEqual(reversalResults.map(({ statusCode }) => statusCode).sort(), [200, 201]);
+    const reversed = await sdk.getLedgerEntry(reversal.entry_id);
+    assert.deepEqual(reversalResults.map((response) => response.json()), [reversed, reversed]);
+    assert.deepEqual(reversed, {
+      ...stored, ...reversal, amount_minor: '-9007199254740993', amount_sek_minor: '-13510798882111490',
+      reverses_entry_id: sale.entry_id, recorded_at: reversed.recorded_at,
+    });
+    assert.deepEqual(await sdk.getLedgerEntry(sale.entry_id), stored);
+    await assert.rejects(sdk.reverseLedgerEntry(sale.entry_id, { ...reversal, settled_on: '2026-11-04' }), http(409));
+    const anotherReversal = { ...reversal, entry_id: randomUUID(), source_reference: 'another-void' };
+    await assert.rejects(sdk.reverseLedgerEntry(sale.entry_id, anotherReversal), http(409));
+    await assert.rejects(sdk.reverseLedgerEntry(reversal.entry_id, anotherReversal), http(409));
+    await assert.rejects(sdk.reverseLedgerEntry(randomUUID(), anotherReversal), http(404));
+    await assert.rejects(scoped.reverseLedgerEntry(sale.entry_id, anotherReversal), http(401));
+
+    await pool.query(`
+      ALTER TABLE empire_core.audit_events ADD CONSTRAINT synthetic_reject_ledger
+      CHECK (action <> 'ledger.entry.recorded') NOT VALID
+    `);
+    const rejected = { ...cost, entry_id: randomUUID(), source_reference: 'audit-rejected' };
+    try {
+      await assert.rejects(sdk.recordLedgerEntry(rejected), http(500));
+      await assert.rejects(sdk.getLedgerEntry(rejected.entry_id), http(404));
+    } finally {
+      await pool.query('ALTER TABLE empire_core.audit_events DROP CONSTRAINT synthetic_reject_ledger');
+    }
+
+    for (const sql of [
+      'UPDATE empire_core.ledger_entries SET recognized_on = recognized_on',
+      'DELETE FROM empire_core.ledger_entries',
+      'TRUNCATE empire_core.events, empire_core.jobs, empire_core.audit_events, empire_core.ledger_entries',
+    ]) await assert.rejects(pool.query(sql), { code: '55000' });
+    const { rows } = await pool.query(`
+      SELECT audit.ledger_entry_id, audit.project_id, audit.actor, ledger.project_id AS entry_project_id
+      FROM empire_core.audit_events AS audit
+      JOIN empire_core.ledger_entries AS ledger ON ledger.entry_id = audit.ledger_entry_id
+    `);
+    const expected = [sale, refund, cost, { entry_id: reversal.entry_id, project_id: project.id }].map((entry) => ({
+      ledger_entry_id: entry.entry_id, project_id: entry.project_id, actor: 'local-operator',
+      entry_project_id: entry.project_id,
+    }));
+    assert.deepEqual(rows.sort((a, b) => a.ledger_entry_id.localeCompare(b.ledger_entry_id)),
+      expected.sort((a, b) => a.ledger_entry_id.localeCompare(b.ledger_entry_id)));
   });
 });

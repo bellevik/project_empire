@@ -160,6 +160,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/ledger/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Operator only. Append a signed journal entry. Use null FX for SEK and documented FX for other currencies. */
+        post: operations["recordLedgerEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ledger/entries/{entryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        /** @description Operator only. */
+        get: operations["getLedgerEntry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ledger/entries/{entryId}/reversals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Operator only. Append the opposite of the original entry at the original rate, with new dates and source evidence. */
+        post: operations["reverseLedgerEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -296,6 +351,66 @@ export interface components {
             outcome: "applied" | "rejected";
             /** Format: date-time */
             acknowledged_at: string;
+        };
+        LedgerEntryInput: {
+            /** Format: uuid */
+            entry_id: string;
+            project_id: string | null;
+            /** @enum {string} */
+            category: "revenue" | "refund" | "fee" | "direct_cost" | "shared_infrastructure" | "ai_subscription" | "api_spend" | "capital_contribution" | "withdrawal" | "transfer" | "realized_investment_pl" | "unrealized_investment_pl" | "gambling_pl" | "tax" | "reserve";
+            /** @description Signed, nonzero count of original currency minor units. Magnitude up to 9223372036854775807. */
+            amount_minor: string;
+            currency: string;
+            /** Format: date */
+            recognized_on: string;
+            settled_on: string | null;
+            /** @description Stable source namespace. Include the account scope if the provider reuses IDs across accounts. */
+            source_system: string;
+            source_reference: string;
+            fx: {
+                /** @description Exact SEK minor units per unit of original minor currency. Use a canonical positive decimal without trailing fractional zeroes. */
+                rate: string;
+                /** Format: date */
+                rate_date: string;
+                source_reference: string;
+            } | null;
+        };
+        LedgerReversalInput: {
+            /** Format: uuid */
+            entry_id: string;
+            /** Format: date */
+            recognized_on: string;
+            settled_on: string | null;
+            /** @description Stable source namespace. Include the account scope if the provider reuses IDs across accounts. */
+            source_system: string;
+            source_reference: string;
+        };
+        LedgerEntry: {
+            /** Format: uuid */
+            entry_id: string;
+            project_id: string | null;
+            /** @enum {string} */
+            category: "revenue" | "refund" | "fee" | "direct_cost" | "shared_infrastructure" | "ai_subscription" | "api_spend" | "capital_contribution" | "withdrawal" | "transfer" | "realized_investment_pl" | "unrealized_investment_pl" | "gambling_pl" | "tax" | "reserve";
+            /** @description Signed, nonzero count of original currency minor units. Magnitude up to 9223372036854775807. */
+            amount_minor: string;
+            currency: string;
+            /** Format: date */
+            recognized_on: string;
+            settled_on: string | null;
+            /** @description Stable source namespace. Include the account scope if the provider reuses IDs across accounts. */
+            source_system: string;
+            source_reference: string;
+            fx: {
+                /** @description Exact SEK minor units per unit of original minor currency. Use a canonical positive decimal without trailing fractional zeroes. */
+                rate: string;
+                /** Format: date */
+                rate_date: string;
+                source_reference: string;
+            } | null;
+            amount_sek_minor: string;
+            reverses_entry_id: string | null;
+            /** Format: date-time */
+            recorded_at: string;
         };
     };
     responses: {
@@ -771,6 +886,162 @@ export interface operations {
             };
             /** @description The command expired before its first acknowledgement. */
             410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    recordLedgerEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerEntryInput"];
+            };
+        };
+        responses: {
+            /** @description Identical retry, returning the original journal entry. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerEntry"];
+                };
+            };
+            /** @description Journal entry and audit record committed. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerEntry"];
+                };
+            };
+            /** @description Invalid journal data or amount outside the supported range. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["MissingProject"];
+            /** @description Entry ID or source reference conflict, or a reversal that conflicts with the journal. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    getLedgerEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recorded journal entry. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerEntry"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description Journal entry is unknown. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    reverseLedgerEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerReversalInput"];
+            };
+        };
+        responses: {
+            /** @description Identical retry, returning the original journal entry. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerEntry"];
+                };
+            };
+            /** @description Journal entry and audit record committed. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerEntry"];
+                };
+            };
+            /** @description Invalid journal data or amount outside the supported range. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Original journal entry is unknown. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Entry ID or source reference conflict, or a reversal that conflicts with the journal. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

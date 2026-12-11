@@ -7,8 +7,11 @@ export type ProjectEvent = Schemas['Event'];
 export type CommandInput = Schemas['CommandInput'];
 export type ProjectCommand = Schemas['ProjectCommand'];
 export type CommandAcknowledgement = Schemas['CommandAcknowledgement'];
+export type LedgerEntryInput = Schemas['LedgerEntryInput'];
+export type LedgerReversalInput = Schemas['LedgerReversalInput'];
 
-type RequestBody = ProjectRegistration | Heartbeat | ProjectEvent | CommandInput | CommandAcknowledgement;
+type RequestBody = ProjectRegistration | Heartbeat | ProjectEvent | CommandInput | CommandAcknowledgement
+  | LedgerEntryInput | LedgerReversalInput;
 
 export class CoreApiError extends Error {
   readonly status: number;
@@ -63,5 +66,11 @@ export function createCoreClient(token: string, origin = 'http://127.0.0.1:4310'
       request<Schemas['CommandReceipt']>(
         'POST', `${projectPath(id)}/commands/${encodeURIComponent(commandId)}/acknowledge`, acknowledgement,
       ),
+    recordLedgerEntry: (entry: LedgerEntryInput) =>
+      request<Schemas['LedgerEntry']>('POST', '/v1/ledger/entries', entry),
+    getLedgerEntry: (entryId: string) =>
+      request<Schemas['LedgerEntry']>('GET', `/v1/ledger/entries/${encodeURIComponent(entryId)}`),
+    reverseLedgerEntry: (entryId: string, reversal: LedgerReversalInput) =>
+      request<Schemas['LedgerEntry']>('POST', `/v1/ledger/entries/${encodeURIComponent(entryId)}/reversals`, reversal),
   };
 }

@@ -64,6 +64,9 @@ printf 'header = "Authorization: Bearer %s"\n' "$(cat .dev/core-token)" |
 | `POST /v1/projects/{id}/commands` | Issues an expiring command allowed by the project's manifest |
 | `GET /v1/projects/{id}/commands` | Polls for the oldest visible pending command with that project's credential |
 | `POST /v1/projects/{id}/commands/{commandId}/acknowledge` | Records the project's outcome and returns a receipt |
+| `POST /v1/ledger/entries` | Appends a local operator journal entry and its audit event |
+| `GET /v1/ledger/entries/{entryId}` | Retrieves a recorded journal entry with the operator credential |
+| `POST /v1/ledger/entries/{entryId}/reversals` | Appends the opposite amount at the original rate |
 
 Every request requires a bearer credential. Stop the API with Ctrl-C before stopping PostgreSQL.
 
@@ -103,6 +106,16 @@ The [OpenAPI document](../contracts/core.openapi.json) defines the manifest and 
 3. Use the scoped client to call `pollProjectCommands(id)`. The adapter must check the project ID, expiry, and its own safety limits before applying any effect. Make the effect idempotent by command ID or commit it together with the recorded outcome. Persist the outcome before calling `acknowledgeProjectCommand(id, commandId, { outcome })` with `applied` or `rejected`. A first acknowledgement after expiry returns 410. If Core already recorded the same outcome, the retry returns the original receipt even after expiry.
 
 Core stores and delivers commands. Each adapter owns its execution. The Python example declares no permitted controls and continues to demonstrate report replay. Command issuance and acknowledgement appear in the Core audit table with the project and command IDs.
+
+### Record or correct a journal entry
+
+Use the local operator [TypeScript SDK](../../packages/project-sdk/client.ts) to call `recordLedgerEntry`. Supply a caller-generated UUID, a registered project ID or `null` for a portfolio entry, and the category. Amounts are signed integer strings in the given currency's minor units. Keep the recognition date separate from the settlement date. Use `null` while the settlement date is unknown.
+
+Use a stable source namespace and reference for each source record. Include the account in the namespace if IDs can repeat across accounts. To retry a write, resend the original UUID and fields. Core returns the original entry on an identical retry and rejects conflicting IDs or reused source references.
+
+For SEK, send `fx: null`. For another currency, supply the observed rate as a decimal string in SEK minor units per original minor unit, together with the rate date and evidence reference. Core stores the original amount, rate, evidence, and exact integer SEK conversion. Half-unit ties round away from zero.
+
+Call `reverseLedgerEntry` with the original entry ID, a new UUID, and the reversal's own dates and source reference. The reversal inherits the category, currency, project and historical FX. Core records one reversal per original and keeps both records. For a corrected amount or classification, append a replacement with its own source reference after reversing the original. Use `getLedgerEntry` to retrieve either record. Reconciliation and monthly reporting follow in P06-02.
 
 ### Migration recovery
 

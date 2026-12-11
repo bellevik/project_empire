@@ -2,7 +2,7 @@
   "openapi": "3.1.1",
   "info": {
     "title": "Empire Core project API",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "description": "Local development contract. The operator bearer token manages projects and issues commands. A scoped project credential can read its own registration, send its own reports, and poll and acknowledge its own commands. Report identity is scoped by project ID, report kind, and report ID."
   },
   "servers": [
@@ -621,6 +621,220 @@
           },
           "500": {
             "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/v1/ledger/entries": {
+      "post": {
+        "operationId": "recordLedgerEntry",
+        "description": "Operator only. Append a signed journal entry. Use null FX for SEK and documented FX for other currencies.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerEntryInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Identical retry, returning the original journal entry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerEntry"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Journal entry and audit record committed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid journal data or amount outside the supported range.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/MissingProject"
+          },
+          "409": {
+            "description": "Entry ID or source reference conflict, or a reversal that conflicts with the journal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/v1/ledger/entries/{entryId}": {
+      "parameters": [
+        {
+          "name": "entryId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getLedgerEntry",
+        "description": "Operator only.",
+        "responses": {
+          "200": {
+            "description": "Recorded journal entry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Journal entry is unknown.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/v1/ledger/entries/{entryId}/reversals": {
+      "parameters": [
+        {
+          "name": "entryId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "reverseLedgerEntry",
+        "description": "Operator only. Append the opposite of the original entry at the original rate, with new dates and source evidence.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerReversalInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Identical retry, returning the original journal entry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerEntry"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Journal entry and audit record committed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid journal data or amount outside the supported range.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "description": "Entry ID or source reference conflict, or a reversal that conflicts with the journal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          },
+          "404": {
+            "description": "Original journal entry is unknown.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -1276,6 +1490,344 @@
             ]
           },
           "acknowledged_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "LedgerEntryInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "entry_id",
+          "project_id",
+          "category",
+          "amount_minor",
+          "currency",
+          "recognized_on",
+          "settled_on",
+          "source_system",
+          "source_reference",
+          "fx"
+        ],
+        "properties": {
+          "entry_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 63,
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "revenue",
+              "refund",
+              "fee",
+              "direct_cost",
+              "shared_infrastructure",
+              "ai_subscription",
+              "api_spend",
+              "capital_contribution",
+              "withdrawal",
+              "transfer",
+              "realized_investment_pl",
+              "unrealized_investment_pl",
+              "gambling_pl",
+              "tax",
+              "reserve"
+            ]
+          },
+          "amount_minor": {
+            "type": "string",
+            "pattern": "^-?[1-9][0-9]{0,18}$",
+            "description": "Signed, nonzero count of original currency minor units. Magnitude up to 9223372036854775807."
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "recognized_on": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "settled_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_system": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$",
+            "description": "Stable source namespace. Include the account scope if the provider reuses IDs across accounts."
+          },
+          "source_reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            }
+          },
+          "fx": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "rate",
+                  "rate_date",
+                  "source_reference"
+                ],
+                "properties": {
+                  "rate": {
+                    "type": "string",
+                    "pattern": "^(?:[1-9][0-9]{0,14}(?:\\.[0-9]{0,14}[1-9])?|0\\.[0-9]{0,14}[1-9])$",
+                    "description": "Exact SEK minor units per unit of original minor currency. Use a canonical positive decimal without trailing fractional zeroes."
+                  },
+                  "rate_date": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  },
+                  "source_reference": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "pattern": "\\S",
+                    "not": {
+                      "pattern": "[\\u0000-\\u001f\\u007f]"
+                    }
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "LedgerReversalInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "entry_id",
+          "recognized_on",
+          "settled_on",
+          "source_system",
+          "source_reference"
+        ],
+        "properties": {
+          "entry_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "recognized_on": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "settled_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_system": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$",
+            "description": "Stable source namespace. Include the account scope if the provider reuses IDs across accounts."
+          },
+          "source_reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            }
+          }
+        }
+      },
+      "LedgerEntry": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "entry_id",
+          "project_id",
+          "category",
+          "amount_minor",
+          "currency",
+          "recognized_on",
+          "settled_on",
+          "source_system",
+          "source_reference",
+          "fx",
+          "amount_sek_minor",
+          "reverses_entry_id",
+          "recorded_at"
+        ],
+        "properties": {
+          "entry_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 63,
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "revenue",
+              "refund",
+              "fee",
+              "direct_cost",
+              "shared_infrastructure",
+              "ai_subscription",
+              "api_spend",
+              "capital_contribution",
+              "withdrawal",
+              "transfer",
+              "realized_investment_pl",
+              "unrealized_investment_pl",
+              "gambling_pl",
+              "tax",
+              "reserve"
+            ]
+          },
+          "amount_minor": {
+            "type": "string",
+            "pattern": "^-?[1-9][0-9]{0,18}$",
+            "description": "Signed, nonzero count of original currency minor units. Magnitude up to 9223372036854775807."
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "recognized_on": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "settled_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_system": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$",
+            "description": "Stable source namespace. Include the account scope if the provider reuses IDs across accounts."
+          },
+          "source_reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            }
+          },
+          "fx": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "rate",
+                  "rate_date",
+                  "source_reference"
+                ],
+                "properties": {
+                  "rate": {
+                    "type": "string",
+                    "pattern": "^(?:[1-9][0-9]{0,14}(?:\\.[0-9]{0,14}[1-9])?|0\\.[0-9]{0,14}[1-9])$",
+                    "description": "Exact SEK minor units per unit of original minor currency. Use a canonical positive decimal without trailing fractional zeroes."
+                  },
+                  "rate_date": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  },
+                  "source_reference": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "pattern": "\\S",
+                    "not": {
+                      "pattern": "[\\u0000-\\u001f\\u007f]"
+                    }
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "amount_sek_minor": {
+            "type": "string",
+            "pattern": "^(?:0|-?[1-9][0-9]{0,18})$"
+          },
+          "reverses_entry_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recorded_at": {
             "type": "string",
             "format": "date-time"
           }
