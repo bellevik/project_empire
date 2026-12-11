@@ -308,11 +308,11 @@ tasks:
     depends_on: ["P06-02"]
     risk: "local"
     estimated_hours: 7
-    status: "ready"
+    status: "review"
     spec: "docs/plan/p06a-treasury.md"
     acceptance: ["Verify reserves, taxes, unsettled cash, negative profit and unknown reconciliation fixtures."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/P06A-01.md"]
+    commit_ref: "d4f33a2f817ff24339098c9fb5d842a0d0e0f993"
   - id: P06A-02
     epic: "P06A"
     title: "Record confirmed withdrawals and reward goals"
