@@ -132,7 +132,7 @@ tasks:
     depends_on: ["P01-01"]
     risk: "local"
     estimated_hours: 8
-    status: "review"
+    status: "complete"
     spec: "docs/plan/p02-core.md"
     acceptance: ["Clean migration and CI succeed. Authenticated health and registry work. Write reproducible setup instructions."]
     evidence: ["tasks/P02-01.md"]
@@ -143,7 +143,7 @@ tasks:
     depends_on: ["P02-01"]
     risk: "local"
     estimated_hours: 8
-    status: "queued"
+    status: "ready"
     spec: "docs/plan/p02-core.md"
     acceptance: ["Test audited mutation, transaction outbox, deduplication, retry limits and crash recovery."]
     evidence: []
@@ -231,7 +231,7 @@ tasks:
     depends_on: ["P02-01"]
     risk: "local"
     estimated_hours: 7
-    status: "queued"
+    status: "ready"
     spec: "docs/plan/p03-project-contract.md"
     acceptance: ["Mock registers, sends heartbeats, disconnects and replays without data duplication."]
     evidence: []
