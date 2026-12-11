@@ -1,0 +1,23 @@
+{
+  "name": "project-empire",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.24.0"
+  },
+  "scripts": {
+    "core:start": "node packages/core/server.ts",
+    "core:migrate": "node packages/core/migrate.ts",
+    "check": "tsc && npm test && python3 -m unittest discover -s packages/intelligence-gateway/worker",
+    "test": "node --test packages/core/core.test.ts packages/intelligence-gateway/routing.test.ts"
+  },
+  "dependencies": {
+    "fastify": "5.12.8",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
+    "typescript": "5.9.3"
+  }
+}

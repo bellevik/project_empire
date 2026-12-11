@@ -29,6 +29,42 @@ docker --context desktop-linux compose ps db
 
 Expect `127.0.0.1:55432` and a healthy container. The health check executes a password-authenticated TCP query. The database uses its own named volume. PostgreSQL applies the password at initialization, so changing the file alone will make the health check fail on subsequent runs with the existing volume.
 
+## Run Core and its checks
+
+With PostgreSQL healthy and the pinned Node version selected, run these commands from the repository root.
+
+```sh
+npm ci --ignore-scripts --no-audit
+npm run check
+npm run core:migrate
+if [ ! -e .dev/core-token ]; then
+  (umask 077; set -C; openssl rand -hex 32 > .dev/core-token)
+fi
+npm run core:start
+```
+
+`npm run check` type-checks TypeScript and runs Core and gateway tests. The Core test creates and removes a randomly named disposable database on the development cluster. It uses synthetic records. GitHub Actions starts the same digest-pinned PostgreSQL image and runs the same check command.
+
+The API listens on `127.0.0.1:4310`. Set `EMPIRE_CORE_TOKEN_FILE` or `EMPIRE_DB_PASSWORD_FILE` to override the corresponding local file. Keep the token file private. The loopback prototype uses one development operator token. From a second terminal at the repository root, verify readiness without passing the token in the curl command line.
+
+```sh
+printf 'header = "Authorization: Bearer %s"\n' "$(cat .dev/core-token)" |
+  curl --fail --silent --show-error --config - http://127.0.0.1:4310/v1/health
+```
+
+| Route | Behavior |
+| --- | --- |
+| `GET /v1/health` | Returns 200 when PostgreSQL and the project table are available, or 503 otherwise |
+| `GET /v1/projects` | Lists registered projects |
+| `GET /v1/projects/{id}` | Retrieves a registered project |
+| `POST /v1/projects/register` | Creates a project from JSON fields `id` and `name`. IDs use lowercase letters, digits and hyphens. A duplicate ID returns 409. |
+
+Every request requires the bearer token. Stop the API with Ctrl-C before stopping PostgreSQL.
+
+### Migration recovery
+
+`npm run core:migrate` applies pending SQL in one transaction. If a migration fails, correct the unapplied migration and rerun the command. Keep previously applied migration files byte-for-byte unchanged. For a schema correction after a successful migration, add a new numbered migration. Back up any development data you need to preserve before applying future migrations that change existing data.
+
 ## Stop PostgreSQL
 
 ```sh
