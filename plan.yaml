@@ -319,11 +319,11 @@ tasks:
     depends_on: ["P06A-01"]
     risk: "local"
     estimated_hours: 7
-    status: "ready"
+    status: "review"
     spec: "docs/plan/p06a-treasury.md"
     acceptance: ["Exercise concurrent withdrawals, reversals and the 30,000 SEK fixture. Verify control surface has no payment execution."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/P06A-02.md"]
+    commit_ref: "05920845e5960da6d4480a4799bb357c570a0723"
   - id: P07-01
     epic: "P07"
     title: "Inspect investment contracts"

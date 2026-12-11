@@ -2,13 +2,14 @@
 
 The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the source of truth for task status, dependencies, and commit references.
 
-## Resume with P06A-02
+## Resume with P06A-02 hosted verification
 
-P06A-02 is ready for confirmed withdrawals and reward goals. Start with the [Treasury specification](../docs/plan/p06a-treasury.md) and the [availability evidence](P06A-01.md). P05-01, P20-01 and P16-01 remain ready.
+The implementation and local checks are complete. Check GitHub Actions for the Treasury checkpoint, then update [P06A-02](P06A-02.md) and the task graph. Start P05-01 with the [Action Center specification](../docs/plan/p05-actions.md) after closing this checkpoint. P20-01 and P16-01 remain ready.
 
 ## Last verified
 
-- [P06A-01](P06A-01.md) passed local checks and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48826786238) for the profit and cash limits, tax and reserves, unsettled revenue, prior losses, and missing or stale evidence. Core, the worker and PostgreSQL are stopped. The development volume retains all seven migrations. Use the [local development runbook](../docs/runbooks/local-development.md) to restart.
+- [P06A-02](P06A-02.md) passed local checks for confirmed withdrawals, competing requests, reversals, reservations, and the 30,000 SEK goal fixture. Core, the worker and PostgreSQL are stopped. The local volume retains all eight migrations. Use the [local development runbook](../docs/runbooks/local-development.md) to restart.
+- [P06A-01](P06A-01.md) passed local checks and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48826786238) for the profit and cash limits, tax and reserves, unsettled revenue, prior losses, and missing or stale evidence.
 - [P06-02](P06-02.md) passed local checks and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48823627909) for statement reconciliation, monthly close and correction, break-even, single subscription deduction, and CSV export.
 - [P06-01](P06-01.md) passed local checks and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48800742297) for exact currency amounts, source deduplication, journal reversals, append-only enforcement, and audit rollback.
 - [P03-02](P03-02.md) passed local checks and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48798189239) for project isolation, credential rotation, command expiry, acknowledgement replay, and SDK compatibility.
