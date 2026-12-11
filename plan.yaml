@@ -319,7 +319,7 @@ tasks:
     depends_on: ["P06A-01"]
     risk: "local"
     estimated_hours: 7
-    status: "review"
+    status: "complete"
     spec: "docs/plan/p06a-treasury.md"
     acceptance: ["Exercise concurrent withdrawals, reversals and the 30,000 SEK fixture. Verify control surface has no payment execution."]
     evidence: ["tasks/P06A-02.md"]
@@ -561,7 +561,7 @@ tasks:
     depends_on: ["P06-02", "P06A-02"]
     risk: "local"
     estimated_hours: 9
-    status: "queued"
+    status: "ready"
     spec: "docs/plan/p19-empire-life.md"
     acceptance: ["Test zero balance, allowed sources, corrections, negative streak breaks and replay safety."]
     evidence: []
