@@ -8,6 +8,7 @@
   "scripts": {
     "core:start": "node packages/core/server.ts",
     "core:migrate": "node packages/core/migrate.ts",
+    "core:worker": "node packages/core/worker.ts",
     "check": "tsc && npm test && python3 -m unittest discover -s packages/intelligence-gateway/worker",
     "test": "node --test packages/core/core.test.ts packages/intelligence-gateway/routing.test.ts"
   },

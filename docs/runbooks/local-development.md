@@ -54,12 +54,27 @@ printf 'header = "Authorization: Bearer %s"\n' "$(cat .dev/core-token)" |
 
 | Route | Behavior |
 | --- | --- |
-| `GET /v1/health` | Returns 200 when PostgreSQL and the project table are available, or 503 otherwise |
+| `GET /v1/health` | Returns 200 when PostgreSQL and the Core tables are available, or 503 otherwise |
 | `GET /v1/projects` | Lists registered projects |
 | `GET /v1/projects/{id}` | Retrieves a registered project |
 | `POST /v1/projects/register` | Creates a project from JSON fields `id` and `name`. IDs use lowercase letters, digits and hyphens. A duplicate ID returns 409. |
 
 Every request requires the bearer token. Stop the API with Ctrl-C before stopping PostgreSQL.
+
+### Run the Core worker
+
+After running the migrations, start the worker in a separate terminal with `npm run core:worker`. Project registration writes the project, audit record, and queued job together. The worker publishes the `project.registered` event to PostgreSQL and completes the job in the same transaction. The event uses the job's ID, so retries preserve a single published event.
+
+A claim expires after 30 seconds if the worker exits mid-job. The next worker returns expired jobs to the queue when it polls. Jobs get up to three attempts with delays of one and two seconds before retries. The `dead` status retains jobs that exhaust their attempts. To inspect them, run this query against the development database.
+
+```sql
+SELECT id, kind, attempts, last_error, updated_at
+FROM empire_core.jobs
+WHERE status = 'dead'
+ORDER BY updated_at DESC;
+```
+
+The worker logs the job ID and outcome for each handled job. Stop it with Ctrl-C before stopping PostgreSQL. Queued and dead-letter jobs remain in the database across restarts.
 
 ### Migration recovery
 

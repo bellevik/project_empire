@@ -55,7 +55,10 @@ export function buildApp(pool: Pool, token: string, logger = false) {
 
   app.get('/v1/health', async (request, reply) => {
     try {
-      await pool.query('SELECT 1 FROM empire_core.projects LIMIT 1');
+      await pool.query(`
+        SELECT 1 FROM empire_core.projects, empire_core.audit_events,
+          empire_core.jobs, empire_core.events LIMIT 0
+      `);
       return { status: 'ok' };
     } catch (error) {
       request.log.warn({ code: (error as NodeJS.ErrnoException).code }, 'Core readiness check failed');
@@ -97,9 +100,20 @@ export function buildApp(pool: Pool, token: string, logger = false) {
   }, async (request, reply) => {
     const { id, name } = request.body;
     const { rows: [project] } = await pool.query<Project>(`
-      INSERT INTO empire_core.projects (id, name) VALUES ($1, $2)
-      ON CONFLICT (id) DO NOTHING
-      RETURNING ${projectFields}
+      WITH registered AS (
+        INSERT INTO empire_core.projects (id, name) VALUES ($1, $2)
+        ON CONFLICT (id) DO NOTHING
+        RETURNING ${projectFields}
+      ), audited AS (
+        INSERT INTO empire_core.audit_events (action, project_id, actor)
+        SELECT 'project.registered', id, 'local-operator' FROM registered
+        RETURNING id
+      ), queued AS (
+        INSERT INTO empire_core.jobs (audit_event_id, kind)
+        SELECT id, 'project.registered' FROM audited
+        RETURNING id
+      )
+      SELECT registered.* FROM registered CROSS JOIN queued
     `, [id, name.trim()]);
     if (!project) return reply.code(409).send({ error: 'project_already_exists' });
     return reply.header('Location', `/v1/projects/${project.id}`).code(201).send(project);
