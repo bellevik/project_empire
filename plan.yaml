@@ -297,11 +297,11 @@ tasks:
     depends_on: ["P06-01", "P03-01"]
     risk: "local"
     estimated_hours: 9
-    status: "ready"
+    status: "review"
     spec: "docs/plan/p06-ledger.md"
     acceptance: ["Exercise refunds, FX, corrections and month boundaries. Show qualifying metrics and deduct subscription once."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/P06-02.md"]
+    commit_ref: "a303e6c165a450b15fca9f0912047a1d611f7f8f"
   - id: P06A-01
     epic: "P06A"
     title: "Calculate verified Treasury availability"
