@@ -2,13 +2,13 @@
 
 The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the source of truth for task status, dependencies, and commit references.
 
-## Verify P06A-01 CI, then start P06A-02
+## Resume with P06A-02
 
-Verify hosted CI for [P06A-01](P06A-01.md) and record the result. P06A-02 follows with confirmed withdrawals and reward goals. Start with the [Treasury specification](../docs/plan/p06a-treasury.md) and the availability evidence. P05-01, P20-01 and P16-01 remain ready.
+P06A-02 is ready for confirmed withdrawals and reward goals. Start with the [Treasury specification](../docs/plan/p06a-treasury.md) and the [availability evidence](P06A-01.md). P05-01, P20-01 and P16-01 remain ready.
 
 ## Last verified
 
-- [P06A-01](P06A-01.md) passed local checks for the profit and cash limits, tax and reserves, unsettled revenue, prior losses, and missing or stale evidence. Core, the worker and PostgreSQL are stopped. The development volume retains all seven migrations. Use the [local development runbook](../docs/runbooks/local-development.md) to restart.
+- [P06A-01](P06A-01.md) passed local checks and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48826786238) for the profit and cash limits, tax and reserves, unsettled revenue, prior losses, and missing or stale evidence. Core, the worker and PostgreSQL are stopped. The development volume retains all seven migrations. Use the [local development runbook](../docs/runbooks/local-development.md) to restart.
 - [P06-02](P06-02.md) passed local checks and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48823627909) for statement reconciliation, monthly close and correction, break-even, single subscription deduction, and CSV export.
 - [P06-01](P06-01.md) passed local checks and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48800742297) for exact currency amounts, source deduplication, journal reversals, append-only enforcement, and audit rollback.
 - [P03-02](P03-02.md) passed local checks and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48798189239) for project isolation, credential rotation, command expiry, acknowledgement replay, and SDK compatibility.
