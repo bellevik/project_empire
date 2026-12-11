@@ -242,7 +242,7 @@ tasks:
     depends_on: ["P03-01", "P02-02"]
     risk: "security"
     estimated_hours: 8
-    status: "review"
+    status: "complete"
     spec: "docs/plan/p03-project-contract.md"
     acceptance: ["Reject cross-project access and expired commands. Verify idempotent acknowledgement and compatibility."]
     evidence: ["tasks/P03-02.md"]
@@ -264,7 +264,7 @@ tasks:
     depends_on: ["P03-02"]
     risk: "local"
     estimated_hours: 7
-    status: "queued"
+    status: "ready"
     spec: "docs/plan/p05-actions.md"
     acceptance: ["Validate links, audit decisions and deny expired approvals. Replayed events create one action."]
     evidence: []
@@ -583,7 +583,7 @@ tasks:
     depends_on: ["G0-03", "P03-02"]
     risk: "security"
     estimated_hours: 7
-    status: "queued"
+    status: "ready"
     spec: "docs/plan/p20-sentinel.md"
     acceptance: ["Verify scoped credentials, redaction, untrusted event handling and environment separation."]
     evidence: []
