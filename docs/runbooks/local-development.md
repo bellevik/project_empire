@@ -72,6 +72,8 @@ printf 'header = "Authorization: Bearer %s"\n' "$(cat .dev/core-token)" |
 | `POST /v1/ledger/policies` | Records reporting settings that take effect in a future month |
 | `GET /v1/ledger/summary` | Shows monthly and trailing profit, settlement cash and break-even status |
 | `GET /v1/ledger/export?month=YYYY-MM` | Downloads the month's journal and evidence references as CSV |
+| `POST /v1/treasury/evidence` | Records the operator's reviewed cash and tax evidence |
+| `GET /v1/treasury/availability` | Shows the Treasury limits and any blockers to a verified balance |
 
 Every request requires a bearer credential. Stop the API with Ctrl-C before stopping PostgreSQL.
 
@@ -130,6 +132,16 @@ Call `reverseLedgerEntry` with the original entry ID, a new UUID, and the revers
 4. Call `getLedgerSummary` for the current month or pass a month such as `2024-01`. Use `exportLedgerMonth` for the CSV with source references, evidence and FX. Break-even uses consecutive closed months and recalculates after corrections. Trailing summaries start with the first journal activity or recorded close, with the selected month as the initial view when the journal is empty.
 
 The default monthly target and modeled subscription are each 90,000 öre. When the journal has subscription entries for a month, their net amount replaces the modeled expense at portfolio level. Qualifying profit includes verified repeatable revenue, refunds, fees, direct costs, metered API costs and the configured share of non-subscription shared costs. The default share is 100%. Use `setLedgerPolicy` to record a different share, target or modeled subscription for a future month. The concentration figure is the largest project's share of positive qualifying revenue after journal reversals, in basis points.
+
+### Verify Treasury availability
+
+1. Reconcile effective journal entries and review the accounts that hold eligible funds. Using the operator SDK, call `recordTreasuryEvidence` with a new UUID and references to the review. Enter cleared, unrestricted eligible liquid funds after posted payments and withdrawals. Omit deposits, internal transfers, investment principal, gambling proceeds and other ineligible funds from that cash amount.
+2. Record additional unpaid obligations and protected operating reserves as separate amounts. Exclude obligations already reflected in the reviewed cash, and exclude unpaid tax and protected reserves from the obligations amount. The tax record is the cumulative estimated or confirmed assessment, including any amounts already paid. Use `null` for missing cash or tax evidence.
+3. Use `getTreasuryAvailability` to see the result and the reviewed evidence timestamp. The profit limit deducts the total tax provision, prior withdrawals and protected reserves from eligible realized profit. The cash limit deducts only unpaid tax, outstanding obligations and protected reserves from the reviewed cash. Treasury uses the lower limit, with a floor of zero.
+
+All amounts are integer strings in öre. Positive profit entries need a settled statement match for Treasury eligibility. Actual costs and losses reduce the profit limit, and gambling gains are excluded. Booked monthly subscription charges replace the configured charge. When determining eligibility, an unmatched subscription credit cannot offset a charge without the original expense or a cleared statement match.
+
+Availability is unset until cash and tax evidence are present and effective journal entries have reconciliation evidence. A new journal entry, evidence update, monthly close or reporting-month change can make the review stale. Reconcile the changes and record a new evidence UUID. Core keeps the earlier reviews and returns the original receipt on retry.
 
 ### Migration recovery
 

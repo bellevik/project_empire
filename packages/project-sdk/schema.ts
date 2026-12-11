@@ -304,6 +304,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/treasury/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Operator only. Calculates verified availability from eligible realized profit and reviewed liquid cash. */
+        get: operations["getTreasuryAvailability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/treasury/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Operator only. Appends reviewed cash and tax evidence against the current journal. */
+        post: operations["recordTreasuryEvidence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -613,6 +647,72 @@ export interface components {
             historical_best_streak: number;
             stable_break_even: boolean;
             historical_achievement: boolean;
+        };
+        TreasuryEvidenceInput: {
+            /** Format: uuid */
+            evidence_id: string;
+            cash: {
+                /** @description Reviewed cleared and unrestricted eligible funds after posted payments and withdrawals, before protected reserves and unpaid obligations. */
+                eligible_liquid_cash_sek_minor: string;
+                /** @description Additional unpaid obligations. Excludes posted payments, unpaid tax and protected operating reserves. */
+                outstanding_obligations_sek_minor: string;
+                protected_operating_reserves_sek_minor: string;
+                evidence_reference: string;
+            } | null;
+            tax: {
+                /** @enum {string} */
+                status: "estimated" | "confirmed";
+                /** @description Reviewed cumulative tax on Treasury profit, including tax already paid. */
+                total_tax_sek_minor: string;
+                evidence_reference: string;
+            } | null;
+        };
+        TreasuryEvidence: {
+            /** Format: uuid */
+            evidence_id: string;
+            cash: {
+                /** @description Reviewed cleared and unrestricted eligible funds after posted payments and withdrawals, before protected reserves and unpaid obligations. */
+                eligible_liquid_cash_sek_minor: string;
+                /** @description Additional unpaid obligations. Excludes posted payments, unpaid tax and protected operating reserves. */
+                outstanding_obligations_sek_minor: string;
+                protected_operating_reserves_sek_minor: string;
+                evidence_reference: string;
+            } | null;
+            tax: {
+                /** @enum {string} */
+                status: "estimated" | "confirmed";
+                /** @description Reviewed cumulative tax on Treasury profit, including tax already paid. */
+                total_tax_sek_minor: string;
+                evidence_reference: string;
+            } | null;
+            /** Format: date-time */
+            recorded_at: string;
+            /** @constant */
+            actor: "local-operator";
+        };
+        TreasuryAvailability: {
+            /** Format: date */
+            as_of: string;
+            evidence: components["schemas"]["TreasuryEvidence"] | null;
+            /** @enum {string} */
+            cash_evidence_status: "current" | "stale" | "missing";
+            /** @enum {string} */
+            tax_evidence_status: "current" | "stale" | "missing";
+            blockers: ("cash_evidence_missing" | "tax_evidence_missing" | "evidence_stale" | "journal_reconciliation_incomplete")[];
+            unreconciled_journal_entries: number;
+            gross_revenue_sek_minor: string;
+            realized_profit_before_subscription_sek_minor: string;
+            subscription_sek_minor: string;
+            realized_profit_after_subscription_sek_minor: string;
+            eligible_realized_profit_sek_minor: string;
+            tax_paid_sek_minor: string;
+            tax_provision_sek_minor: string | null;
+            unpaid_tax_sek_minor: string | null;
+            eligible_after_tax_profit_sek_minor: string | null;
+            cumulative_withdrawals_sek_minor: string;
+            profit_headroom_sek_minor: string | null;
+            cash_headroom_sek_minor: string | null;
+            available_for_withdrawal_sek_minor: string | null;
         };
     };
     responses: {
@@ -1457,6 +1557,75 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    getTreasuryAvailability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Treasury availability and any evidence blockers. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TreasuryAvailability"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    recordTreasuryEvidence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TreasuryEvidenceInput"];
+            };
+        };
+        responses: {
+            /** @description Identical retry returning the existing evidence. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TreasuryEvidence"];
+                };
+            };
+            /** @description Evidence committed. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TreasuryEvidence"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description The evidence ID already has different data. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
             500: components["responses"]["Unexpected"];
         };
     };

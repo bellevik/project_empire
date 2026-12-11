@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
 import type { components } from '../project-sdk/schema.ts';
+import { defaultSubscriptionSekMinor, realizedProfitCategories, subscriptionCharge } from './ledger-profit.ts';
 import { closeFields, ledgerMonthSchema, stockholmMonth } from './ledger-reconciliation.ts';
 
 type Schemas = components['schemas'];
@@ -19,8 +20,7 @@ type MonthRow = {
   qualifying_operating_cost: string;
   shared_cost: string;
   profit_before_subscription: string;
-  subscription_booked: boolean;
-  subscription_delta: string;
+  subscription_delta: string | null;
   booked_tax: string;
   unrealized_investment: string;
   cash_received: string;
@@ -32,7 +32,7 @@ type ReportData = { selected_month: string; current_month: string; months: Month
 
 const defaultPolicy = {
   target_sek_minor: '90000',
-  subscription_sek_minor: '90000',
+  subscription_sek_minor: defaultSubscriptionSekMinor,
   qualifying_shared_cost_bps: 10000,
 };
 
@@ -69,11 +69,7 @@ async function loadReportData(pool: Pool, month: string | undefined) {
         sum(amount_sek_minor) FILTER (WHERE category IN ('refund', 'fee', 'direct_cost', 'api_spend'))
           AS qualifying_operating_cost,
         sum(amount_sek_minor) FILTER (WHERE category = 'shared_infrastructure') AS shared_cost,
-        sum(amount_sek_minor) FILTER (WHERE category IN (
-          'revenue', 'refund', 'fee', 'direct_cost', 'shared_infrastructure', 'api_spend',
-          'realized_investment_pl', 'gambling_pl'
-        )) AS profit_before_subscription,
-        bool_or(category = 'ai_subscription') AS subscription_booked,
+        sum(amount_sek_minor) FILTER (WHERE category IN (${realizedProfitCategories})) AS profit_before_subscription,
         sum(amount_sek_minor) FILTER (WHERE category = 'ai_subscription') AS subscription_delta,
         sum(amount_sek_minor) FILTER (WHERE category = 'tax') AS booked_tax,
         sum(amount_sek_minor) FILTER (WHERE category = 'unrealized_investment_pl') AS unrealized_investment
@@ -116,8 +112,7 @@ async function loadReportData(pool: Pool, month: string | undefined) {
         coalesce(profit.qualifying_operating_cost, 0)::text AS qualifying_operating_cost,
         coalesce(profit.shared_cost, 0)::text AS shared_cost,
         coalesce(profit.profit_before_subscription, 0)::text AS profit_before_subscription,
-        coalesce(profit.subscription_booked, false) AS subscription_booked,
-        coalesce(profit.subscription_delta, 0)::text AS subscription_delta,
+        profit.subscription_delta::text AS subscription_delta,
         coalesce(profit.booked_tax, 0)::text AS booked_tax,
         coalesce(profit.unrealized_investment, 0)::text AS unrealized_investment,
         coalesce(cash.cash_received, 0)::text AS cash_received,
@@ -167,7 +162,8 @@ function summarizeMonth(month: string, data: MonthRow | undefined, policy: Omit<
   const qualifying = BigInt(data?.qualifying_revenue ?? 0) + BigInt(data?.qualifying_operating_cost ?? 0) +
     allocatedShare(BigInt(data?.shared_cost ?? 0), policy.qualifying_shared_cost_bps);
   const beforeSubscription = BigInt(data?.profit_before_subscription ?? 0);
-  const subscription = data?.subscription_booked ? -BigInt(data.subscription_delta) : BigInt(policy.subscription_sek_minor);
+  const bookedSubscription = data?.subscription_delta ?? null;
+  const subscription = subscriptionCharge(bookedSubscription, policy.subscription_sek_minor);
   const afterSubscription = beforeSubscription - subscription;
   const totalRevenue = BigInt(data?.total_positive_revenue ?? 0);
   return {
@@ -186,7 +182,7 @@ function summarizeMonth(month: string, data: MonthRow | undefined, policy: Omit<
       : Number(BigInt(data?.largest_revenue ?? 0) * 10000n / totalRevenue),
     profit_before_subscription_sek_minor: String(beforeSubscription),
     subscription_sek_minor: String(subscription),
-    subscription_basis: data?.subscription_booked ? 'journal' : 'configured',
+    subscription_basis: bookedSubscription === null ? 'configured' : 'journal',
     profit_after_subscription_sek_minor: String(afterSubscription),
     booked_tax_sek_minor: data?.booked_tax ?? '0',
     after_tax_profit_sek_minor: closed && close.tax ? String(afterSubscription - BigInt(close.tax.total_sek_minor)) : null,

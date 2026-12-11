@@ -9,6 +9,7 @@ import { registerLedgerReports } from './ledger-report.ts';
 import { registerCommandRoutes } from './project-commands.ts';
 import { projectParams, registerProjectCredentials } from './project-credentials.ts';
 import { registerReportRoutes } from './reports.ts';
+import { registerTreasuryRoutes } from './treasury.ts';
 
 type ProjectInput = components['schemas']['ProjectRegistration'];
 type ProjectRow = Omit<ProjectInput, 'manifest'> & {
@@ -60,7 +61,7 @@ export function buildApp(pool: Pool, token: string, logger = false) {
           empire_core.jobs, empire_core.events, empire_core.project_reports,
           empire_core.project_credentials, empire_core.project_commands, empire_core.ledger_entries,
           empire_core.ledger_reconciliations, empire_core.ledger_month_closes,
-          empire_core.ledger_reporting_policies LIMIT 0
+          empire_core.ledger_reporting_policies, empire_core.treasury_evidence LIMIT 0
       `);
       return { status: 'ok' };
     } catch (error) {
@@ -124,5 +125,6 @@ export function buildApp(pool: Pool, token: string, logger = false) {
   registerLedgerRoutes(app, pool);
   registerLedgerReconciliation(app, pool);
   registerLedgerReports(app, pool);
+  registerTreasuryRoutes(app, pool);
   return app;
 }

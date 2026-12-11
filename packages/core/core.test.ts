@@ -11,6 +11,7 @@ import { Client, Pool } from 'pg';
 import { CoreApiError, createCoreClient } from '../project-sdk/client.ts';
 import type {
   Heartbeat, LedgerEntryInput, LedgerMonthCloseInput, LedgerReconciliationInput, LedgerReversalInput, ProjectEvent,
+  TreasuryEvidenceInput,
 } from '../project-sdk/client.ts';
 import { buildApp } from './app.ts';
 import { databaseConfig } from './config.ts';
@@ -65,6 +66,7 @@ test('Core on a fresh PostgreSQL database', async (t) => {
       '0001-projects.sql', '0002-audit-and-jobs.sql', '0003-project-reports.sql', '0004-project-controls.sql',
       '0005-ledger-journal.sql',
       '0006-ledger-reconciliation.sql',
+      '0007-treasury-availability.sql',
     ]);
     assert.deepEqual(await migrate(testConfig), []);
     const ready = await app.inject({ url: '/v1/health', headers });
@@ -77,13 +79,13 @@ test('Core on a fresh PostgreSQL database', async (t) => {
     const original = new URL('./migrations/', import.meta.url);
     try {
       await cp(original, directory, { recursive: true });
-      const extra = new URL('0007-synthetic.sql', directory);
+      const extra = new URL('0008-synthetic.sql', directory);
       const create = 'CREATE TABLE empire_core.synthetic_test (id integer);';
       await writeFile(extra, `${create}\nSELECT 1 / 0;`);
       await assert.rejects(migrate(testConfig, directory), { code: '22012' });
       assert.deepEqual(await migrate(testConfig), []);
       await writeFile(extra, create);
-      assert.deepEqual(await migrate(testConfig, directory), ['0007-synthetic.sql']);
+      assert.deepEqual(await migrate(testConfig, directory), ['0008-synthetic.sql']);
       await writeFile(extra, `${create}\n-- Edited after application`);
       await assert.rejects(migrate(testConfig, directory), /Migration history differs/);
     } finally {
@@ -736,5 +738,169 @@ test('Core on a fresh PostgreSQL database', async (t) => {
     const scoped = createCoreClient((await sdk.rotateProjectCredential(project.id)).token, origin);
     await assert.rejects(scoped.getLedgerSummary('2024-03'), http(401));
     await assert.rejects(scoped.exportLedgerMonth('2024-03'), http(401));
+  });
+
+  await t.test('verifies Treasury availability against profit and cleared cash', async (t) => {
+    const treasuryDb = `empire_test_${randomUUID().replaceAll('-', '')}`;
+    const treasuryConfig = { ...config, database: treasuryDb };
+    await admin.query(`CREATE DATABASE ${treasuryDb}`);
+    const treasuryPool = new Pool(treasuryConfig);
+    const server = buildApp(treasuryPool, token);
+    t.after(async () => {
+      try {
+        await server.close();
+      } finally {
+        await admin.query(`DROP DATABASE ${treasuryDb}`);
+      }
+    });
+    await migrate(treasuryConfig);
+    const origin = await server.listen({ host: '127.0.0.1', port: 0 });
+    const sdk = createCoreClient(token, origin);
+    const http = (status: number) => (error: unknown) =>
+      error instanceof CoreApiError && error.status === status;
+    const empty = await sdk.getTreasuryAvailability();
+    assert.equal(empty.available_for_withdrawal_sek_minor, null);
+    assert.deepEqual(empty.blockers, ['cash_evidence_missing', 'tax_evidence_missing']);
+    assert.equal(empty.subscription_sek_minor, '90000');
+
+    await sdk.registerProject({ id: 'synthetic-treasury', name: 'Synthetic Treasury' });
+    const record = (category: LedgerEntryInput['category'], amount_minor: string, settled = false) =>
+      sdk.recordLedgerEntry({
+        entry_id: randomUUID(), project_id: null, category, amount_minor, currency: 'SEK',
+        recognized_on: empty.as_of, settled_on: settled ? empty.as_of : null,
+        source_system: 'synthetic-treasury', source_reference: randomUUID(), fx: null,
+      });
+    const support = (entryId: string) => sdk.reconcileLedgerEntry(entryId, {
+      evidence_system: 'synthetic-treasury-book', evidence_reference: 'fixture-support',
+      qualifying_revenue: false, statement: null,
+    });
+    const match = (entry: Awaited<ReturnType<typeof record>>) => sdk.reconcileLedgerEntry(entry.entry_id, {
+      evidence_system: 'synthetic-treasury-account', evidence_reference: entry.entry_id,
+      qualifying_revenue: entry.category === 'revenue',
+      statement: { amount_minor: entry.amount_minor, currency: entry.currency, settled_on: entry.settled_on! },
+    });
+    const cash: NonNullable<TreasuryEvidenceInput['cash']> = {
+      eligible_liquid_cash_sek_minor: '4000000',
+      outstanding_obligations_sek_minor: '300000',
+      protected_operating_reserves_sek_minor: '400000',
+      evidence_reference: 'synthetic-cash-coverage',
+    };
+    const tax: NonNullable<TreasuryEvidenceInput['tax']> = {
+      status: 'estimated', total_tax_sek_minor: '800000', evidence_reference: 'synthetic-tax-assessment',
+    };
+    const review = (change: Partial<TreasuryEvidenceInput> = {}) =>
+      sdk.recordTreasuryEvidence({ evidence_id: randomUUID(), cash, tax, ...change });
+    await review({ tax: null });
+    const unknownTax = await sdk.getTreasuryAvailability();
+    assert.equal(unknownTax.cash_evidence_status, 'current');
+    assert.equal(unknownTax.tax_evidence_status, 'missing');
+    assert.equal(unknownTax.available_for_withdrawal_sek_minor, null);
+    await review({ cash: null });
+    const unknownCash = await sdk.getTreasuryAvailability();
+    assert.equal(unknownCash.tax_evidence_status, 'current');
+    assert.equal(unknownCash.cash_evidence_status, 'missing');
+    assert.equal(unknownCash.available_for_withdrawal_sek_minor, null);
+
+    const firstRevenue = await record('revenue', '3000000', true);
+    await match(firstRevenue);
+    const directCost = await record('direct_cost', '-3000000');
+    const pending = await sdk.getTreasuryAvailability();
+    assert.equal(pending.tax_evidence_status, 'stale');
+    assert.ok(pending.blockers.includes('journal_reconciliation_incomplete'));
+    await review();
+    const unresolved = await sdk.getTreasuryAvailability();
+    assert.equal(unresolved.available_for_withdrawal_sek_minor, null);
+    assert.deepEqual(unresolved.blockers, ['journal_reconciliation_incomplete']);
+    await support(directCost.entry_id);
+    assert.deepEqual((await sdk.getTreasuryAvailability()).blockers, ['evidence_stale']);
+    const subscription = await record('ai_subscription', '-90000');
+    await support(subscription.entry_id);
+    await review();
+    const noProfit = await sdk.getTreasuryAvailability();
+    assert.equal(noProfit.gross_revenue_sek_minor, '3000000');
+    assert.equal(noProfit.realized_profit_before_subscription_sek_minor, '0');
+    assert.equal(noProfit.subscription_sek_minor, '90000');
+    assert.equal(noProfit.realized_profit_after_subscription_sek_minor, '-90000');
+    assert.equal(noProfit.available_for_withdrawal_sek_minor, '0');
+
+    for (const [category, amount] of [
+      ['capital_contribution', '2000000'], ['transfer', '1000000'],
+      ['unrealized_investment_pl', '3000000'], ['reserve', '-400000'],
+      ['gambling_pl', '-10000'], ['revenue', '1000000'],
+    ] as const) {
+      const entry = await record(category, amount);
+      await support(entry.entry_id);
+    }
+    await match(await record('gambling_pl', '500000', true));
+    const cleared = await record('revenue', '5000000', true);
+    await match(cleared);
+    await match(await record('tax', '-200000', true));
+    await match(await record('withdrawal', '-150000', true));
+
+    const evidence = { evidence_id: randomUUID(), cash, tax };
+    const responses = await Promise.all([
+      sdk.recordTreasuryEvidence(evidence), sdk.recordTreasuryEvidence(evidence),
+    ]);
+    assert.deepEqual(responses[0], responses[1]);
+    await assert.rejects(sdk.recordTreasuryEvidence({ ...evidence, tax: null }), http(409));
+    await assert.rejects(review({ cash: { ...cash, outstanding_obligations_sek_minor: '-1' } }), http(400));
+    await assert.rejects(review({ cash: { ...cash, eligible_liquid_cash_sek_minor: '9223372036854775808' } }), http(400));
+    const cashLimited = await sdk.getTreasuryAvailability();
+    assert.deepEqual(cashLimited.evidence, responses[0]);
+    assert.deepEqual(cashLimited.blockers, []);
+    assert.equal(cashLimited.gross_revenue_sek_minor, '9000000');
+    assert.equal(cashLimited.realized_profit_before_subscription_sek_minor, '6490000');
+    assert.equal(cashLimited.realized_profit_after_subscription_sek_minor, '6400000');
+    assert.equal(cashLimited.eligible_realized_profit_sek_minor, '4900000');
+    assert.equal(cashLimited.tax_paid_sek_minor, '200000');
+    assert.equal(cashLimited.tax_provision_sek_minor, '800000');
+    assert.equal(cashLimited.unpaid_tax_sek_minor, '600000');
+    assert.equal(cashLimited.eligible_after_tax_profit_sek_minor, '4100000');
+    assert.equal(cashLimited.cumulative_withdrawals_sek_minor, '150000');
+    assert.equal(cashLimited.profit_headroom_sek_minor, '3550000');
+    assert.equal(cashLimited.cash_headroom_sek_minor, '2700000');
+    assert.equal(cashLimited.available_for_withdrawal_sek_minor, '2700000');
+
+    const confirmedTax = { ...tax, status: 'confirmed' } as const;
+    const higherCash = { ...cash, eligible_liquid_cash_sek_minor: '5000000' };
+    await review({ cash: higherCash, tax: confirmedTax });
+    const profitLimited = await sdk.getTreasuryAvailability();
+    assert.equal(profitLimited.evidence?.tax?.status, 'confirmed');
+    assert.equal(profitLimited.available_for_withdrawal_sek_minor, '3550000');
+
+    const reversal = await sdk.reverseLedgerEntry(cleared.entry_id, {
+      entry_id: randomUUID(), recognized_on: empty.as_of, settled_on: null,
+      source_system: 'synthetic-treasury', source_reference: 'cleared-revenue-correction',
+    });
+    await support(reversal.entry_id);
+    await match(await record('revenue', '2000000', true));
+    const corrected = await sdk.getTreasuryAvailability();
+    assert.equal(corrected.cash_evidence_status, 'stale');
+    assert.equal(corrected.eligible_realized_profit_sek_minor, '1900000');
+    assert.equal(corrected.available_for_withdrawal_sek_minor, null);
+    await sdk.recordTreasuryEvidence(evidence);
+    assert.equal((await sdk.getTreasuryAvailability()).cash_evidence_status, 'stale');
+    await review({ cash: higherCash, tax: confirmedTax });
+    assert.equal((await sdk.getTreasuryAvailability()).available_for_withdrawal_sek_minor, '550000');
+
+    const previousMonth = new Date(`${empty.as_of.slice(0, 7)}-01T00:00:00.000Z`);
+    previousMonth.setUTCMonth(previousMonth.getUTCMonth() - 1);
+    const historicalCost = await sdk.recordLedgerEntry({
+      entry_id: randomUUID(), project_id: null, category: 'direct_cost', amount_minor: '-200000',
+      currency: 'SEK', recognized_on: previousMonth.toISOString().slice(0, 10), settled_on: null,
+      source_system: 'synthetic-treasury', source_reference: 'prior-month-loss', fx: null,
+    });
+    await support(historicalCost.entry_id);
+    await review({ cash: higherCash, tax: confirmedTax });
+    const withPriorLoss = await sdk.getTreasuryAvailability();
+    assert.equal(withPriorLoss.subscription_sek_minor, '180000');
+    assert.equal(withPriorLoss.available_for_withdrawal_sek_minor, '260000');
+
+    const scoped = createCoreClient((await sdk.rotateProjectCredential('synthetic-treasury')).token, origin);
+    await assert.rejects(scoped.getTreasuryAvailability(), http(401));
+    await assert.rejects(scoped.recordTreasuryEvidence(evidence), http(401));
+    const transfer = await server.inject({ method: 'POST', url: '/v1/treasury/transfers', headers });
+    assert.equal(transfer.statusCode, 404);
+    await assert.rejects(treasuryPool.query('UPDATE empire_core.treasury_evidence SET tax_status = NULL'), { code: '55000' });
   });
 });
