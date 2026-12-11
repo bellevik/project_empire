@@ -2,13 +2,13 @@
 
 The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the source of truth for task status, dependencies, and commit references.
 
-## Verify P06-02 CI, then start P06A-01
+## Resume with P06A-01
 
-Verify hosted CI for [P06-02](P06-02.md) and record the result. P06A-01 follows with verified Treasury availability. Start with the [Treasury specification](../docs/plan/p06a-treasury.md) and the ledger reconciliation evidence. P05-01, P20-01 and P16-01 remain ready.
+P06A-01 is ready for verified Treasury availability. Start with the [Treasury specification](../docs/plan/p06a-treasury.md) and the [ledger reconciliation evidence](P06-02.md). P05-01, P20-01 and P16-01 remain ready.
 
 ## Last verified
 
-- [P06-02](P06-02.md) passed local checks for statement reconciliation, monthly close and correction, break-even, single subscription deduction, and CSV export. Core, the worker, and PostgreSQL are stopped. The development volume retains all six migrations. Use the [local development runbook](../docs/runbooks/local-development.md) to restart.
+- [P06-02](P06-02.md) passed local checks and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48823627909) for statement reconciliation, monthly close and correction, break-even, single subscription deduction, and CSV export. Core, the worker, and PostgreSQL are stopped. The development volume retains all six migrations. Use the [local development runbook](../docs/runbooks/local-development.md) to restart.
 - [P06-01](P06-01.md) passed local checks and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48800742297) for exact currency amounts, source deduplication, journal reversals, append-only enforcement, and audit rollback.
 - [P03-02](P03-02.md) passed local checks and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48798189239) for project isolation, credential rotation, command expiry, acknowledgement replay, and SDK compatibility.
 - [P03-01](P03-01.md) is complete. [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48768812836) passed the OpenAPI type check and adapter replay tests.
