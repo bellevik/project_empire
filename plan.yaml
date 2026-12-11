@@ -242,11 +242,11 @@ tasks:
     depends_on: ["P03-01", "P02-02"]
     risk: "security"
     estimated_hours: 8
-    status: "ready"
+    status: "review"
     spec: "docs/plan/p03-project-contract.md"
     acceptance: ["Reject cross-project access and expired commands. Verify idempotent acknowledgement and compatibility."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/P03-02.md"]
+    commit_ref: "889e0fdae051d0567e6faa468917d6405e5f247e"
   - id: P04-01
     epic: "P04"
     title: "Build the private iOS MVP"
