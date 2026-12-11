@@ -561,7 +561,7 @@ tasks:
     depends_on: ["P06-02", "P06A-02"]
     risk: "local"
     estimated_hours: 9
-    status: "review"
+    status: "complete"
     spec: "docs/plan/p19-empire-life.md"
     acceptance: ["Test zero balance, allowed sources, corrections, negative streak breaks and replay safety."]
     evidence: ["tasks/P19-01.md"]
