@@ -495,7 +495,7 @@ tasks:
     depends_on: ["IG01", "P02-02"]
     risk: "local"
     estimated_hours: 9
-    status: "review"
+    status: "complete"
     spec: "docs/plan/p16-orchestration.md"
     acceptance: ["Verify state transitions, failed tests, dependency ordering, bounded concurrency and crash recovery."]
     evidence: ["tasks/P16-01.md"]
