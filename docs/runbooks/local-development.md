@@ -57,7 +57,9 @@ printf 'header = "Authorization: Bearer %s"\n' "$(cat .dev/core-token)" |
 | `GET /v1/health` | Returns 200 when PostgreSQL and the Core tables are available, or 503 otherwise |
 | `GET /v1/projects` | Lists registered projects |
 | `GET /v1/projects/{id}` | Retrieves a registered project |
-| `POST /v1/projects/register` | Creates a project from JSON fields `id` and `name`. IDs use lowercase letters, digits and hyphens. A duplicate ID returns 409. |
+| `POST /v1/projects/register` | Creates a project from JSON fields `id`, `name`, and an optional `manifest`. A duplicate ID returns 409. |
+| `POST /v1/heartbeats` | Records health and resource usage for a registered project |
+| `POST /v1/events` | Records a project job completion event |
 
 Every request requires the bearer token. Stop the API with Ctrl-C before stopping PostgreSQL.
 
@@ -75,6 +77,20 @@ ORDER BY updated_at DESC;
 ```
 
 The worker logs the job ID and outcome for each handled job. Stop it with Ctrl-C before stopping PostgreSQL. Queued and dead-letter jobs remain in the database across restarts.
+
+### Run the synthetic project adapter
+
+With Core running, use the Python example from the repository root.
+
+```sh
+python3 packages/project-sdk/mock_adapter.py register
+python3 packages/project-sdk/mock_adapter.py record
+python3 packages/project-sdk/mock_adapter.py sync
+```
+
+`record` saves one synthetic heartbeat and one event to `.dev/mock-adapter.sqlite3` and works while Core is offline. `sync` retries in insertion order and removes a row only after Core acknowledges that report. To exercise replay, stop Core, run `record` and then `sync`, and run `sync` again after restarting Core. The first sync exits with an error and leaves the queue in SQLite. An unchanged replay counts as an acknowledgement. Set `--token-file` when using a Core token file other than `.dev/core-token`.
+
+The [OpenAPI document](../contracts/core.openapi.json) defines the manifest and report payloads. The [TypeScript SDK](../../packages/project-sdk/client.ts) uses the generated types. Both examples connect to IPv4 loopback with the development operator token.
 
 ### Migration recovery
 

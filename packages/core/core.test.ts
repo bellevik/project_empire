@@ -1,15 +1,21 @@
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
+import { promisify } from 'node:util';
 import { Client, Pool } from 'pg';
+import { CoreApiError, createCoreClient } from '../project-sdk/client.ts';
+import type { Heartbeat, ProjectEvent } from '../project-sdk/client.ts';
 import { buildApp } from './app.ts';
 import { databaseConfig } from './config.ts';
 import { claimNextJob, processNextJob, publishJob } from './jobs.ts';
 import { migrate } from './migrate.ts';
+
+const run = promisify(execFile);
 
 test('Core on a fresh PostgreSQL database', async (t) => {
   const config = databaseConfig();
@@ -53,7 +59,7 @@ test('Core on a fresh PostgreSQL database', async (t) => {
     const unavailable = await app.inject({ url: '/v1/health', headers });
     assert.equal(unavailable.statusCode, 503);
     const results = await Promise.all([migrate(testConfig), migrate(testConfig)]);
-    assert.deepEqual(results.flat(), ['0001-projects.sql', '0002-audit-and-jobs.sql']);
+    assert.deepEqual(results.flat(), ['0001-projects.sql', '0002-audit-and-jobs.sql', '0003-project-reports.sql']);
     assert.deepEqual(await migrate(testConfig), []);
     const ready = await app.inject({ url: '/v1/health', headers });
     assert.equal(ready.statusCode, 200);
@@ -65,13 +71,13 @@ test('Core on a fresh PostgreSQL database', async (t) => {
     const original = new URL('./migrations/', import.meta.url);
     try {
       await cp(original, directory, { recursive: true });
-      const extra = new URL('0003-synthetic.sql', directory);
+      const extra = new URL('0004-synthetic.sql', directory);
       const create = 'CREATE TABLE empire_core.synthetic_test (id integer);';
       await writeFile(extra, `${create}\nSELECT 1 / 0;`);
       await assert.rejects(migrate(testConfig, directory), { code: '22012' });
       assert.deepEqual(await migrate(testConfig), []);
       await writeFile(extra, create);
-      assert.deepEqual(await migrate(testConfig, directory), ['0003-synthetic.sql']);
+      assert.deepEqual(await migrate(testConfig, directory), ['0004-synthetic.sql']);
       await writeFile(extra, `${create}\n-- Edited after application`);
       await assert.rejects(migrate(testConfig, directory), /Migration history differs/);
     } finally {
@@ -202,5 +208,90 @@ test('Core on a fresh PostgreSQL database', async (t) => {
     assert.equal(await processNextJob(pool), undefined);
     const events = await pool.query('SELECT id FROM empire_core.events WHERE project_id = $1', [failedProject]);
     assert.deepEqual(events.rows, []);
+  });
+
+  await t.test('replays the Python adapter outbox after an outage and a lost acknowledgement', async (t) => {
+    const directory = await mkdtemp(join(tmpdir(), 'empire-mock-adapter-'));
+    t.after(() => rm(directory, { recursive: true }));
+    const tokenFile = join(directory, 'token');
+    await writeFile(tokenFile, token, { mode: 0o600 });
+    const outbox = join(directory, 'outbox.sqlite3');
+    const first = buildApp(new Pool(testConfig), token);
+    t.after(() => first.server.listening ? first.close() : undefined);
+    const origin = await first.listen({ host: '127.0.0.1', port: 0 });
+    const args = ['--origin', origin, '--token-file', tokenFile, '--outbox', outbox];
+    const adapter = (command: string) => run(
+      'python3', ['packages/project-sdk/mock_adapter.py', command, ...args], { timeout: 10_000 },
+    );
+    const sdk = createCoreClient(token, origin);
+    await adapter('register');
+    await adapter('register');
+    const registered = await sdk.getProject('synthetic-adapter');
+    assert.deepEqual(registered.manifest?.capabilities, ['heartbeats', 'events']);
+    assert.equal(registered.manifest?.reporting_currency, 'SEK');
+    assert.equal((await sdk.getProject(project.id)).manifest, undefined);
+    await first.close();
+
+    await adapter('record');
+    const unreachable = (error: unknown) =>
+      error instanceof Error && 'stderr' in error && String(error.stderr).includes('Core is unreachable');
+    await assert.rejects(adapter('sync'), unreachable);
+    assert.equal((await pool.query('SELECT report_id FROM empire_core.project_reports')).rowCount, 0);
+
+    const second = buildApp(new Pool(testConfig), token);
+    t.after(() => second.close());
+    let acknowledgementDropped = false;
+    second.addHook('onSend', async (request, reply, payload) => {
+      if (!acknowledgementDropped && request.url === '/v1/heartbeats' && reply.statusCode === 201) {
+        acknowledgementDropped = true;
+        request.raw.socket.destroy();
+      }
+      return payload;
+    });
+    await second.listen({ host: '127.0.0.1', port: Number(new URL(origin).port) });
+    await assert.rejects(adapter('sync'), unreachable);
+    assert.equal(acknowledgementDropped, true);
+    assert.equal((await pool.query('SELECT report_id FROM empire_core.project_reports')).rowCount, 1);
+    assert.match((await adapter('sync')).stdout, /Acknowledged 2 queued reports/);
+    assert.match((await adapter('sync')).stdout, /Acknowledged 0 queued reports/);
+
+    const reports = await pool.query<{ document: Heartbeat | ProjectEvent }>(`
+      SELECT document FROM empire_core.project_reports WHERE project_id = $1 ORDER BY kind
+    `, [registered.id]);
+    assert.equal(reports.rowCount, 2);
+    const [event, heartbeat] = reports.rows.map(({ document }) => document);
+    assert.ok('event_id' in event && 'heartbeat_id' in heartbeat);
+    assert.deepEqual(await sdk.sendHeartbeat(heartbeat), { report_id: heartbeat.heartbeat_id, status: 'duplicate' });
+    assert.deepEqual(await sdk.sendEvent(event), { report_id: event.event_id, status: 'duplicate' });
+    await assert.rejects(
+      sdk.sendHeartbeat({ ...heartbeat, health: 'unhealthy' }),
+      (error) => error instanceof CoreApiError && error.status === 409,
+    );
+    await assert.rejects(
+      sdk.sendEvent({ ...event, project_id: 'missing' }),
+      (error) => error instanceof CoreApiError && error.status === 404,
+    );
+    const audits = await pool.query(`
+      SELECT action, report_id FROM empire_core.audit_events
+      WHERE project_id = $1 AND report_id IS NOT NULL ORDER BY action
+    `, [registered.id]);
+    assert.deepEqual(audits.rows, [
+      { action: 'project.event.received', report_id: event.event_id },
+      { action: 'project.heartbeat.received', report_id: heartbeat.heartbeat_id },
+    ]);
+
+    const concurrent = { ...event, event_id: randomUUID() };
+    const results = await Promise.all([sdk.sendEvent(concurrent), sdk.sendEvent(concurrent)]);
+    assert.deepEqual(results.map(({ status }) => status).sort(), ['accepted', 'duplicate']);
+    const rejects = await Promise.all([
+      second.inject({ method: 'POST', url: '/v1/heartbeats', payload: heartbeat }),
+      second.inject({ method: 'POST', url: '/v1/heartbeats', headers, payload: { ...heartbeat, stale_data: 0 } }),
+      second.inject({ method: 'POST', url: '/v1/events', headers, payload: { ...event, schema_version: 2 } }),
+      second.inject({
+        method: 'POST', url: '/v1/projects/register', headers,
+        payload: { id: 'invalid-manifest', name: 'Invalid manifest', manifest: { version: '1.0.0' } },
+      }),
+    ]);
+    assert.deepEqual(rejects.map(({ statusCode }) => statusCode), [401, 400, 400, 400]);
   });
 });

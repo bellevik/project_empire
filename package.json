@@ -9,7 +9,8 @@
     "core:start": "node packages/core/server.ts",
     "core:migrate": "node packages/core/migrate.ts",
     "core:worker": "node packages/core/worker.ts",
-    "check": "tsc && npm test && python3 -m unittest discover -s packages/intelligence-gateway/worker",
+    "contract:types": "openapi-typescript docs/contracts/core.openapi.json --output packages/project-sdk/schema.ts",
+    "check": "npm run contract:types -- --check && tsc && npm test && python3 -m unittest discover -s packages/intelligence-gateway/worker",
     "test": "node --test packages/core/core.test.ts packages/intelligence-gateway/routing.test.ts"
   },
   "dependencies": {
@@ -19,6 +20,7 @@
   "devDependencies": {
     "@types/node": "24.19.5",
     "@types/pg": "8.23.1",
+    "openapi-typescript": "7.13.0",
     "typescript": "5.9.3"
   }
 }

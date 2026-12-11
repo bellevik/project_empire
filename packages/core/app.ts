@@ -2,22 +2,26 @@ import { timingSafeEqual } from 'node:crypto';
 import Fastify from 'fastify';
 import type { FastifyError } from 'fastify';
 import type { Pool } from 'pg';
+import contract from '../../docs/contracts/core.openapi.json' with { type: 'json' };
+import type { components } from '../project-sdk/schema.ts';
+import { registerReportRoutes } from './reports.ts';
 
-type ProjectInput = { id: string; name: string };
-type Project = ProjectInput & {
+type ProjectInput = components['schemas']['ProjectRegistration'];
+type ProjectRow = Omit<ProjectInput, 'manifest'> & {
+  manifest: ProjectInput['manifest'] | null;
   created_at: Date;
   updated_at: Date;
   provenance: string;
   schema_version: number;
 };
 
-const projectId = {
-  type: 'string',
-  minLength: 1,
-  maxLength: 63,
-  pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$',
-};
-const projectFields = 'id, name, created_at, updated_at, provenance, schema_version';
+const { ProjectRegistration, ProjectManifest } = contract.components.schemas;
+const projectId = ProjectRegistration.properties.id;
+const projectFields = 'id, name, manifest, created_at, updated_at, provenance, schema_version';
+
+function projectResponse({ manifest, ...project }: ProjectRow) {
+  return manifest === null ? project : { ...project, manifest };
+}
 
 export function buildApp(pool: Pool, token: string, logger = false) {
   if (!/^[0-9a-f]{64}$/.test(token)) throw new Error('Invalid Core token configuration');
@@ -57,7 +61,7 @@ export function buildApp(pool: Pool, token: string, logger = false) {
     try {
       await pool.query(`
         SELECT 1 FROM empire_core.projects, empire_core.audit_events,
-          empire_core.jobs, empire_core.events LIMIT 0
+          empire_core.jobs, empire_core.events, empire_core.project_reports LIMIT 0
       `);
       return { status: 'ok' };
     } catch (error) {
@@ -67,10 +71,10 @@ export function buildApp(pool: Pool, token: string, logger = false) {
   });
 
   app.get('/v1/projects', async () => {
-    const { rows } = await pool.query<Project>(
+    const { rows } = await pool.query<ProjectRow>(
       `SELECT ${projectFields} FROM empire_core.projects ORDER BY id COLLATE "C"`,
     );
-    return { projects: rows };
+    return { projects: rows.map(projectResponse) };
   });
 
   app.get<{ Params: { id: string } }>('/v1/projects/:id', {
@@ -78,30 +82,25 @@ export function buildApp(pool: Pool, token: string, logger = false) {
       params: { type: 'object', required: ['id'], properties: { id: projectId } },
     },
   }, async (request, reply) => {
-    const { rows: [project] } = await pool.query<Project>(
+    const { rows: [project] } = await pool.query<ProjectRow>(
       `SELECT ${projectFields} FROM empire_core.projects WHERE id = $1`,
       [request.params.id],
     );
-    return project ?? reply.code(404).send({ error: 'project_not_found' });
+    return project ? projectResponse(project) : reply.code(404).send({ error: 'project_not_found' });
   });
 
   app.post<{ Body: ProjectInput }>('/v1/projects/register', {
     schema: {
       body: {
-        type: 'object',
-        additionalProperties: false,
-        required: ['id', 'name'],
-        properties: {
-          id: projectId,
-          name: { type: 'string', maxLength: 120, pattern: '\\S', not: { pattern: '\\u0000' } },
-        },
+        ...ProjectRegistration,
+        properties: { ...ProjectRegistration.properties, manifest: ProjectManifest },
       },
     },
   }, async (request, reply) => {
-    const { id, name } = request.body;
-    const { rows: [project] } = await pool.query<Project>(`
+    const { id, name, manifest } = request.body;
+    const { rows: [project] } = await pool.query<ProjectRow>(`
       WITH registered AS (
-        INSERT INTO empire_core.projects (id, name) VALUES ($1, $2)
+        INSERT INTO empire_core.projects (id, name, manifest) VALUES ($1, $2, $3)
         ON CONFLICT (id) DO NOTHING
         RETURNING ${projectFields}
       ), audited AS (
@@ -114,10 +113,11 @@ export function buildApp(pool: Pool, token: string, logger = false) {
         RETURNING id
       )
       SELECT registered.* FROM registered CROSS JOIN queued
-    `, [id, name.trim()]);
+    `, [id, name.trim(), manifest ?? null]);
     if (!project) return reply.code(409).send({ error: 'project_already_exists' });
-    return reply.header('Location', `/v1/projects/${project.id}`).code(201).send(project);
+    return reply.header('Location', `/v1/projects/${project.id}`).code(201).send(projectResponse(project));
   });
 
+  registerReportRoutes(app, pool);
   return app;
 }
