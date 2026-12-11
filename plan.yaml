@@ -143,11 +143,11 @@ tasks:
     depends_on: ["P02-01"]
     risk: "local"
     estimated_hours: 8
-    status: "ready"
+    status: "complete"
     spec: "docs/plan/p02-core.md"
     acceptance: ["Test audited mutation, transaction outbox, deduplication, retry limits and crash recovery."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/P02-02.md"]
+    commit_ref: "31204d0aa71c194bc0fb1504a427a37452197260"
   - id: IG01
     epic: "P02A"
     title: "Define registry and mock routing"
@@ -286,7 +286,7 @@ tasks:
     depends_on: ["P02-02"]
     risk: "local"
     estimated_hours: 7
-    status: "queued"
+    status: "ready"
     spec: "docs/plan/p06-ledger.md"
     acceptance: ["Replays and reversals preserve journal integrity. Store integer money, FX and source evidence."]
     evidence: []
@@ -495,7 +495,7 @@ tasks:
     depends_on: ["IG01", "P02-02"]
     risk: "local"
     estimated_hours: 9
-    status: "queued"
+    status: "ready"
     spec: "docs/plan/p16-orchestration.md"
     acceptance: ["Verify state transitions, failed tests, dependency ordering, bounded concurrency and crash recovery."]
     evidence: []
