@@ -264,11 +264,11 @@ tasks:
     depends_on: ["P03-02"]
     risk: "local"
     estimated_hours: 7
-    status: "ready"
+    status: "review"
     spec: "docs/plan/p05-actions.md"
     acceptance: ["Validate links, audit decisions and deny expired approvals. Replayed events create one action."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/P05-01.md"]
+    commit_ref: "e8d6e2add28d37f09b2a5bf74348b71b5824db49"
   - id: P05-02
     epic: "P05"
     title: "Deliver notifications and deep links"
