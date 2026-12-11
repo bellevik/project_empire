@@ -70,6 +70,7 @@ test('Core on a fresh PostgreSQL database', async (t) => {
       '0008-treasury-withdrawals.sql',
       '0009-action-center.sql',
       '0010-life-progression.sql',
+      '0011-mock-scheduler.sql',
     ]);
     assert.deepEqual(await migrate(testConfig), []);
     const ready = await app.inject({ url: '/v1/health', headers });

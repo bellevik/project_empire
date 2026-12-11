@@ -104,6 +104,24 @@ ORDER BY updated_at DESC;
 
 The worker logs the job ID and outcome for each handled job. Stop it with Ctrl-C before stopping PostgreSQL. Queued and dead-letter jobs remain in the database across restarts.
 
+### Run the mock scheduler
+
+Start local PostgreSQL and apply the Core migrations. The scheduler uses its own tables and runs from the operator's terminal. Enqueue a task by ID, fixture, and optional previously enqueued dependency IDs. IDs are stable across retries.
+
+```sh
+npm run scheduler:mock -- enqueue example-parent success
+npm run scheduler:mock -- enqueue example-child failed_checks example-parent
+npm run scheduler:mock -- tick
+npm run scheduler:mock -- tick
+npm run scheduler:mock -- status example-child
+```
+
+Use `run` to poll the queue until interrupted, or `tick` to process one eligible task. Use `cancel <id>` to cancel a task and `resume` to clear a simulated usage pause. To repeat a walkthrough, use new task IDs. Each task records its route, attempt IDs, exit codes, acceptance result and state changes. Mock usage, branch, and artifact paths appear as null.
+
+Supported fixtures are `success`, `failed_checks`, `cli_failure`, `usage_limit`, and `timeout`. One run can hold the slot across workers. An expired lease recovers through the same bounded retry schedule as a transient failure. Required checks can fail a task even when the fake CLI returns success. A synthetic limit pauses future claims and retains the limited task as blocked. P16-02 covers live Codex and quota integration.
+
+For rollback, stop the mock runner and use the previous Core version against the retained database. Keep migration 0011 and the scheduler history in place.
+
 ### Run the synthetic project adapter
 
 With Core running, use the Python example from the repository root.

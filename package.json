@@ -9,9 +9,10 @@
     "core:start": "node packages/core/server.ts",
     "core:migrate": "node packages/core/migrate.ts",
     "core:worker": "node packages/core/worker.ts",
+    "scheduler:mock": "node packages/scheduler/mock.ts",
     "contract:types": "openapi-typescript docs/contracts/core.openapi.json --output packages/project-sdk/schema.ts",
     "check": "npm run contract:types -- --check && tsc && npm test && python3 -m unittest discover -s packages/intelligence-gateway/worker",
-    "test": "node --test packages/core/core.test.ts packages/intelligence-gateway/routing.test.ts"
+    "test": "node --test packages/core/core.test.ts packages/intelligence-gateway/routing.test.ts packages/scheduler/scheduler.test.ts"
   },
   "dependencies": {
     "fastify": "5.12.8",
