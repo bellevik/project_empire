@@ -338,6 +338,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/treasury/withdrawals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Operator only. Lists confirmed withdrawals and reversals. */
+        get: operations["listTreasuryWithdrawals"];
+        put?: never;
+        /** @description Operator only. Records a withdrawal already confirmed by the operator against reviewed pre-withdrawal cash. */
+        post: operations["recordTreasuryWithdrawal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/treasury/withdrawals/{withdrawalId}/reversals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Operator only. Records a full correction or confirmed return of eligible cash. */
+        post: operations["reverseTreasuryWithdrawal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/treasury/goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Operator only. Lists reward goals, verified reservations and once-only funded notices. */
+        get: operations["listTreasuryGoals"];
+        put?: never;
+        /** @description Operator only. Creates or revises a personal reward goal. */
+        post: operations["saveTreasuryGoal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -713,6 +766,82 @@ export interface components {
             profit_headroom_sek_minor: string | null;
             cash_headroom_sek_minor: string | null;
             available_for_withdrawal_sek_minor: string | null;
+        };
+        TreasuryWithdrawalInput: {
+            /** Format: uuid */
+            withdrawal_id: string;
+            /** Format: date */
+            occurred_on: string;
+            evidence_reference: string;
+            amount_sek_minor: string;
+            /** @description A local account alias. Use the same alias for the source system of imported journal records. */
+            source_account_reference: string;
+            goal_id?: string | null;
+            /** Format: uuid */
+            availability_evidence_id: string;
+            /**
+             * @description The operator confirms the external movement or correction already occurred.
+             * @enum {boolean}
+             */
+            owner_confirmed: true;
+        };
+        TreasuryReversalInput: {
+            /** Format: uuid */
+            withdrawal_id: string;
+            /** Format: date */
+            occurred_on: string;
+            evidence_reference: string;
+            /**
+             * @description The operator confirms the external movement or correction already occurred.
+             * @enum {boolean}
+             */
+            owner_confirmed: true;
+        };
+        TreasuryWithdrawal: {
+            /** Format: uuid */
+            withdrawal_id: string;
+            /** Format: date */
+            occurred_on: string;
+            evidence_reference: string;
+            amount_sek_minor: string;
+            /** @description A local account alias. Use the same alias for the source system of imported journal records. */
+            source_account_reference: string;
+            goal_id: string | null;
+            availability_evidence_id: string | null;
+            reverses_withdrawal_id: string | null;
+            /** @enum {string} */
+            reconciliation_status: "owner_confirmed";
+            actor: string;
+            /** Format: date-time */
+            recorded_at: string;
+        };
+        TreasuryWithdrawalHistory: {
+            withdrawals: components["schemas"]["TreasuryWithdrawal"][];
+        };
+        TreasuryGoalInput: {
+            /** Format: uuid */
+            goal_id: string;
+            /** Format: uuid */
+            revision_id: string;
+            name: string;
+            target_sek_minor: string;
+        };
+        TreasuryGoal: {
+            /** Format: uuid */
+            goal_id: string;
+            /** Format: uuid */
+            revision_id: string;
+            name: string;
+            target_sek_minor: string;
+            withdrawn_sek_minor: string;
+            reserved_sek_minor: string | null;
+            remaining_sek_minor: string | null;
+            /** @enum {string} */
+            state: "saving" | "funded" | "withdrawn" | "completed";
+            funded_notice_at: string | null;
+        };
+        TreasuryGoals: {
+            goals: components["schemas"]["TreasuryGoal"][];
         };
     };
     responses: {
@@ -1616,6 +1745,220 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             /** @description The evidence ID already has different data. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    listTreasuryWithdrawals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lists confirmed withdrawals and reversals. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TreasuryWithdrawalHistory"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    recordTreasuryWithdrawal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TreasuryWithdrawalInput"];
+            };
+        };
+        responses: {
+            /** @description Identical retry. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TreasuryWithdrawal"];
+                };
+            };
+            /** @description Record committed. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TreasuryWithdrawal"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description Referenced record was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflicting record, insufficient availability or unverified evidence. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    reverseTreasuryWithdrawal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                withdrawalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TreasuryReversalInput"];
+            };
+        };
+        responses: {
+            /** @description Identical retry. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TreasuryWithdrawal"];
+                };
+            };
+            /** @description Record committed. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TreasuryWithdrawal"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description Referenced record was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflicting record, insufficient availability or unverified evidence. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    listTreasuryGoals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lists reward goals, verified reservations and once-only funded notices. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TreasuryGoals"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    saveTreasuryGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TreasuryGoalInput"];
+            };
+        };
+        responses: {
+            /** @description Identical retry. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TreasuryGoalInput"];
+                };
+            };
+            /** @description Record committed. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TreasuryGoalInput"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description Referenced record was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflicting record, insufficient availability or unverified evidence. */
             409: {
                 headers: {
                     [name: string]: unknown;

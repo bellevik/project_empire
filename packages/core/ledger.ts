@@ -57,6 +57,10 @@ function evidenceValues(input: ReversalInput) {
   return [input.entry_id, input.recognized_on, input.settled_on, input.source_system, input.source_reference];
 }
 
+function isTreasurySourceConflict(error: unknown) {
+  return (error as { constraint?: string }).constraint === 'treasury_withdrawal_source';
+}
+
 export function registerLedgerRoutes(app: FastifyInstance, pool: Pool) {
   app.post<{ Body: EntryInput }>(path, { schema: { body: LedgerEntryInput } }, async (request, reply) => {
     const body = request.body;
@@ -72,6 +76,7 @@ export function registerLedgerRoutes(app: FastifyInstance, pool: Pool) {
       ]);
     } catch (error) {
       const { code, constraint } = error as { code?: string; constraint?: string };
+      if (isTreasurySourceConflict(error)) return reply.code(409).send({ error: 'ledger_entry_conflict' });
       if (code === '23503' && constraint === 'ledger_entries_project_id_fkey') {
         return reply.code(404).send({ error: 'project_not_found' });
       }
@@ -102,12 +107,18 @@ export function registerLedgerRoutes(app: FastifyInstance, pool: Pool) {
   }, async (request, reply) => {
     const originalId = request.params.entryId;
     const { body } = request;
-    const created = await appendEntry(pool, `
-      SELECT $1, $2, $3, $4, $5, project_id, category, -amount_minor,
-        currency, fx_rate, fx_rate_date, fx_source, entry_id
-      FROM empire_core.ledger_entries
-      WHERE entry_id = $6 AND reverses_entry_id IS NULL
-    `, [...evidenceValues(body), originalId]);
+    let created: EntryRow | undefined;
+    try {
+      created = await appendEntry(pool, `
+        SELECT $1, $2, $3, $4, $5, project_id, category, -amount_minor,
+          currency, fx_rate, fx_rate_date, fx_source, entry_id
+        FROM empire_core.ledger_entries
+        WHERE entry_id = $6 AND reverses_entry_id IS NULL
+      `, [...evidenceValues(body), originalId]);
+    } catch (error) {
+      if (isTreasurySourceConflict(error)) return reply.code(409).send({ error: 'ledger_reversal_conflict' });
+      throw error;
+    }
     if (created) return reply.code(201).send(created);
 
     const existing = await findEntry(pool, body.entry_id);

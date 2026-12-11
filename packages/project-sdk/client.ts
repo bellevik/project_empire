@@ -13,10 +13,13 @@ export type LedgerReconciliationInput = Schemas['LedgerReconciliationInput'];
 export type LedgerMonthCloseInput = Schemas['LedgerMonthCloseInput'];
 export type LedgerPolicyInput = Schemas['LedgerPolicyInput'];
 export type TreasuryEvidenceInput = Schemas['TreasuryEvidenceInput'];
+export type TreasuryWithdrawalInput = Schemas['TreasuryWithdrawalInput'];
+export type TreasuryReversalInput = Schemas['TreasuryReversalInput'];
+export type TreasuryGoalInput = Schemas['TreasuryGoalInput'];
 
 type RequestBody = ProjectRegistration | Heartbeat | ProjectEvent | CommandInput | CommandAcknowledgement
   | LedgerEntryInput | LedgerReversalInput | LedgerReconciliationInput | LedgerMonthCloseInput | LedgerPolicyInput
-  | TreasuryEvidenceInput;
+  | TreasuryEvidenceInput | TreasuryWithdrawalInput | TreasuryReversalInput | TreasuryGoalInput;
 
 export class CoreApiError extends Error {
   readonly status: number;
@@ -95,5 +98,14 @@ export function createCoreClient(token: string, origin = 'http://127.0.0.1:4310'
     getTreasuryAvailability: () => request<Schemas['TreasuryAvailability']>('GET', '/v1/treasury/availability'),
     recordTreasuryEvidence: (evidence: TreasuryEvidenceInput) =>
       request<Schemas['TreasuryEvidence']>('POST', '/v1/treasury/evidence', evidence),
+    listTreasuryWithdrawals: () => request<Schemas['TreasuryWithdrawalHistory']>('GET', '/v1/treasury/withdrawals'),
+    recordTreasuryWithdrawal: (withdrawal: TreasuryWithdrawalInput) =>
+      request<Schemas['TreasuryWithdrawal']>('POST', '/v1/treasury/withdrawals', withdrawal),
+    reverseTreasuryWithdrawal: (withdrawalId: string, reversal: TreasuryReversalInput) =>
+      request<Schemas['TreasuryWithdrawal']>(
+        'POST', `/v1/treasury/withdrawals/${encodeURIComponent(withdrawalId)}/reversals`, reversal,
+      ),
+    listTreasuryGoals: () => request<Schemas['TreasuryGoals']>('GET', '/v1/treasury/goals'),
+    saveTreasuryGoal: (goal: TreasuryGoalInput) => request<TreasuryGoalInput>('POST', '/v1/treasury/goals', goal),
   };
 }

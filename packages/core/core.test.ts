@@ -11,7 +11,7 @@ import { Client, Pool } from 'pg';
 import { CoreApiError, createCoreClient } from '../project-sdk/client.ts';
 import type {
   Heartbeat, LedgerEntryInput, LedgerMonthCloseInput, LedgerReconciliationInput, LedgerReversalInput, ProjectEvent,
-  TreasuryEvidenceInput,
+  TreasuryEvidenceInput, TreasuryWithdrawalInput,
 } from '../project-sdk/client.ts';
 import { buildApp } from './app.ts';
 import { databaseConfig } from './config.ts';
@@ -67,6 +67,7 @@ test('Core on a fresh PostgreSQL database', async (t) => {
       '0005-ledger-journal.sql',
       '0006-ledger-reconciliation.sql',
       '0007-treasury-availability.sql',
+      '0008-treasury-withdrawals.sql',
     ]);
     assert.deepEqual(await migrate(testConfig), []);
     const ready = await app.inject({ url: '/v1/health', headers });
@@ -79,13 +80,13 @@ test('Core on a fresh PostgreSQL database', async (t) => {
     const original = new URL('./migrations/', import.meta.url);
     try {
       await cp(original, directory, { recursive: true });
-      const extra = new URL('0008-synthetic.sql', directory);
+      const extra = new URL('9999-synthetic.sql', directory);
       const create = 'CREATE TABLE empire_core.synthetic_test (id integer);';
       await writeFile(extra, `${create}\nSELECT 1 / 0;`);
       await assert.rejects(migrate(testConfig, directory), { code: '22012' });
       assert.deepEqual(await migrate(testConfig), []);
       await writeFile(extra, create);
-      assert.deepEqual(await migrate(testConfig, directory), ['0008-synthetic.sql']);
+      assert.deepEqual(await migrate(testConfig, directory), ['9999-synthetic.sql']);
       await writeFile(extra, `${create}\n-- Edited after application`);
       await assert.rejects(migrate(testConfig, directory), /Migration history differs/);
     } finally {
@@ -903,4 +904,175 @@ test('Core on a fresh PostgreSQL database', async (t) => {
     assert.equal(transfer.statusCode, 404);
     await assert.rejects(treasuryPool.query('UPDATE empire_core.treasury_evidence SET tax_status = NULL'), { code: '55000' });
   });
+  await t.test('records confirmed Treasury withdrawals, reversals and reward goals', async (t) => {
+    const database = `empire_test_${randomUUID().replaceAll('-', '')}`;
+    const treasuryConfig = { ...config, database };
+    await admin.query(`CREATE DATABASE ${database}`);
+    const treasuryPool = new Pool(treasuryConfig);
+    const server = buildApp(treasuryPool, token);
+    t.after(async () => {
+      try {
+        await server.close();
+      } finally {
+        await admin.query(`DROP DATABASE ${database}`);
+      }
+    });
+    await migrate(treasuryConfig);
+    const origin = await server.listen({ host: '127.0.0.1', port: 0 });
+    const sdk = createCoreClient(token, origin);
+    const http = (status: number) => (error: unknown) =>
+      error instanceof CoreApiError && error.status === status;
+    const day = (await sdk.getTreasuryAvailability()).as_of;
+    const [mac] = (await sdk.listTreasuryGoals()).goals;
+    assert.equal(mac.name, 'New Mac mini');
+    assert.equal(mac.target_sek_minor, '3000000');
+    assert.equal(mac.reserved_sek_minor, null);
+    assert.equal(mac.funded_notice_at, null);
+
+    const other = { goal_id: randomUUID(), revision_id: randomUUID(), name: 'Synthetic second goal', target_sek_minor: '300000' };
+    assert.deepEqual(await sdk.saveTreasuryGoal(other), other);
+    const revision = { ...other, revision_id: randomUUID(), target_sek_minor: '600000' };
+    assert.deepEqual(await sdk.saveTreasuryGoal(revision), revision);
+    assert.deepEqual(await sdk.saveTreasuryGoal(other), other);
+    const currentOther = (await sdk.listTreasuryGoals()).goals[1];
+    assert.equal(currentOther.target_sek_minor, '600000');
+    await assert.rejects(sdk.saveTreasuryGoal({ ...other, name: 'Different retry' }), http(409));
+
+    const addRevenue = async (amount_minor: string) => {
+      const entry = await sdk.recordLedgerEntry({
+        entry_id: randomUUID(), project_id: null, category: 'revenue', amount_minor, currency: 'SEK',
+        recognized_on: day, settled_on: day, source_system: 'synthetic-book', source_reference: randomUUID(), fx: null,
+      });
+      await sdk.reconcileLedgerEntry(entry.entry_id, {
+        evidence_system: 'synthetic-account', evidence_reference: entry.entry_id, qualifying_revenue: true,
+        statement: { amount_minor, currency: 'SEK', settled_on: day },
+      });
+    };
+    await addRevenue('3090000');
+    const review = (amount: string) => sdk.recordTreasuryEvidence({
+      evidence_id: randomUUID(),
+      cash: {
+        eligible_liquid_cash_sek_minor: amount, outstanding_obligations_sek_minor: '0',
+        protected_operating_reserves_sek_minor: '0', evidence_reference: 'synthetic-cash',
+      },
+      tax: { status: 'confirmed', total_tax_sek_minor: '0', evidence_reference: 'synthetic-tax' },
+    });
+    let evidenceId: string = randomUUID();
+    const withdrawal = (amount: string, goal = mac.goal_id): TreasuryWithdrawalInput => ({
+      withdrawal_id: randomUUID(), amount_sek_minor: amount, occurred_on: day, goal_id: goal,
+      source_account_reference: 'synthetic-account', evidence_reference: randomUUID(),
+      availability_evidence_id: evidenceId, owner_confirmed: true,
+    });
+    await assert.rejects(sdk.recordTreasuryWithdrawal(withdrawal('3000000')), http(409));
+    evidenceId = (await review('3000000')).evidence_id;
+    const [funded, saving] = (await sdk.listTreasuryGoals()).goals;
+    assert.equal(funded.state, 'funded');
+    assert.equal(funded.reserved_sek_minor, '3000000');
+    assert.ok(funded.funded_notice_at);
+    assert.equal(saving.state, 'saving');
+    assert.equal(saving.reserved_sek_minor, '0');
+
+    const before = await sdk.getLedgerSummary(day.slice(0, 7));
+    const full = withdrawal('3000000');
+    const missingConfirmation = await server.inject({
+      method: 'POST', url: '/v1/treasury/withdrawals', headers, payload: { ...full, owner_confirmed: false },
+    });
+    assert.equal(missingConfirmation.statusCode, 400);
+    await assert.rejects(sdk.recordTreasuryWithdrawal({ ...full, occurred_on: '9999-12-31' }), http(400));
+    await assert.rejects(sdk.recordTreasuryWithdrawal({ ...full, goal_id: randomUUID() }), http(404));
+    await assert.rejects(sdk.recordTreasuryWithdrawal({ ...full, goal_id: other.goal_id }), http(409));
+    const [recorded, retry] = await Promise.all([sdk.recordTreasuryWithdrawal(full), sdk.recordTreasuryWithdrawal(full)]);
+    assert.deepEqual(retry, recorded);
+    assert.equal(recorded.actor, 'local-operator');
+    assert.equal(recorded.reconciliation_status, 'owner_confirmed');
+    await assert.rejects(sdk.recordTreasuryWithdrawal({ ...full, evidence_reference: 'changed-retry' }), http(409));
+
+    const after = await sdk.getTreasuryAvailability();
+    assert.equal(after.available_for_withdrawal_sek_minor, '0');
+    assert.equal(after.realized_profit_after_subscription_sek_minor, '3000000');
+    assert.equal(after.cumulative_withdrawals_sek_minor, '3000000');
+    assert.deepEqual(await sdk.getLedgerSummary(day.slice(0, 7)), before);
+    const completed = (await sdk.listTreasuryGoals()).goals[0];
+    assert.equal(completed.state, 'completed');
+    assert.equal(completed.withdrawn_sek_minor, '3000000');
+    assert.equal(completed.funded_notice_at, funded.funded_notice_at);
+    await assert.rejects(sdk.saveTreasuryGoal({ ...other, goal_id: mac.goal_id, revision_id: randomUUID() }), http(409));
+
+    const reversal = { withdrawal_id: randomUUID(), occurred_on: day, evidence_reference: 'synthetic-reversal',
+      owner_confirmed: true } as const;
+    const reversed = await sdk.reverseTreasuryWithdrawal(full.withdrawal_id, reversal);
+    assert.deepEqual(await sdk.reverseTreasuryWithdrawal(full.withdrawal_id, reversal), reversed);
+    await assert.rejects(sdk.reverseTreasuryWithdrawal(full.withdrawal_id, {
+      ...reversal, withdrawal_id: randomUUID(), evidence_reference: 'second-reversal',
+    }), http(409));
+    const restored = await sdk.getTreasuryAvailability();
+    assert.equal(restored.available_for_withdrawal_sek_minor, '3000000');
+    assert.equal(restored.cumulative_withdrawals_sek_minor, '0');
+    assert.equal((await sdk.listTreasuryGoals()).goals[0].funded_notice_at, funded.funded_notice_at);
+    await assert.rejects(sdk.recordTreasuryWithdrawal({
+      ...full, withdrawal_id: randomUUID(), amount_sek_minor: '1',
+    }), http(409));
+    await assert.rejects(sdk.recordLedgerEntry({
+      entry_id: randomUUID(), project_id: null, category: 'withdrawal', amount_minor: '-1', currency: 'SEK',
+      recognized_on: day, settled_on: day, source_system: full.source_account_reference,
+      source_reference: full.evidence_reference, fx: null,
+    }), http(409));
+
+    await addRevenue('1000000');
+    evidenceId = (await review('3000000')).evidence_id;
+    await assert.rejects(sdk.recordTreasuryWithdrawal({
+      ...withdrawal('1'), availability_evidence_id: full.availability_evidence_id,
+    }), http(409));
+    const race = await Promise.allSettled([
+      sdk.recordTreasuryWithdrawal(withdrawal('1800000')), sdk.recordTreasuryWithdrawal(withdrawal('1800000')),
+    ]);
+    const successes = race.filter((result) => result.status === 'fulfilled');
+    assert.equal(successes.length, 1);
+    const rejected = race.find((result) => result.status === 'rejected');
+    assert.ok(rejected && http(409)(rejected.reason));
+    const winner = successes[0].value;
+    const limited = await sdk.getTreasuryAvailability();
+    assert.equal(limited.profit_headroom_sek_minor, '2200000');
+    assert.equal(limited.cash_headroom_sek_minor, '1200000');
+    assert.equal(limited.available_for_withdrawal_sek_minor, '1200000');
+    evidenceId = (await review('1200000')).evidence_id;
+    assert.equal((await sdk.getTreasuryAvailability()).available_for_withdrawal_sek_minor, '1200000');
+
+    const { goal_id, ...unassigned } = withdrawal('600000');
+    const personal = await sdk.recordTreasuryWithdrawal(unassigned);
+    assert.equal(personal.goal_id, null);
+    const [partial, waiting] = (await sdk.listTreasuryGoals()).goals;
+    assert.equal(partial.state, 'withdrawn');
+    assert.equal(partial.withdrawn_sek_minor, '1800000');
+    assert.equal(partial.reserved_sek_minor, '600000');
+    assert.equal(partial.remaining_sek_minor, '600000');
+    assert.equal(waiting.reserved_sek_minor, '0');
+
+    await sdk.reverseTreasuryWithdrawal(winner.withdrawal_id, {
+      ...reversal, withdrawal_id: randomUUID(), evidence_reference: 'correction-after-cash-review',
+    });
+    const unverified = await sdk.getTreasuryAvailability();
+    assert.equal(unverified.available_for_withdrawal_sek_minor, null);
+    assert.equal(unverified.cash_evidence_status, 'stale');
+    assert.equal(unverified.tax_evidence_status, 'current');
+    assert.equal((await sdk.listTreasuryGoals()).goals[0].reserved_sek_minor, null);
+    await review('2400000');
+    assert.equal((await sdk.getTreasuryAvailability()).available_for_withdrawal_sek_minor, '2400000');
+    assert.equal((await sdk.listTreasuryWithdrawals()).withdrawals.length, 5);
+    assert.equal((await treasuryPool.query('SELECT count(*)::int AS count FROM empire_core.treasury_goal_notices')).rows[0].count, 1);
+    await assert.rejects(treasuryPool.query('DELETE FROM empire_core.treasury_withdrawals'), { code: '55000' });
+
+    await sdk.registerProject({ id: 'synthetic-treasury', name: 'Synthetic Treasury' });
+    const scoped = createCoreClient((await sdk.rotateProjectCredential('synthetic-treasury')).token, origin);
+    await assert.rejects(scoped.listTreasuryGoals(), http(401));
+    await assert.rejects(scoped.listTreasuryWithdrawals(), http(401));
+    await assert.rejects(scoped.saveTreasuryGoal(other), http(401));
+    await assert.rejects(scoped.recordTreasuryWithdrawal(withdrawal('1')), http(401));
+    await assert.rejects(scoped.reverseTreasuryWithdrawal(full.withdrawal_id, reversal), http(401));
+    for (const action of ['transfers', 'payments', 'purchases']) {
+      const response = await server.inject({ method: 'POST', url: `/v1/treasury/${action}`, headers });
+      assert.equal(response.statusCode, 404);
+    }
+  });
+
 });

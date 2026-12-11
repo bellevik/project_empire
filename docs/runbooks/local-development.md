@@ -74,6 +74,11 @@ printf 'header = "Authorization: Bearer %s"\n' "$(cat .dev/core-token)" |
 | `GET /v1/ledger/export?month=YYYY-MM` | Downloads the month's journal and evidence references as CSV |
 | `POST /v1/treasury/evidence` | Records the operator's reviewed cash and tax evidence |
 | `GET /v1/treasury/availability` | Shows the Treasury limits and any blockers to a verified balance |
+| `GET /v1/treasury/withdrawals` | Lists confirmed withdrawals and reversal records |
+| `POST /v1/treasury/withdrawals` | Records a confirmed owner distribution against reviewed availability |
+| `POST /v1/treasury/withdrawals/{withdrawalId}/reversals` | Appends a confirmed correction for a recorded distribution |
+| `GET /v1/treasury/goals` | Shows goal progress, verified reservations and funded notices |
+| `POST /v1/treasury/goals` | Creates or revises a goal using an idempotent revision ID |
 
 Every request requires a bearer credential. Stop the API with Ctrl-C before stopping PostgreSQL.
 
@@ -146,6 +151,16 @@ Availability is unset until cash and tax evidence are present and effective jour
 ### Migration recovery
 
 `npm run core:migrate` applies pending SQL in one transaction. If a migration fails, correct the unapplied migration and rerun the command. Keep previously applied migration files byte-for-byte unchanged. For a schema correction after a successful migration, add a new numbered migration. Back up any development data you need to preserve before applying future migrations that change existing data.
+
+
+### Record confirmed withdrawals and reward goals
+
+1. Read `getTreasuryAvailability` before an external withdrawal or personal use of eligible funds. Use the reviewed cash evidence that predates the movement. A fresh cash review must reflect all previously recorded withdrawals and reversals. Keep any unrecorded movements out of that reviewed baseline so Core can apply them once when recorded.
+2. After confirming the external movement, call `recordTreasuryWithdrawal` with its unique UUID, amount in integer öre, Stockholm calendar date, account alias, external evidence reference, the availability evidence ID, and owner confirmation. Include a goal ID to credit the withdrawal to that goal. Retain the same UUID and payload for retries. Use the same account alias and movement reference in any historical ledger import so Core can detect overlap.
+3. For a confirmed return or correction, use `reverseTreasuryWithdrawal` with a separate UUID, date and evidence reference. Core preserves both audit records. A reversal of a withdrawal already included in reviewed cash requires a fresh cash review before Core shows a verified balance again.
+4. Use `listTreasuryGoals` to see savings and withdrawals. Core reserves verified availability in goal creation order and records a funded notice once per goal. `saveTreasuryGoal` accepts a stable goal ID, a new revision UUID, a name and a target in öre. Partial withdrawals count toward the goal and a fully allocated confirmed withdrawal completes it. The Mac mini goal starts at 3,000,000 öre.
+
+The authenticated Core endpoints and SDK provide the Treasury read model. P04-01 and P05-02 supply the iOS views and notification delivery. To roll back a local Core deployment, run the previous Core version against the retained database. Keep migration 0008 and its records in place. The previous Core only includes journal withdrawals in availability, so suspend withdrawal decisions until a version that includes the recorded distributions is restored.
 
 ## Stop PostgreSQL
 

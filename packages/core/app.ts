@@ -61,7 +61,8 @@ export function buildApp(pool: Pool, token: string, logger = false) {
           empire_core.jobs, empire_core.events, empire_core.project_reports,
           empire_core.project_credentials, empire_core.project_commands, empire_core.ledger_entries,
           empire_core.ledger_reconciliations, empire_core.ledger_month_closes,
-          empire_core.ledger_reporting_policies, empire_core.treasury_evidence LIMIT 0
+          empire_core.ledger_reporting_policies, empire_core.treasury_evidence, empire_core.treasury_withdrawals,
+          empire_core.treasury_goals, empire_core.treasury_goal_revisions, empire_core.treasury_goal_notices LIMIT 0
       `);
       return { status: 'ok' };
     } catch (error) {
