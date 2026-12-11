@@ -99,11 +99,11 @@ tasks:
     depends_on: ["G0-02", "G0-03"]
     risk: "local"
     estimated_hours: 4
-    status: "ready"
+    status: "complete"
     spec: "docs/plan/p01-infrastructure.md"
     acceptance: ["Pin supported tools and start isolated development dependencies. Verify configuration and local-only binding."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/P01-01.md"]
+    commit_ref: "a42bed9c6d7f814d765e715323a73c7a040d943d"
   - id: P01-02
     epic: "P01"
     title: "Verify private access and service recovery"
@@ -132,7 +132,7 @@ tasks:
     depends_on: ["P01-01"]
     risk: "local"
     estimated_hours: 8
-    status: "queued"
+    status: "ready"
     spec: "docs/plan/p02-core.md"
     acceptance: ["Clean migration and CI succeed. Authenticated health and registry work. Write reproducible setup instructions."]
     evidence: []
