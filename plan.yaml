@@ -286,7 +286,7 @@ tasks:
     depends_on: ["P02-02"]
     risk: "local"
     estimated_hours: 7
-    status: "review"
+    status: "complete"
     spec: "docs/plan/p06-ledger.md"
     acceptance: ["Replays and reversals preserve journal integrity. Store integer money, FX and source evidence."]
     evidence: ["tasks/P06-01.md"]
@@ -297,7 +297,7 @@ tasks:
     depends_on: ["P06-01", "P03-01"]
     risk: "local"
     estimated_hours: 9
-    status: "queued"
+    status: "ready"
     spec: "docs/plan/p06-ledger.md"
     acceptance: ["Exercise refunds, FX, corrections and month boundaries. Show qualifying metrics and deduct subscription once."]
     evidence: []
