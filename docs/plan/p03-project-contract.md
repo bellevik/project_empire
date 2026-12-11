@@ -1,0 +1,6 @@
+## 4. Project integration contract and SDK (P03)
+Provide language-neutral OpenAPI plus TypeScript SDK and Python example adapter. Project manifest declares ID, name, version, capabilities, permitted controls, reporting currency, health interval, resource limits and dashboard fields. Project-specific views use validated declarative cards/tables/charts, never executable remote UI code.
+
+Endpoints (proposed): POST /v1/projects/register, /v1/events, /v1/heartbeats, /v1/ledger/entries, /v1/actions; GET /v1/projects, /v1/projects/{id}, /v1/actions, /v1/ledger/summary; POST /v1/projects/{id}/commands, /v1/actions/{id}/decision. Commands have allowlisted types, expiry, authorization, idempotency and acknowledgements. Heartbeats report health, last successful job, next scheduled job, resource usage and stale-data status. Event envelope: event_id, project_id, schema_version, type, occurred_at, correlation_id, payload. Use per-project scoped credentials and rotation. Buffer outbound events locally when Core is offline; replay safely. Commands never bypass local project safety limits.
+
+Acceptance: mock project registers, reports, goes offline, reconnects and replays without duplication; pause affects only that project; cross-project credentials rejected; old SDK compatibility tested.

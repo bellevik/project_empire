@@ -1,0 +1,6 @@
+## 6. Human action center (P05)
+Every nonautomatable step becomes a task with title, project, reason, evidence, estimated minutes, deadline, risk, amount/currency if relevant, external official URL, instructions, approval scope and expiry. Actions: approve, reject, defer, mark manually completed, request research. Distinguish approval from external completion; never claim an external action occurred without evidence. Validate external URLs (HTTPS, allowlisted host, no secrets or arbitrary redirects); show destination before opening. Example DarkHorse task links to official ATG homepage or verified race page, not an automated bet submission. Other tasks may link to marketplace console, developer portal or broker dashboard. No credentials in URLs. Deduplicate and expire stale actions.
+
+Notifications: urgent security/failure/budget events, genuine human blockers and weekly digest; suppress routine successes. Quiet hours configurable; critical alerts bypass only with owner consent. Batch low-priority opportunities. Track owner time via optional task duration, not invasive surveillance.
+
+Acceptance: task arrives with valid link, push opens correct task, decision is audited, expired approval cannot execute, duplicate event produces one task.
