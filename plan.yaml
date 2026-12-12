@@ -539,18 +539,18 @@ tasks:
     depends_on: ["P03-02", "P06-02"]
     risk: "security"
     estimated_hours: 7
-    status: "ready"
+    status: "complete"
     spec: "docs/plan/p18-termination.md"
     acceptance: ["Simulated cap breach pauses only the affected project and preserves evidence and owner authorization checks."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/P18-01.md"]
+    commit_ref: "65cfcb87d15aa1a74c49eb7e8188ccaae0bb55d5"
   - id: P18-02
     epic: "P18"
     title: "Implement archive and wind-down workflow"
     depends_on: ["P18-01"]
     risk: "local"
     estimated_hours: 5
-    status: "queued"
+    status: "ready"
     spec: "docs/plan/p18-termination.md"
     acceptance: ["Archive stays visible and applicable obligations and retention are recorded before irreversible steps."]
     evidence: []
@@ -594,7 +594,7 @@ tasks:
     depends_on: ["P20-01", "P18-01"]
     risk: "security"
     estimated_hours: 9
-    status: "queued"
+    status: "ready"
     spec: "docs/plan/p20-sentinel.md"
     acceptance: ["Simulate incidents and surface failed/offline acknowledgements without claiming a universal stop."]
     evidence: []

@@ -2,13 +2,13 @@
 
 The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the source of truth for task status, dependencies, and commit references.
 
-## Resume with P18-01
+## Resume with P20-02
 
-P18-01 starts with the [termination specification](../docs/plan/p18-termination.md), [scoped command evidence](P03-02.md), and [ledger reconciliation evidence](P06-02.md). P20-02 follows P18-01.
-
-The development PostgreSQL service is running for the batch. Core, the worker, and the mock scheduler are stopped. The local volume retains eleven migrations.
+Use the [Sentinel specification](../docs/plan/p20-sentinel.md), [boundary tests](P20-01.md), and [project lifecycle evidence](P18-01.md). The development PostgreSQL service is running for the batch. Core, the worker, and the mock scheduler are stopped. The local volume retains twelve migrations.
 
 ## Last verified
+
+- [P18-01](P18-01.md) passed the full local suite and the development upgrade. A simulated cap breach paused one project and preserved ledger evidence.
 
 - [P20-01](P20-01.md) passed the full local suite. Hosted CI was unverified because automatic approval review rejected the branch push.
 
