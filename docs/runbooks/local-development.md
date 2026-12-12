@@ -285,3 +285,21 @@ Use the returned `claim_id` to see the observations and any contradiction. The C
 4. Sample filtered and shortlisted results. Use `filter-review synthetic-triage` with `{"item_id":"ITEM_ID","relevant":true,"notes":"Reason for the independent review"}`. The report counts reviewed items, missed relevant items, and irrelevant shortlist entries. These counts describe the reviewed sample.
 
 All commands use the same local database and accept JSON on stdin when inputs are required. The triage workflow uses the built-in Python rules worker, a five-second process timeout, and the original evidence links for every processed item. Rolling back leaves the queue and reviews in the SQLite database for later use.
+
+## Screen an opportunity
+
+Use `python3 -B packages/research/cli.py opportunity-review < review.json` with the same database as the evidence intake. A [synthetic review fixture](../../packages/research/test_opportunities.py) provides a complete example. Use a new `review_id` for each revision and keep the same `opportunity_id`. Submitting the same review again reuses it. Matching audience, problem, and solution after case and whitespace normalization returns the existing opportunity ID across both tracks.
+
+| Review field | Required contents |
+| --- | --- |
+| `track`, `concept` | `foundation` or `moonshot`, plus `audience`, `problem`, and `solution` |
+| `proposer`, `skeptic` | The proposer and a different reviewer with the strongest counterargument, cheapest falsification test, and proposed test cost |
+| `downside_sek_minor`, `owner_minutes_per_week` | Estimated financial downside and owner workload |
+| `gates` | `lawful_compliant`, `affordable_downside`, `feasible_distribution`, `owner_burden`, and `privacy_security`. Each includes a decision of `pass`, `fail`, or `unknown`, the reason, and evidence claim IDs |
+| `scores` | Integer 0–5 values for `demand_evidence`, `repeatability`, `automation`, `margin`, `speed`, `scalability`, `differentiation`, `distribution`, `owner_time`, and `upside` |
+| `uncertainty`, `evidence_quality` | An uncertainty description and a separate assessed quality level with a reason |
+| `forecast` | `low`, `base`, and `high` scenarios, each with a monthly profit estimate in SEK minor units, assumptions, and evidence claim IDs |
+
+Use `opportunity-show OPPORTUNITY_ID` for the latest review, or add `--review-id REVIEW_ID` for an earlier submission. A failed gate rejects the opportunity regardless of rank. The current spend cap is 0 SEK. A claimed pass requires linked evidence with at least medium-confidence support and no recorded contradiction. A later contradiction reopens screening and can make a forecast unsupported. The reviewer owns how the linked claim supports the gate or estimate. A result of `eligible_for_proposal` is a screening outcome. Spending or launch requires separate owner approval.
+
+The review history lives in the same standalone SQLite file. Retain the file when rolling back the CLI.
