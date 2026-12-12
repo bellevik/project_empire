@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="color-scheme" content="dark">
+  <title>Empire · Dashboard preview</title>
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="frame bar">
+      <a class="wordmark" href="#overview"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span> Empire</a>
+      <nav aria-label="Dashboard">
+        <a href="#projects">Projects</a>
+        <a href="#health">System health</a>
+        <a href="#decision">Owner decision</a>
+      </nav>
+      <span class="preview">Synthetic preview</span>
+    </div>
+  </header>
+
+  <main class="frame" id="overview">
+    <div class="intro">
+      <div>
+        <h1>Portfolio overview</h1>
+        <p>Project status, infrastructure, and the next decision.</p>
+      </div>
+      <span class="chip amber"><span class="dot"></span> G1 open</span>
+    </div>
+
+    <section class="decision" id="decision" aria-labelledby="decision-title">
+      <div>
+        <p class="label">Next owner decision</p>
+        <h2 id="decision-title">Confirm the recovery drill setup</h2>
+        <p class="decision-copy">With the test devices, existing backup storage, and a reboot window confirmed, Empire can collect the evidence needed to close G1.</p>
+      </div>
+      <div class="decision-side">
+        <span class="chip amber"><span class="dot"></span> Awaiting owner</span>
+        <dl class="limits">
+          <div><dt>New spend</dt><dd>0 SEK</dd></div>
+          <div><dt>Owner time budget</dt><dd>Under 30 min/week</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <div class="grid">
+      <section class="panel" id="projects" aria-labelledby="projects-title">
+        <div class="panel-heading">
+          <h2 id="projects-title">Projects</h2>
+          <span class="count">3 examples</span>
+        </div>
+        <ul class="projects">
+          <li>
+            <span class="project-mark blue" aria-hidden="true">F</span>
+            <div class="project-copy"><h3>Foundation toolkit</h3><p>Desk test stopped at 8 of 10 states</p></div>
+            <span class="chip amber"><span class="dot"></span> Stopped</span>
+          </li>
+          <li>
+            <span class="project-mark green" aria-hidden="true">A</span>
+            <div class="project-copy"><h3>Adapter sandbox</h3><p>Mock project for contract checks</p></div>
+            <span class="chip green"><span class="dot"></span> Verified</span>
+          </li>
+          <li>
+            <span class="project-mark lilac" aria-hidden="true">P</span>
+            <div class="project-copy"><h3>First prototype</h3><p>Waiting for a passing experiment</p></div>
+            <span class="chip muted"><span class="dot"></span> Blocked</span>
+          </li>
+        </ul>
+      </section>
+
+      <section class="panel" id="health" aria-labelledby="health-title">
+        <div class="panel-heading">
+          <h2 id="health-title">System health</h2>
+          <span class="count">Example states</span>
+        </div>
+        <dl class="health-list">
+          <div><dt>Core API</dt><dd class="muted"><span class="dot"></span> Stopped</dd></div>
+          <div><dt>Worker &amp; mock scheduler</dt><dd class="muted"><span class="dot"></span> Stopped</dd></div>
+          <div><dt>Development PostgreSQL</dt><dd class="muted"><span class="dot"></span> Stopped</dd></div>
+          <div><dt>Intelligence gateway</dt><dd class="green"><span class="dot"></span> Rules and defer</dd></div>
+          <div><dt>Codex dispatch</dt><dd class="muted"><span class="dot"></span> Manual only</dd></div>
+          <div><dt>Private access &amp; off-host restore</dt><dd class="amber"><span class="dot"></span> Unverified</dd></div>
+        </dl>
+      </section>
+    </div>
+
+    <footer>Local preview · Synthetic examples with fixed statuses</footer>
+  </main>
+</body>
+</html>
