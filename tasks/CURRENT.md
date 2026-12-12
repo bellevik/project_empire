@@ -2,15 +2,16 @@
 
 The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the source of truth for task status, dependencies, and commit references.
 
-## Resume with P09-02
+## Resume with P13-01
 
-[P09-01](P09-01.md) is complete. Start P09-02 with the [research specification](../docs/plan/p09-research.md) and [IG02](IG02.md), then complete P13-01.
+[P09-02](P09-02.md) is complete. Start P13-01 with the [validation specification](../docs/plan/p13-validation.md) and the [research evidence](P09-01.md).
 
 Core, the worker, and the mock scheduler are stopped. The isolated development PostgreSQL container is healthy and its volume retains thirteen migrations. Use the [local development runbook](../docs/runbooks/local-development.md).
 
 ## Last verified
 
-- [P09-01](P09-01.md) passed the full local suite. A synthetic claim report retained its source editions and surfaced conflicting evidence.
+- [P09-02](P09-02.md) passed the full local suite. Synthetic intake respected the zero-spend and item caps, and a reviewer recovered a relevant filtered item.
+- [P09-01](P09-01.md) passed the full local suite and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48967823430). A synthetic claim report retained its source editions and surfaced conflicting evidence.
 - [G0](G0.md) recorded the owner-confirmed caps, manual Codex policy, and ordinary Mac mini load without an active investment bot. The gate check verified the task graph and its references. [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48967453792) passed at `e1f2405`.
 
 - [P18-02](P18-02.md) passed the full local suite and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48964804809) at `0da9d98`. A synthetic archive retained the obligations, registry, and journal. Lifetime profit reflected a correction posted after archival.

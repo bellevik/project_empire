@@ -385,11 +385,11 @@ tasks:
     depends_on: ["P09-01", "IG02"]
     risk: "local"
     estimated_hours: 8
-    status: "ready"
+    status: "complete"
     spec: "docs/plan/p09-research.md"
     acceptance: ["Exercise budget cap, injection resistance and cheap-filter quality review."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/P09-02.md"]
+    commit_ref: "4be983b3a1d63952ea9230ee6034ce95cbc95d35"
   - id: P10-01
     epic: "P10"
     title: "Research Foundation opportunities"
@@ -429,7 +429,7 @@ tasks:
     depends_on: ["P09-02"]
     risk: "local"
     estimated_hours: 7
-    status: "queued"
+    status: "ready"
     spec: "docs/plan/p13-validation.md"
     acceptance: ["Reject failed hard gates and label unsupported forecasts. Store skeptic and cheapest falsification test."]
     evidence: []
