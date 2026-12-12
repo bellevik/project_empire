@@ -2,13 +2,15 @@
 
 The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the source of truth for task status, dependencies, and commit references.
 
-## G1 review in progress
+## G1 and first experiment decisions
 
 IG04 and IG05 have verified the rules and defer baseline and its three routine call sites. Continue with the P13-02 decision packet and the G1 evidence review. Both IG03 candidates remain ineligible. P01-02 and P01-03 approval is pending for private access, device tests, the encrypted off-host destination and any credential access, and a reboot window. G1 remains open.
 
 Core, the worker, the mock scheduler and development PostgreSQL are stopped. The local rehearsal used two temporary databases and left the development volume intact. The database volume retains thirteen migrations. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets.
 
 ## Last verified
+
+- [P13-02](P13-02.md) replayed both independently reviewed proposals in the working research store and twice in a fresh store. Both commercial screens remain at needs review and all six forecasts are unsupported.
 
 - [P01-03](P01-03.md) restored 31 PostgreSQL tables and a SQLite sentinel to separate local targets. Both damaged encrypted snapshots were rejected.
 
@@ -49,5 +51,5 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Open items
 
-- P13-02 awaits IG05 and independent opportunity review. Automated Codex dispatch requires later verification and approval.
+- Record the owner's P13-02 decision with its exact scope when supplied. Automated Codex dispatch requires later verification and approval.
 - P20-03 depends on P01-02 and P01-03. P16-02 depends on IG04 and G0-06. P04-01 depends on P01-02, with P05-02 and P19-02 following P04-01.

@@ -440,11 +440,11 @@ tasks:
     depends_on: ["P10-01", "P12-01", "P13-01", "IG05"]
     risk: "owner"
     estimated_hours: 6
-    status: "ready"
+    status: "review"
     spec: "docs/plan/p13-validation.md"
     acceptance: ["Present sourced proposals, caps and experiment thresholds. Record owner decision with scope."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/P13-02.md", "tasks/research/P13-02.json"]
+    commit_ref: "c1a595f30027530829780dacc941bf2b323c0381"
   - id: P14-01
     epic: "P14"
     title: "Scaffold an isolated experiment prototype"
