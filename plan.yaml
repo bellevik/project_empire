@@ -396,11 +396,11 @@ tasks:
     depends_on: ["P09-01"]
     risk: "local"
     estimated_hours: 8
-    status: "ready"
+    status: "complete"
     spec: "docs/plan/p10-foundation.md"
     acceptance: ["Compare demand, distribution, operating burden, costs, and downside with evidence."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/P10-01.md"]
+    commit_ref: "90c3c0dd7965d23d29978f7bd7aa2af6ba609887"
   - id: P11-01
     epic: "P11"
     title: "Build historical mechanism library"

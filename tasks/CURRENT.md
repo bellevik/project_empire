@@ -2,11 +2,11 @@
 
 The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the source of truth for task status, dependencies, and commit references.
 
-## Resume with P10-01
+## Resume with P11-01
 
-The P18-02, P09-01, P09-02, and P13-01 batch is complete. For the next batch, start P10-01 with the [Foundation specification](../docs/plan/p10-foundation.md) and the confirmed [G0 budgets](G0.md). P11-01 and IG03 are also ready independently.
+Continue the 32-estimated-hour batch with the [historical mechanism library](../docs/plan/p11-p12-moonshot.md). P12-01 follows P11-01, then IG03. [P10-01](P10-01.md) compared three Foundation candidates through the research screen. The itch.io kit is the first research priority. Etsy listing spend exceeds the cap, and Gumroad needs a direct acquisition channel. Independent opportunity review remains pending at proposal stage.
 
-Core, the worker, the mock scheduler, and development PostgreSQL are stopped. The volume retains thirteen migrations. Use the [local development runbook](../docs/runbooks/local-development.md) for Core and the standalone research CLI.
+Core, the worker, the mock scheduler, and development PostgreSQL are stopped. The database volume retains thirteen migrations. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets.
 
 ## Last verified
 
