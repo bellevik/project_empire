@@ -2,13 +2,15 @@
 
 The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the source of truth for task status, dependencies, and commit references.
 
-## Batch in progress
+## G1 review in progress
 
 IG04 and IG05 have verified the rules and defer baseline and its three routine call sites. Continue with the P13-02 decision packet and the G1 evidence review. Both IG03 candidates remain ineligible. P01-02 and P01-03 approval is pending for private access, device tests, the encrypted off-host destination and any credential access, and a reboot window. G1 remains open.
 
-Core, the worker and the mock scheduler are stopped. Development PostgreSQL is running temporarily for the local encrypted restore drill and will be stopped after verification. The database volume retains thirteen migrations. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets.
+Core, the worker, the mock scheduler and development PostgreSQL are stopped. The local rehearsal used two temporary databases and left the development volume intact. The database volume retains thirteen migrations. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets.
 
 ## Last verified
+
+- [P01-03](P01-03.md) restored 31 PostgreSQL tables and a SQLite sentinel to separate local targets. Both damaged encrypted snapshots were rejected.
 
 - [IG05](IG05.md) passed 35 Node, eight worker and 15 research tests. Research triage, error classification and action prioritization accepted local rules with zero Codex calls.
 

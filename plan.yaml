@@ -110,22 +110,22 @@ tasks:
     depends_on: ["G0-06", "P03-02"]
     risk: "security"
     estimated_hours: 7
-    status: "queued"
+    status: "blocked"
     spec: "docs/plan/p01-infrastructure.md"
     acceptance: ["Verify cellular access, denied unauthorized device, reboot recovery and private management scope."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/P01-02.md"]
+    commit_ref: "a1412d84259f0df358c0fb43be8b3a5ced720d01"
   - id: P01-03
     epic: "P01"
     title: "Prove backup and restore"
     depends_on: ["G0-06", "P02-01"]
     risk: "security"
     estimated_hours: 6
-    status: "queued"
+    status: "blocked"
     spec: "docs/plan/p01-infrastructure.md"
     acceptance: ["Use approved encrypted destination and restore into a separate environment. Record timings and gaps."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/P01-03.md"]
+    commit_ref: "a1412d84259f0df358c0fb43be8b3a5ced720d01"
   - id: P02-01
     epic: "P02"
     title: "Scaffold Core, migrations and CI"
@@ -616,11 +616,11 @@ tasks:
     depends_on: ["P01-02", "P01-03", "P02-02", "P03-02", "IG03"]
     risk: "local"
     estimated_hours: 2
-    status: "queued"
+    status: "blocked"
     spec: "docs/plan/p21-delivery.md"
     acceptance: ["Link observed evidence to every G1 criterion and record exceptions or blocked checks."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/P21-01.md"]
+    commit_ref: "a1412d84259f0df358c0fb43be8b3a5ced720d01"
   - id: P21-02
     epic: "P21"
     title: "Record first eligible revenue"
