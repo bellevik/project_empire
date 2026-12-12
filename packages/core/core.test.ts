@@ -1610,6 +1610,111 @@ test('Core on a fresh PostgreSQL database', async (t) => {
       await pool.query('ALTER TABLE empire_core.audit_events DROP CONSTRAINT synthetic_lifecycle_failure');
     }
   });
+  await t.test('archives a stopped project with reviewed obligations and live lifetime journal totals', async (t) => {
+    const server = buildApp(new Pool(testConfig), token);
+    t.after(() => server.close());
+    const origin = await server.listen({ host: '127.0.0.1', port: 0 });
+    const operator = createCoreClient(token, origin);
+    const id = 'synthetic-archive';
+    const manifest = (await operator.getProject('synthetic-adapter')).manifest!;
+    const registered = await operator.registerProject({ id, name: id, manifest: {
+      ...manifest, permitted_controls: ['pause', 'resume'],
+    } });
+    const adapter = createCoreClient((await operator.rotateProjectCredential(id)).token, origin);
+    const http = (status: number) => (error: unknown) => error instanceof CoreApiError && error.status === status;
+    const notApplicable = { disposition: 'not_applicable', evidence_ref: 'synthetic-wind-down-assessment' } as const;
+    const archive = {
+      action: 'archive', transition_id: randomUUID(),
+      review: {
+        obligations: {
+          refunds: notApplicable, support: { disposition: 'retained', evidence_ref: 'synthetic-support-handoff' },
+          contracts: notApplicable, subscriptions: notApplicable, dns: notApplicable, credentials: notApplicable,
+          backups: { disposition: 'resolved', evidence_ref: 'synthetic-backup-verification' },
+        },
+        retention_policy_ref: 'synthetic-retention-plan', shutdown_ref: 'synthetic-local-shutdown',
+        code_ref: 'synthetic-commit', results_ref: 'synthetic-results', lessons_ref: 'synthetic-discovery-notes',
+      },
+    } as const;
+    await assert.rejects(adapter.transitionProjectLifecycle(id, archive), http(401));
+    await assert.rejects(adapter.getProjectArchive(id), http(401));
+    await assert.rejects(operator.getProjectArchive(id), http(404));
+    await assert.rejects(operator.transitionProjectLifecycle(id, archive), http(409));
+    await operator.transitionProjectLifecycle(id, { transition_id: randomUUID(), action: 'pause' });
+    const windDown = await operator.transitionProjectLifecycle(id, { transition_id: randomUUID(), action: 'wind_down' });
+    assert.ok(windDown.command_id);
+    const { credentials: _, ...incomplete } = archive.review.obligations;
+    for (const review of [
+      { ...archive.review, obligations: incomplete },
+      { ...archive.review, retention_policy_ref: '   ' },
+      { ...archive.review, unexpected: 'delete' },
+    ]) {
+      const { statusCode } = await app.inject({
+        method: 'POST', url: `/v1/projects/${id}/lifecycle`, headers, payload: { ...archive, review },
+      });
+      assert.equal(statusCode, 400);
+    }
+
+    const entryId = randomUUID();
+    const sale = await operator.recordLedgerEntry({
+      entry_id: entryId, project_id: id, category: 'revenue', amount_minor: '9007199254740993',
+      currency: 'SEK', recognized_on: '2024-01-01', settled_on: null, fx: null,
+      source_system: id, source_reference: 'sale',
+    });
+    await operator.recordLedgerEntry({
+      entry_id: randomUUID(), project_id: id, category: 'transfer', amount_minor: '500000',
+      currency: 'SEK', recognized_on: '2024-01-01', settled_on: null, fx: null,
+      source_system: id, source_reference: 'transfer',
+    });
+    await operator.recordLedgerEntry({
+      entry_id: randomUUID(), project_id: id, category: 'revenue', amount_minor: '750000',
+      currency: 'SEK', recognized_on: '2024-01-01', settled_on: null, fx: null, simulated: true,
+      source_system: id, source_reference: 'simulation',
+    });
+    await pool.query(`
+      ALTER TABLE empire_core.audit_events ADD CONSTRAINT synthetic_archive_failure
+      CHECK (action <> 'project.lifecycle.archive') NOT VALID
+    `);
+    try {
+      await assert.rejects(operator.transitionProjectLifecycle(id, archive), http(500));
+      assert.equal((await operator.getProjectLifecycle(id)).state, 'winding_down');
+      assert.equal((await adapter.pollProjectCommands(id)).commands[0]?.command_id, windDown.command_id);
+      await assert.rejects(operator.getProjectArchive(id), http(404));
+    } finally {
+      await pool.query('ALTER TABLE empire_core.audit_events DROP CONSTRAINT synthetic_archive_failure');
+    }
+    const [receipt, replay] = await Promise.all([
+      operator.transitionProjectLifecycle(id, archive), operator.transitionProjectLifecycle(id, archive),
+    ]);
+    assert.deepEqual(replay, receipt);
+    assert.equal(receipt.state, 'archived');
+    assert.equal(receipt.command_id, null);
+    assert.deepEqual(await adapter.pollProjectCommands(id), { commands: [] });
+    await assert.rejects(adapter.acknowledgeProjectCommand(id, windDown.command_id, { outcome: 'applied' }), http(409));
+    await assert.rejects(operator.issueProjectCommand(id, { command_id: randomUUID(), type: 'pause', ttl_seconds: 300 }), http(409));
+    await assert.rejects(operator.transitionProjectLifecycle(id, { action: 'resume', transition_id: randomUUID() }), http(409));
+    await assert.rejects(operator.transitionProjectLifecycle(id, { ...archive, review: {
+      ...archive.review, code_ref: 'different-commit',
+    } }), http(409));
+    assert.deepEqual(await operator.getProject(id), registered);
+    assert.ok((await operator.listProjects()).projects.some((project) => project.id === id));
+    assert.deepEqual(await operator.getLedgerEntry(entryId), sale);
+    const saved = await operator.getProjectArchive(id);
+    assert.deepEqual(saved, {
+      project_id: id, transition_id: receipt.transition_id, archived_at: receipt.recorded_at, review: archive.review,
+      lifetime_ledger: { entry_count: '2', profit_before_subscription_sek_minor: '9007199254740993' },
+    });
+    await operator.reverseLedgerEntry(entryId, {
+      entry_id: randomUUID(), recognized_on: '2024-01-02', settled_on: null,
+      source_system: id, source_reference: 'sale-correction',
+    });
+    assert.deepEqual(await operator.getProjectArchive(id), {
+      ...saved, lifetime_ledger: { entry_count: '3', profit_before_subscription_sek_minor: '0' },
+    });
+    assert.equal((await pool.query(`
+      SELECT 1 FROM empire_core.audit_events WHERE project_id = $1 AND action = 'project.lifecycle.archive'
+    `, [id])).rowCount, 1);
+  });
+
   await t.test('holds new dispatch and reports Sentinel acknowledgement and contact per project', async (t) => {
     const server = buildApp(new Pool(testConfig), token);
     t.after(() => server.close());
@@ -1685,6 +1790,8 @@ test('Core on a fresh PostgreSQL database', async (t) => {
     await assert.rejects(adapters[2].acknowledgeProjectCommand(expired, commandIds[2], { outcome: 'applied' }), http(410));
     const detail = await operator.getSentinelIncident(input.incident_id);
     const report = new Map(detail.projects.map((target) => [target.project_id, target]));
+    assert.equal(report.get('synthetic-archive')?.acknowledgement, 'archived');
+    assert.equal((await operator.getProjectLifecycle('synthetic-archive')).latest_transition?.action, 'archive');
     for (const [id, acknowledgement, contact] of [
       [applied, 'applied', 'recent_heartbeat'], [rejected, 'rejected', 'recent_heartbeat'],
       [expired, 'expired', 'offline'], [offline, 'pending', 'offline'],

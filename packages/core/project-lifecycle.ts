@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import contract from '../../docs/contracts/core.openapi.json' with { type: 'json' };
 import type { components } from '../project-sdk/schema.ts';
+import { realizedProfitCategories } from './ledger-profit.ts';
 import { inTransaction, readEmergencyIncident, supersedeProjectCommands } from './project-control.ts';
 import { projectParams } from './project-credentials.ts';
 import { insertProjectCommand } from './project-commands.ts';
@@ -19,9 +20,30 @@ const transitions: Record<Input['action'], Partial<Record<State, State>>> = {
   wind_down: { paused: 'winding_down', quarantined: 'winding_down' },
   return_to_paused: { winding_down: 'paused' },
   resume: { paused: 'active', quarantined: 'active' },
+  archive: { winding_down: 'archived' },
 };
 const fields = 'project_id, transition_id, previous_state, state, command_id, recorded_at';
 const path = '/v1/projects/:id/lifecycle';
+const { ProjectLifecycleInput, ProjectArchiveReview, WindDownObligation } = contract.components.schemas;
+const [standardTransition, budgetBreach, archiveTransition] = ProjectLifecycleInput.oneOf;
+const obligations = ProjectArchiveReview.properties.obligations;
+// Fastify validates the extracted request schema outside the OpenAPI document.
+const archiveReviewSchema = {
+  ...ProjectArchiveReview,
+  properties: {
+    ...ProjectArchiveReview.properties,
+    obligations: {
+      ...obligations,
+      properties: Object.fromEntries(obligations.required.map((name) => [name, WindDownObligation])),
+    },
+  },
+};
+const lifecycleInputSchema = {
+  oneOf: [standardTransition, budgetBreach, {
+    ...archiveTransition,
+    properties: { ...archiveTransition.properties, review: archiveReviewSchema },
+  }],
+};
 
 export async function recordProjectTransition(client: PoolClient, id: string, previous: State, state: State,
   input: Input | { transition_id: string; action: 'emergency_pause'; incident_id: string }, commandId: string | null) {
@@ -57,8 +79,26 @@ export function registerLifecycleRoutes(app: FastifyInstance, pool: Pool) {
     return project;
   });
 
+  app.get<{ Params: Path }>('/v1/projects/:id/archive', { schema: { params: projectParams } }, async (request, reply) => {
+    const { rows: [archive] } = await pool.query<Schemas['ProjectArchive']>(`
+      SELECT project_id, transition_id, recorded_at AS archived_at, input->'review' AS review, lifetime_ledger
+      FROM empire_core.project_lifecycle_transitions
+      CROSS JOIN LATERAL (
+        SELECT jsonb_build_object(
+          'entry_count', count(*)::text,
+          'profit_before_subscription_sek_minor', coalesce(
+            sum(amount_sek_minor) FILTER (WHERE category IN (${realizedProfitCategories})), 0
+          )::text
+        ) AS lifetime_ledger
+        FROM empire_core.financial_ledger_entries WHERE project_id = $1
+      ) AS totals
+      WHERE project_id = $1 AND state = 'archived'
+    `, [request.params.id]);
+    return archive ?? reply.code(404).send({ error: 'project_archive_not_found' });
+  });
+
   app.post<{ Params: Path; Body: Input }>(path, {
-    schema: { params: projectParams, body: contract.components.schemas.ProjectLifecycleInput },
+    schema: { params: projectParams, body: lifecycleInputSchema },
   }, async (request, reply) => {
     const { id } = request.params;
     const input = request.body;
@@ -84,8 +124,9 @@ export function registerLifecycleRoutes(app: FastifyInstance, pool: Pool) {
       const state = transitions[input.action][previous];
       if (!state) return { status: 409, body: { error: 'lifecycle_transition_not_allowed' } };
 
-      const type = state === 'active' ? 'resume' : 'pause';
-      const command = await insertProjectCommand(client, id, { command_id: randomUUID(), type, ttl_seconds: 300 });
+      const command = state === 'archived' ? undefined : await insertProjectCommand(client, id, {
+        command_id: randomUUID(), type: state === 'active' ? 'resume' : 'pause', ttl_seconds: 300,
+      });
       await supersedeProjectCommands(client, id, command?.command_id);
       const receipt = await recordProjectTransition(client, id, previous, state, input, command?.command_id ?? null);
       return { status: 201, body: receipt };

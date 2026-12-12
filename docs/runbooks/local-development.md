@@ -230,9 +230,18 @@ Use the local operator credential. `GET /v1/projects/{id}/lifecycle` returns the
 
 1. Submit a stable `transition_id` and an `action` to `POST /v1/projects/{id}/lifecycle`. `pause` and `quarantine` restrict one project. `wind_down` moves a restricted project into winding down, and `return_to_paused` reverses that step. `resume` requires a paused or quarantined project. Reuse the same input on retry.
 2. For a synthetic budget drill, use `simulate_budget_breach` with the reviewed `cap_minor` and `observed_minor` as integer minor currency units. Core applies the transition at or above the cap and records both amounts in the transition evidence. The latest transition exposes the operator notice. Real budget monitoring requires a separately approved policy and source.
-3. A transition returns the ID of an expiring local command when the manifest permits it. The adapter still owns execution and reports its outcome through the command acknowledgement route. A null command means local follow-up is required. Core retains original command records, acknowledgements, and ledger evidence. Archived transitions and irreversible wind-down actions belong to P18-02.
+3. Reversible transitions return the ID of an expiring local command when the manifest permits it. The adapter owns execution and reports its outcome through the command acknowledgement route. A null command on a reversible transition means local follow-up is required. Core retains original command records, acknowledgements, and ledger evidence.
 
 The lifecycle change is additive. To roll back application code in development, stop Core and restart the preceding build against the retained schema. Review any restrictive states before restoring a build that predates lifecycle enforcement.
+
+## Wind down and archive a project
+
+1. Pause or quarantine the project, then use `wind_down`. Verify that the project's own execution has stopped before recording the archive.
+2. Record the disposition of refunds, support, contracts, subscriptions, DNS, credentials, and backups. For every item, supply an evidence reference and mark it `resolved`, `retained`, or `not_applicable`. For retained items, record who owns follow-up and when it is due in the referenced evidence. Record the applicable retention policy, schedule, and custodian. Keep the approved artifacts for the code revision, results, and lessons, including findings that Discovery can reuse.
+3. Using the local operator credential, submit `action: archive` through the lifecycle endpoint with a stable `transition_id` and the complete `review`. Core records the references, audit event, and terminal state together, and supersedes pending commands without issuing a new one. Use the same input on retry. Core stores the references as text. Obtain separate owner approval before any irreversible action, including customer-data deletion, contract cancellation, or liquidation.
+4. Read the archived project's review with `getProjectArchive(id)` or `GET /v1/projects/{id}/archive`. The project remains listed in the registry. Lifetime figures count non-simulated project journal rows and use the ledger's realized profit categories before subscription. Corrections posted after archival appear in the figures, and the original review remains in the archive.
+
+The archive uses the existing lifecycle and journal tables. Rolling back Core code preserves the archive rows and the archived state. Restore this build or later to read the archive via the SDK.
 
 ## Run a Sentinel emergency pause drill
 

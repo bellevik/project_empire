@@ -62,6 +62,7 @@ export function registerCommandRoutes(app: FastifyInstance, pool: Pool) {
         const { identical, ...command } = existing;
         return identical ? { status: 200, body: command } : { status: 409, body: { error: 'command_id_conflict' } };
       }
+      if (project.lifecycle_state === 'archived') return { status: 409, body: { error: 'project_archived' } };
       if (type === 'resume' && emergency) return { status: 409, body: { error: 'emergency_pause_active' } };
       if (type === 'resume' && project.lifecycle_state !== 'active') {
         return { status: 409, body: { error: 'lifecycle_resume_required' } };

@@ -483,7 +483,7 @@
             "$ref": "#/components/responses/MissingProject"
           },
           "409": {
-            "description": "Command ID conflict, explicit lifecycle resume required, or an emergency hold is active.",
+            "description": "Command ID conflict, explicit lifecycle resume required, archived project, or an emergency hold is active.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1969,6 +1969,55 @@
           },
           "409": {
             "description": "Transition or replay conflict, cap not reached, or an emergency hold is active.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{id}/archive": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getProjectArchive",
+        "responses": {
+          "200": {
+            "description": "Wind-down review and lifetime journal figures for an archived project.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectArchive"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          },
+          "404": {
+            "description": "Project or archive is absent.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5405,6 +5454,29 @@
                 "maximum": 1000000000000
               }
             }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "transition_id",
+              "action",
+              "review"
+            ],
+            "properties": {
+              "transition_id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "format": "uuid"
+              },
+              "action": {
+                "type": "string",
+                "const": "archive"
+              },
+              "review": {
+                "$ref": "#/components/schemas/ProjectArchiveReview"
+              }
+            }
           }
         ]
       },
@@ -5441,6 +5513,7 @@
               "wind_down",
               "return_to_paused",
               "resume",
+              "archive",
               "emergency_pause"
             ]
           },
@@ -5490,6 +5563,184 @@
                 "type": "null"
               }
             ]
+          }
+        }
+      },
+      "WindDownObligation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "disposition",
+          "evidence_ref"
+        ],
+        "properties": {
+          "disposition": {
+            "type": "string",
+            "enum": [
+              "resolved",
+              "retained",
+              "not_applicable"
+            ],
+            "description": "Retained obligations have an assigned owner and follow-up in the referenced evidence."
+          },
+          "evidence_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            },
+            "description": "Operator-reviewed reference in an approved store. Core stores the reference as text."
+          }
+        }
+      },
+      "ProjectArchiveReview": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "obligations",
+          "retention_policy_ref",
+          "shutdown_ref",
+          "code_ref",
+          "results_ref",
+          "lessons_ref"
+        ],
+        "properties": {
+          "obligations": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "refunds",
+              "support",
+              "contracts",
+              "subscriptions",
+              "dns",
+              "credentials",
+              "backups"
+            ],
+            "properties": {
+              "refunds": {
+                "$ref": "#/components/schemas/WindDownObligation"
+              },
+              "support": {
+                "$ref": "#/components/schemas/WindDownObligation"
+              },
+              "contracts": {
+                "$ref": "#/components/schemas/WindDownObligation"
+              },
+              "subscriptions": {
+                "$ref": "#/components/schemas/WindDownObligation"
+              },
+              "dns": {
+                "$ref": "#/components/schemas/WindDownObligation"
+              },
+              "credentials": {
+                "$ref": "#/components/schemas/WindDownObligation"
+              },
+              "backups": {
+                "$ref": "#/components/schemas/WindDownObligation"
+              }
+            }
+          },
+          "retention_policy_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            },
+            "description": "Operator-reviewed reference in an approved store. Core stores the reference as text."
+          },
+          "shutdown_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            },
+            "description": "Evidence that local execution has stopped."
+          },
+          "code_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            },
+            "description": "Operator-reviewed reference in an approved store. Core stores the reference as text."
+          },
+          "results_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            },
+            "description": "Operator-reviewed reference in an approved store. Core stores the reference as text."
+          },
+          "lessons_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            },
+            "description": "Operator-reviewed reference in an approved store. Core stores the reference as text."
+          }
+        }
+      },
+      "ProjectArchive": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "project_id",
+          "transition_id",
+          "archived_at",
+          "review",
+          "lifetime_ledger"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "transition_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "archived_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "review": {
+            "$ref": "#/components/schemas/ProjectArchiveReview"
+          },
+          "lifetime_ledger": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "entry_count",
+              "profit_before_subscription_sek_minor"
+            ],
+            "properties": {
+              "entry_count": {
+                "type": "string",
+                "pattern": "^[0-9]+$"
+              },
+              "profit_before_subscription_sek_minor": {
+                "type": "string",
+                "pattern": "^-?[0-9]+$"
+              }
+            }
           }
         }
       },

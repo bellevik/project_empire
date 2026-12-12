@@ -502,6 +502,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/projects/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get: operations["getProjectArchive"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sentinel": {
         parameters: {
             query?: never;
@@ -1197,13 +1215,19 @@ export interface components {
             action: "simulate_budget_breach";
             cap_minor: number;
             observed_minor: number;
+        } | {
+            /** Format: uuid */
+            transition_id: string;
+            /** @constant */
+            action: "archive";
+            review: components["schemas"]["ProjectArchiveReview"];
         };
         ProjectLifecycleReceipt: {
             project_id: string;
             /** Format: uuid */
             transition_id: string;
             /** @enum {string} */
-            action: "pause" | "simulate_budget_breach" | "quarantine" | "wind_down" | "return_to_paused" | "resume" | "emergency_pause";
+            action: "pause" | "simulate_budget_breach" | "quarantine" | "wind_down" | "return_to_paused" | "resume" | "archive" | "emergency_pause";
             previous_state: components["schemas"]["ProjectLifecycleState"];
             state: components["schemas"]["ProjectLifecycleState"];
             /** Format: uuid */
@@ -1215,6 +1239,48 @@ export interface components {
             project_id: string;
             state: components["schemas"]["ProjectLifecycleState"];
             latest_transition: components["schemas"]["ProjectLifecycleReceipt"] | null;
+        };
+        WindDownObligation: {
+            /**
+             * @description Retained obligations have an assigned owner and follow-up in the referenced evidence.
+             * @enum {string}
+             */
+            disposition: "resolved" | "retained" | "not_applicable";
+            /** @description Operator-reviewed reference in an approved store. Core stores the reference as text. */
+            evidence_ref: string;
+        };
+        ProjectArchiveReview: {
+            obligations: {
+                refunds: components["schemas"]["WindDownObligation"];
+                support: components["schemas"]["WindDownObligation"];
+                contracts: components["schemas"]["WindDownObligation"];
+                subscriptions: components["schemas"]["WindDownObligation"];
+                dns: components["schemas"]["WindDownObligation"];
+                credentials: components["schemas"]["WindDownObligation"];
+                backups: components["schemas"]["WindDownObligation"];
+            };
+            /** @description Operator-reviewed reference in an approved store. Core stores the reference as text. */
+            retention_policy_ref: string;
+            /** @description Evidence that local execution has stopped. */
+            shutdown_ref: string;
+            /** @description Operator-reviewed reference in an approved store. Core stores the reference as text. */
+            code_ref: string;
+            /** @description Operator-reviewed reference in an approved store. Core stores the reference as text. */
+            results_ref: string;
+            /** @description Operator-reviewed reference in an approved store. Core stores the reference as text. */
+            lessons_ref: string;
+        };
+        ProjectArchive: {
+            project_id: string;
+            /** Format: uuid */
+            transition_id: string;
+            /** Format: date-time */
+            archived_at: string;
+            review: components["schemas"]["ProjectArchiveReview"];
+            lifetime_ledger: {
+                entry_count: string;
+                profit_before_subscription_sek_minor: string;
+            };
         };
         SentinelStatus: {
             /** Format: uuid */
@@ -1665,7 +1731,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["MissingProject"];
-            /** @description Command ID conflict, explicit lifecycle resume required, or an emergency hold is active. */
+            /** @description Command ID conflict, explicit lifecycle resume required, archived project, or an emergency hold is active. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2772,6 +2838,40 @@ export interface operations {
             };
             /** @description Transition or replay conflict, cap not reached, or an emergency hold is active. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    getProjectArchive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Wind-down review and lifetime journal figures for an archived project. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectArchive"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description Project or archive is absent. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

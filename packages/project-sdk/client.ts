@@ -91,6 +91,7 @@ export function createCoreClient(token: string, origin = 'http://127.0.0.1:4310'
     getSentinelIncident: (id: string) => request<Schemas['SentinelIncidentDetail']>('GET', incidentPath(id)),
     clearSentinelIncident: (id: string) => request<Schemas['SentinelIncident']>('POST', `${incidentPath(id)}/clear`),
     getProjectLifecycle: (id: string) => request<Schemas['ProjectLifecycle']>('GET', `${projectPath(id)}/lifecycle`),
+    getProjectArchive: (id: string) => request<Schemas['ProjectArchive']>('GET', `${projectPath(id)}/archive`),
     transitionProjectLifecycle: (id: string, input: ProjectLifecycleInput) =>
       request<Schemas['ProjectLifecycleReceipt']>('POST', `${projectPath(id)}/lifecycle`, input),
     issueProjectCommand: (id: string, command: CommandInput) =>
