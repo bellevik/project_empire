@@ -187,18 +187,18 @@ tasks:
     depends_on: ["IG02", "IG03"]
     risk: "security"
     estimated_hours: 10
-    status: "ready"
+    status: "complete"
     spec: "docs/plan/p02a-intelligence-gateway.md"
     acceptance: ["Exercise abstention, invalid outputs, cache isolation, quota exhaustion, pressure and safe fallback."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/IG04.md"]
+    commit_ref: "8c89d314554c7603fa77ba8e847ace58ebc6c3a6"
   - id: IG05
     epic: "P02A"
     title: "Integrate routine routing"
     depends_on: ["IG04", "P09-01"]
     risk: "local"
     estimated_hours: 5
-    status: "queued"
+    status: "ready"
     spec: "docs/plan/p02a-intelligence-gateway.md"
     acceptance: ["Route approved routine task families with audited provider selection and zero Codex calls for accepted routine work."]
     evidence: []

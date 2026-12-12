@@ -2,13 +2,15 @@
 
 The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the source of truth for task status, dependencies, and commit references.
 
-## Batch complete
+## Batch in progress
 
-P10-01, P11-01, P12-01 and IG03 are complete. The next task is [IG04](../docs/plan/p02a-intelligence-gateway.md#implementation-tasks-and-acceptance). Use rules and defer as its baseline. Both local discriminative candidates passed the resource caps and failed quality gates. The 40 held-out groups and synthetic workload are suitable for regression, with independent labels and shadow evidence still needed for a future promotion.
+IG04 has verified the rules and defer baseline. Continue with IG05 routine routing. Both IG03 candidates remain ineligible. P01-02 and P01-03 approval is pending for private access, device tests, the encrypted off-host destination and any credential access, and a reboot window. G1 remains open. P13-02 follows IG05.
 
-Core, the worker, the mock scheduler, and development PostgreSQL are stopped. The database volume retains thirteen migrations. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets. No model was provisioned and no public experiment ran.
+Core, the worker, the mock scheduler, and development PostgreSQL remain stopped. Docker Compose reported no running service. The database volume retains thirteen migrations. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets.
 
 ## Last verified
+
+- [IG04](IG04.md) passed eight Python and seven Node tests for rules-only admission, scoped caching, pressure, offline operation, and quota deferral. No model was provisioned.
 
 - [IG03](IG03.md) benchmarked two offline classifiers against rules and majority. Both stayed below 24 MiB peak RSS and 0.11 ms worst-family p95, and neither qualified for shadow. [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48989023778) passed at `97bd2f6`.
 
