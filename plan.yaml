@@ -550,11 +550,11 @@ tasks:
     depends_on: ["P18-01"]
     risk: "local"
     estimated_hours: 5
-    status: "ready"
+    status: "complete"
     spec: "docs/plan/p18-termination.md"
     acceptance: ["Archive stays visible and applicable obligations and retention are recorded before irreversible steps."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/P18-02.md"]
+    commit_ref: "a61219df921d64a12462edaae6cd0a3e1115de45"
   - id: P19-01
     epic: "P19"
     title: "Implement authoritative cosmetic progression"
