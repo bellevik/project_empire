@@ -124,7 +124,7 @@ tasks:
     status: "blocked"
     spec: "docs/plan/p01-infrastructure.md"
     acceptance: ["Use approved encrypted destination and restore into a separate environment. Record timings and gaps."]
-    evidence: ["tasks/P01-03.md"]
+    evidence: ["tasks/P01-03.md", "docs/runbooks/recovery.md"]
     commit_ref: "7c0d2e065f518e6d1bb639aa8be8584e5f2ec29b"
   - id: P02-01
     epic: "P02"

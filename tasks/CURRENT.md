@@ -4,11 +4,13 @@ The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the so
 
 ## G1 and first experiment decisions
 
-IG04 and IG05 verified rules and defer and the three routine call sites. Both IG03 candidates remain ineligible. The owner approved the private drill categories, designated the current remote-access phone for cellular testing, confirmed Tailscale is new, and can handle the reboot once preflight passes. The second test device, sign-in, bounded WAN scope and approved off-host backup destination are still outstanding. [P21-01](P21-01.md) keeps G1 open on private access/reboot and encrypted off-host restore. The Foundation private desk test met its stop rule and P14-01 remains blocked.
+IG04 and IG05 verified rules and defer and the three routine call sites. Both IG03 candidates remain ineligible. The owner approved the private drill categories, designated the current remote-access phone for cellular testing, confirmed Tailscale is new, and can handle the reboot once preflight passes. The second test device, Tailscale sign-in and bounded WAN scope are outstanding. The owner designated an existing NAS for the synthetic backup. The Mac found one SMB advertisement and awaits a signed-in writable share. [P21-01](P21-01.md) keeps G1 open on private access/reboot and encrypted off-host restore. The Foundation private desk test met its stop rule and P14-01 remains blocked.
 
 Core, the worker, the mock scheduler and development PostgreSQL are stopped. Homebrew installed the Tailscale CLI/daemon and native PostgreSQL 17 tools without starting services. The temporary native cluster was stopped and removed. The development volume retains thirteen migrations. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets. The separate synthetic preview was left visible in the ChatGPT browser on the Mac at `http://127.0.0.1:4311/`.
 
 ## Last verified
+
+- [P01-03](P01-03.md) discovered one SMB service through Bonjour and confirmed there was no mounted network share. Once the owner signs in to the intended NAS share, continue with the [encrypted backup and restore runbook](../docs/runbooks/recovery.md#read-back-and-restore-an-encrypted-backup). The previous preview and operator-recovery checkpoint passed [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/49016746747) at `3a72ca6`.
 
 - [P04-PREVIEW](P04-PREVIEW.md) opened and visually verified the static browser preview with project list, system health and next owner decision. New spend was 0 SEK.
 
