@@ -4,13 +4,13 @@ The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the so
 
 ## Resume with G0 closure
 
-P18-02 is complete locally. The remaining batch is P09-01, P09-02, and P13-01, in that order. Start with [G0](G0.md) to record the owner inputs, verify representative host headroom, and close G0-06. Then begin P09-01 with the [research specification](../docs/plan/p09-research.md).
+P18-02 is complete. The remaining batch is P09-01, P09-02, and P13-01, in that order. Start with [G0](G0.md) to record the owner inputs, verify representative host headroom, and close G0-06. Then begin P09-01 with the [research specification](../docs/plan/p09-research.md).
 
 Core, the worker, the mock scheduler, and PostgreSQL are stopped. The development volume retains thirteen migrations. Restart using the [local development runbook](../docs/runbooks/local-development.md).
 
 ## Last verified
 
-- [P18-02](P18-02.md) passed the full local suite. A synthetic archive retained the obligations, registry, and journal. Lifetime profit reflected a correction posted after archival.
+- [P18-02](P18-02.md) passed the full local suite and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48964804809) at `0da9d98`. A synthetic archive retained the obligations, registry, and journal. Lifetime profit reflected a correction posted after archival.
 
 - [P20-02](P20-02.md) passed the full local suite and development upgrade. The drill held new mock dispatch, surfaced project outcomes and heartbeat gaps, and required a separate operator resume for affected projects. [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48957043066) passed at `d50371e` for the previous batch.
 - [P18-01](P18-01.md) passed the full local suite and the development upgrade. A simulated cap breach paused one project and preserved ledger evidence.
