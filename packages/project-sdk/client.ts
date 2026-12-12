@@ -4,6 +4,7 @@ type Schemas = components['schemas'];
 export type ProjectRegistration = Schemas['ProjectRegistration'];
 export type Heartbeat = Schemas['Heartbeat'];
 export type ProjectEvent = Schemas['Event'];
+export type ProjectLifecycleInput = Schemas['ProjectLifecycleInput'];
 export type CommandInput = Schemas['CommandInput'];
 export type ProjectCommand = Schemas['ProjectCommand'];
 export type CommandAcknowledgement = Schemas['CommandAcknowledgement'];
@@ -19,7 +20,7 @@ export type TreasuryGoalInput = Schemas['TreasuryGoalInput'];
 export type ActionInput = Schemas['ActionInput'];
 export type ActionDecisionInput = Schemas['ActionDecisionInput'];
 
-type RequestBody = ProjectRegistration | Heartbeat | ProjectEvent | CommandInput | CommandAcknowledgement
+type RequestBody = ProjectLifecycleInput | ProjectRegistration | Heartbeat | ProjectEvent | CommandInput | CommandAcknowledgement
   | LedgerEntryInput | LedgerReversalInput | LedgerReconciliationInput | LedgerMonthCloseInput | LedgerPolicyInput
   | TreasuryEvidenceInput | TreasuryWithdrawalInput | TreasuryReversalInput | TreasuryGoalInput | ActionInput | ActionDecisionInput;
 
@@ -82,6 +83,9 @@ export function createCoreClient(token: string, origin = 'http://127.0.0.1:4310'
     sendEvent: (event: ProjectEvent) => request<Schemas['ReportReceipt']>('POST', '/v1/events', event),
     rotateProjectCredential: (id: string) =>
       request<Schemas['ProjectCredential']>('POST', `${projectPath(id)}/credentials/rotate`),
+    getProjectLifecycle: (id: string) => request<Schemas['ProjectLifecycle']>('GET', `${projectPath(id)}/lifecycle`),
+    transitionProjectLifecycle: (id: string, input: ProjectLifecycleInput) =>
+      request<Schemas['ProjectLifecycleReceipt']>('POST', `${projectPath(id)}/lifecycle`, input),
     issueProjectCommand: (id: string, command: CommandInput) =>
       request<ProjectCommand>('POST', `${projectPath(id)}/commands`, command),
     pollProjectCommands: (id: string) =>

@@ -399,7 +399,7 @@
         ],
         "responses": {
           "200": {
-            "description": "At most one unacknowledged, unexpired command for this project, oldest first among visible records.",
+            "description": "At most one unacknowledged, unexpired, unsuperseded command for this project, oldest first among visible records.",
             "content": {
               "application/json": {
                 "schema": {
@@ -483,7 +483,7 @@
             "$ref": "#/components/responses/MissingProject"
           },
           "409": {
-            "description": "This project already used the command ID with different input.",
+            "description": "Command ID conflict or the project requires an explicit lifecycle resume.",
             "content": {
               "application/json": {
                 "schema": {
@@ -594,7 +594,7 @@
             }
           },
           "409": {
-            "description": "The command already has a different outcome.",
+            "description": "Acknowledgement conflict or the command has been superseded.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1863,6 +1863,119 @@
           },
           "500": {
             "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/v1/projects/{id}/lifecycle": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getProjectLifecycle",
+        "responses": {
+          "200": {
+            "description": "Core lifecycle state and latest operator notice.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectLifecycle"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          },
+          "404": {
+            "description": "Project is absent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "transitionProjectLifecycle",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectLifecycleInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Original transition on replay.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectLifecycleReceipt"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Audited Core transition and optional local command.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectLifecycleReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          },
+          "404": {
+            "description": "Project is absent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Transition or replay conflict, or the cap was not reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -5044,6 +5157,160 @@
             "items": {
               "$ref": "#/components/schemas/LifeAwardEvent"
             }
+          }
+        }
+      },
+      "ProjectLifecycleState": {
+        "type": "string",
+        "enum": [
+          "active",
+          "paused",
+          "quarantined",
+          "winding_down",
+          "archived"
+        ]
+      },
+      "ProjectLifecycleInput": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "transition_id",
+              "action"
+            ],
+            "properties": {
+              "transition_id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "format": "uuid"
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "pause",
+                  "quarantine",
+                  "wind_down",
+                  "return_to_paused",
+                  "resume"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "transition_id",
+              "action",
+              "cap_minor",
+              "observed_minor"
+            ],
+            "properties": {
+              "transition_id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "format": "uuid"
+              },
+              "action": {
+                "type": "string",
+                "const": "simulate_budget_breach"
+              },
+              "cap_minor": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000000000
+              },
+              "observed_minor": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000000
+              }
+            }
+          }
+        ]
+      },
+      "ProjectLifecycleReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "project_id",
+          "transition_id",
+          "action",
+          "previous_state",
+          "state",
+          "command_id",
+          "recorded_at"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "transition_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "pause",
+              "simulate_budget_breach",
+              "quarantine",
+              "wind_down",
+              "return_to_paused",
+              "resume"
+            ]
+          },
+          "previous_state": {
+            "$ref": "#/components/schemas/ProjectLifecycleState"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ProjectLifecycleState"
+          },
+          "command_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ProjectLifecycle": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "project_id",
+          "state",
+          "latest_transition"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ProjectLifecycleState"
+          },
+          "latest_transition": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ProjectLifecycleReceipt"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       }

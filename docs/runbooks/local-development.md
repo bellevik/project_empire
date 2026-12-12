@@ -223,3 +223,13 @@ image=$(docker --context desktop-linux compose config --images)
 docker --config .dev/docker-anonymous --host "$socket" pull "$image"
 docker --context desktop-linux compose up -d --pull never --wait --wait-timeout 60 db
 ```
+
+## Pause, quarantine, and restart a project
+
+Use the local operator credential. `GET /v1/projects/{id}/lifecycle` returns the Core state and latest transition notice. Existing registrations start `active`. The legacy project registry response stays compatible with existing adapters.
+
+1. Submit a stable `transition_id` and an `action` to `POST /v1/projects/{id}/lifecycle`. `pause` and `quarantine` restrict one project. `wind_down` moves a restricted project into winding down, and `return_to_paused` reverses that step. `resume` requires a paused or quarantined project. Reuse the same input on retry.
+2. For a synthetic budget drill, use `simulate_budget_breach` with the reviewed `cap_minor` and `observed_minor` as integer minor currency units. Core applies the transition at or above the cap and records both amounts in the transition evidence. The latest transition exposes the operator notice. Real budget monitoring requires a separately approved policy and source.
+3. A transition returns the ID of an expiring local command when the manifest permits it. The adapter still owns execution and reports its outcome through the command acknowledgement route. A null command means local follow-up is required. Core retains original command records, acknowledgements, and ledger evidence. Archived transitions and irreversible wind-down actions belong to P18-02.
+
+The lifecycle change is additive. To roll back application code in development, stop Core and restart the preceding build against the retained schema. Review any restrictive states before restoring a build that predates lifecycle enforcement.

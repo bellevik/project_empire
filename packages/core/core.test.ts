@@ -91,6 +91,7 @@ test('Core on a fresh PostgreSQL database', async (t) => {
       '0009-action-center.sql',
       '0010-life-progression.sql',
       '0011-mock-scheduler.sql',
+      '0012-project-lifecycle.sql',
     ]);
     assert.deepEqual(await migrate(testConfig), []);
     const ready = await app.inject({ url: '/v1/health', headers });
@@ -620,6 +621,7 @@ test('Core on a fresh PostgreSQL database', async (t) => {
       'UPDATE empire_core.ledger_entries SET recognized_on = recognized_on',
       'DELETE FROM empire_core.ledger_entries',
       `TRUNCATE empire_core.events, empire_core.jobs, empire_core.audit_events,
+        empire_core.project_lifecycle_transitions,
         empire_core.ledger_entries, empire_core.ledger_reconciliations`,
     ]) await assert.rejects(pool.query(sql), { code: '55000' });
     const { rows } = await pool.query(`
@@ -1518,6 +1520,92 @@ test('Core on a fresh PostgreSQL database', async (t) => {
     assert.ok(earned(diversified, 'diversification'));
     assert.equal(earned(diversified, 'the-corporation'), null);
     await assert.rejects(lifePool.query('DELETE FROM empire_core.life_achievement_events'), { code: '55000' });
+  });
+  await t.test('pauses only the affected project on an operator-approved synthetic cap breach', async (t) => {
+    const server = buildApp(new Pool(testConfig), token);
+    t.after(() => server.close());
+    const origin = await server.listen({ host: '127.0.0.1', port: 0 });
+    const operator = createCoreClient(token, origin);
+    const controlled = 'synthetic-lifecycle-controls';
+    const manifest = (await operator.getProject('synthetic-adapter')).manifest!;
+    await operator.registerProject({ id: controlled, name: controlled,
+      manifest: { ...manifest, permitted_controls: ['pause', 'resume'] } });
+    const adapter = createCoreClient((await operator.rotateProjectCredential(controlled)).token, origin);
+    const otherBefore = await operator.getProjectLifecycle(project.id);
+    const ledgerBefore = await pool.query(`
+      SELECT 'journal' AS source, to_jsonb(entry) AS data FROM empire_core.ledger_entries AS entry
+      UNION ALL SELECT 'match', to_jsonb(match) FROM empire_core.ledger_reconciliations AS match
+      UNION ALL SELECT 'close', to_jsonb(closed) FROM empire_core.ledger_month_closes AS closed
+      ORDER BY 1, 2
+    `);
+    assert.ok(ledgerBefore.rowCount);
+    const http = (status: number) => (error: unknown) => error instanceof CoreApiError && error.status === status;
+    const breach = { transition_id: randomUUID(), action: 'simulate_budget_breach', cap_minor: 10_000,
+      observed_minor: 10_000 } as const;
+    await assert.rejects(adapter.transitionProjectLifecycle(controlled, breach), http(401));
+    await assert.rejects(adapter.getProjectLifecycle(controlled), http(401));
+    await assert.rejects(operator.transitionProjectLifecycle(controlled, { ...breach, observed_minor: 9_999 }), http(409));
+    assert.deepEqual(await operator.getProjectLifecycle(controlled), {
+      project_id: controlled, state: 'active', latest_transition: null,
+    });
+    const stale = await operator.issueProjectCommand(controlled, { command_id: randomUUID(), type: 'resume', ttl_seconds: 300 });
+    const paused = await Promise.all([
+      operator.transitionProjectLifecycle(controlled, breach), operator.transitionProjectLifecycle(controlled, breach),
+    ]);
+    assert.deepEqual(paused[0], paused[1]);
+    const [pause] = paused;
+    assert.equal(pause.previous_state, 'active');
+    assert.equal(pause.state, 'paused');
+    assert.ok(pause.command_id);
+    assert.deepEqual((await operator.getProjectLifecycle(controlled)).latest_transition, pause);
+    assert.deepEqual(await operator.getProjectLifecycle(project.id), otherBefore);
+    assert.deepEqual(await adapter.pollProjectCommands(controlled).then(({ commands }) => commands.map(({ command_id }) => command_id)),
+      [pause.command_id]);
+    await assert.rejects(adapter.acknowledgeProjectCommand(controlled, stale.command_id, { outcome: 'applied' }), http(409));
+    await adapter.acknowledgeProjectCommand(controlled, pause.command_id, { outcome: 'applied' });
+    await assert.rejects(operator.transitionProjectLifecycle(controlled, { ...breach, observed_minor: 10_001 }), http(409));
+    await assert.rejects(operator.issueProjectCommand(controlled, { command_id: randomUUID(), type: 'resume', ttl_seconds: 300 }), http(409));
+
+    const advance = (action: 'quarantine' | 'wind_down' | 'return_to_paused' | 'resume') =>
+      operator.transitionProjectLifecycle(controlled, { transition_id: randomUUID(), action });
+    assert.equal((await advance('quarantine')).state, 'quarantined');
+    assert.equal((await advance('wind_down')).state, 'winding_down');
+    await assert.rejects(advance('resume'), http(409));
+    assert.equal((await advance('return_to_paused')).state, 'paused');
+    const resumed = await advance('resume');
+    assert.equal(resumed.state, 'active');
+    assert.ok(resumed.command_id);
+    assert.equal((await adapter.pollProjectCommands(controlled)).commands[0]?.type, 'resume');
+    await adapter.acknowledgeProjectCommand(controlled, resumed.command_id, { outcome: 'applied' });
+    assert.deepEqual(await operator.transitionProjectLifecycle(controlled, breach), pause);
+    assert.equal((await operator.getProjectLifecycle(controlled)).state, 'active');
+    assert.equal((await pool.query(`
+      SELECT 1 FROM empire_core.audit_events WHERE project_id = $1 AND action = 'project.lifecycle.simulate_budget_breach'
+        AND actor = 'local-operator'
+    `, [controlled])).rowCount, 1);
+    assert.deepEqual((await pool.query(`
+      SELECT 'journal' AS source, to_jsonb(entry) AS data FROM empire_core.ledger_entries AS entry
+      UNION ALL SELECT 'match', to_jsonb(match) FROM empire_core.ledger_reconciliations AS match
+      UNION ALL SELECT 'close', to_jsonb(closed) FROM empire_core.ledger_month_closes AS closed
+      ORDER BY 1, 2
+    `)).rows, ledgerBefore.rows);
+    const manual = (action: 'pause' | 'resume') =>
+      operator.transitionProjectLifecycle(project.id, { transition_id: randomUUID(), action });
+    assert.equal((await manual('pause')).command_id, null);
+    const manualResume = await manual('resume');
+    assert.equal(manualResume.state, 'active');
+    assert.equal(manualResume.command_id, null);
+    await pool.query(`
+      ALTER TABLE empire_core.audit_events ADD CONSTRAINT synthetic_lifecycle_failure
+      CHECK (action <> 'project.lifecycle.pause') NOT VALID
+    `);
+    try {
+      await assert.rejects(operator.transitionProjectLifecycle(controlled, { transition_id: randomUUID(), action: 'pause' }), http(500));
+      assert.equal((await operator.getProjectLifecycle(controlled)).state, 'active');
+      assert.deepEqual(await adapter.pollProjectCommands(controlled), { commands: [] });
+    } finally {
+      await pool.query('ALTER TABLE empire_core.audit_events DROP CONSTRAINT synthetic_lifecycle_failure');
+    }
   });
 
 });

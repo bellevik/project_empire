@@ -1,7 +1,8 @@
 import type { FastifyInstance } from 'fastify';
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import contract from '../../docs/contracts/core.openapi.json' with { type: 'json' };
 import type { components } from '../project-sdk/schema.ts';
+import { inTransaction } from './project-control.ts';
 import { projectParams } from './project-credentials.ts';
 
 type Schemas = components['schemas'];
@@ -21,44 +22,52 @@ const receiptFields = 'id AS command_id, outcome, acknowledged_at';
 const path = '/v1/projects/:id/commands';
 const projectOnly = { projectAccess: 'required' } as const;
 
+export async function insertProjectCommand(client: PoolClient, id: string, command: CommandInput) {
+  const { rows: [created] } = await client.query<CommandRow>(`
+    WITH issued AS (
+      INSERT INTO empire_core.project_commands
+        (project_id, id, type, ttl_seconds, created_at, expires_at)
+      SELECT id, $2, $3, $4::integer, statement_timestamp(),
+        statement_timestamp() + $4::integer * interval '1 second'
+      FROM empire_core.projects
+      WHERE id = $1 AND (manifest->'permitted_controls') ? $3
+      ON CONFLICT (project_id, id) DO NOTHING
+      RETURNING *
+    ), audited AS (
+      INSERT INTO empire_core.audit_events (action, project_id, actor, command_id, provenance)
+      SELECT 'project.command.issued', project_id, 'local-operator', id, 'core-commands' FROM issued
+    )
+    SELECT ${fields} FROM issued
+  `, [id, command.command_id, command.type, command.ttl_seconds]);
+  return created;
+}
+
 export function registerCommandRoutes(app: FastifyInstance, pool: Pool) {
   app.post<{ Params: ProjectPath; Body: CommandInput }>(path, {
     schema: { params: projectParams, body: CommandInput },
   }, async (request, reply) => {
     const { id } = request.params;
     const { command_id, type, ttl_seconds } = request.body;
-    const { rows: [created] } = await pool.query<CommandRow>(`
-      WITH issued AS (
-        INSERT INTO empire_core.project_commands
-          (project_id, id, type, ttl_seconds, created_at, expires_at)
-        SELECT id, $2, $3, $4::integer, statement_timestamp(),
-          statement_timestamp() + $4::integer * interval '1 second'
-        FROM empire_core.projects
-        WHERE id = $1 AND (manifest->'permitted_controls') ? $3
-        ON CONFLICT (project_id, id) DO NOTHING
-        RETURNING *
-      ), audited AS (
-        INSERT INTO empire_core.audit_events (action, project_id, actor, command_id, provenance)
-        SELECT 'project.command.issued', project_id, 'local-operator', id, 'core-commands' FROM issued
-      )
-      SELECT ${fields} FROM issued
-    `, [id, command_id, type, ttl_seconds]);
-    if (created) return reply.code(201).send(created);
-
-    // Read after any competing insert has committed.
-    const { rows: [existing] } = await pool.query<CommandRow & { identical: boolean }>(`
-      SELECT ${fields}, (type = $3 AND ttl_seconds = $4) AS identical
-      FROM empire_core.project_commands WHERE project_id = $1 AND id = $2
-    `, [id, command_id, type, ttl_seconds]);
-    if (existing) {
-      const { identical, ...command } = existing;
-      if (identical) return command;
-      return reply.code(409).send({ error: 'command_id_conflict' });
-    }
-
-    const { rowCount } = await pool.query('SELECT 1 FROM empire_core.projects WHERE id = $1', [id]);
-    if (!rowCount) return reply.code(404).send({ error: 'project_not_found' });
-    return reply.code(403).send({ error: 'command_not_permitted' });
+    const result = await inTransaction(pool, async (client) => {
+      const { rows: [project] } = await client.query<{ lifecycle_state: string }>(`
+        SELECT lifecycle_state FROM empire_core.projects WHERE id = $1 FOR UPDATE
+      `, [id]);
+      if (!project) return { status: 404, body: { error: 'project_not_found' } };
+      const { rows: [existing] } = await client.query<CommandRow & { identical: boolean }>(`
+        SELECT ${fields}, (type = $3 AND ttl_seconds = $4) AS identical
+        FROM empire_core.project_commands WHERE project_id = $1 AND id = $2
+      `, [id, command_id, type, ttl_seconds]);
+      if (existing) {
+        const { identical, ...command } = existing;
+        return identical ? { status: 200, body: command } : { status: 409, body: { error: 'command_id_conflict' } };
+      }
+      if (type === 'resume' && project.lifecycle_state !== 'active') {
+        return { status: 409, body: { error: 'lifecycle_resume_required' } };
+      }
+      const created = await insertProjectCommand(client, id, request.body);
+      return created ? { status: 201, body: created } : { status: 403, body: { error: 'command_not_permitted' } };
+    });
+    return reply.code(result.status).send(result.body);
   });
 
   app.get<{ Params: ProjectPath }>(path, {
@@ -70,7 +79,7 @@ export function registerCommandRoutes(app: FastifyInstance, pool: Pool) {
     }
     const { rows } = await pool.query<CommandRow>(`
       SELECT ${fields} FROM empire_core.project_commands
-      WHERE project_id = $1 AND outcome IS NULL AND expires_at > clock_timestamp()
+      WHERE project_id = $1 AND outcome IS NULL AND superseded_at IS NULL AND expires_at > clock_timestamp()
       ORDER BY created_at, id LIMIT 1
     `, [id]);
     return reply.header('Cache-Control', 'no-store').send({ commands: rows });
@@ -95,7 +104,7 @@ export function registerCommandRoutes(app: FastifyInstance, pool: Pool) {
     const { rows: [receipt] } = await pool.query<AcknowledgementRow>(`
       WITH locked AS MATERIALIZED (
         SELECT project_id, id, expires_at FROM empire_core.project_commands
-        WHERE project_id = $1 AND id = $2 AND outcome IS NULL
+        WHERE project_id = $1 AND id = $2 AND outcome IS NULL AND superseded_at IS NULL
         FOR UPDATE
       ), checked AS MATERIALIZED (
         SELECT *, clock_timestamp() AS checked_at FROM locked
@@ -115,12 +124,16 @@ export function registerCommandRoutes(app: FastifyInstance, pool: Pool) {
     `, [id, commandId, outcome]);
     if (receipt) return reply.code(201).send(receipt);
 
-    const { rows: [existing] } = await pool.query<{ outcome: Acknowledgement['outcome'] | null; acknowledged_at: Date | null; command_id: string }>(`
-      SELECT ${receiptFields} FROM empire_core.project_commands WHERE project_id = $1 AND id = $2
+    const { rows: [existing] } = await pool.query<{ outcome: Acknowledgement['outcome'] | null; acknowledged_at: Date | null; command_id: string; superseded_at: Date | null }>(`
+      SELECT ${receiptFields}, superseded_at FROM empire_core.project_commands WHERE project_id = $1 AND id = $2
     `, [id, commandId]);
     if (!existing) return reply.code(404).send({ error: 'command_not_found' });
-    if (existing.outcome === outcome) return existing;
+    if (existing.outcome === outcome) {
+      const { superseded_at: _, ...original } = existing;
+      return original;
+    }
     if (existing.outcome !== null) return reply.code(409).send({ error: 'acknowledgement_conflict' });
+    if (existing.superseded_at) return reply.code(409).send({ error: 'command_superseded' });
     return reply.code(410).send({ error: 'command_expired' });
   });
 }

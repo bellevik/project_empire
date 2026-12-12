@@ -11,6 +11,7 @@ import { registerLedgerReports } from './ledger-report.ts';
 import { registerLifeRoutes } from './life.ts';
 import { registerCommandRoutes } from './project-commands.ts';
 import { projectParams, registerProjectCredentials } from './project-credentials.ts';
+import { registerLifecycleRoutes } from './project-lifecycle.ts';
 import { registerReportRoutes } from './reports.ts';
 import { registerTreasuryRoutes } from './treasury.ts';
 
@@ -63,7 +64,7 @@ export function buildApp(pool: Pool, token: string, logger: boolean | Writable =
       await pool.query(`
         SELECT 1 FROM empire_core.projects, empire_core.audit_events,
           empire_core.jobs, empire_core.events, empire_core.project_reports,
-          empire_core.project_credentials, empire_core.project_commands, empire_core.ledger_entries,
+          empire_core.project_credentials, empire_core.project_commands, empire_core.project_lifecycle_transitions, empire_core.ledger_entries,
           empire_core.ledger_reconciliations, empire_core.ledger_month_closes,
           empire_core.ledger_reporting_policies, empire_core.treasury_evidence, empire_core.treasury_withdrawals,
           empire_core.treasury_goals, empire_core.treasury_goal_revisions, empire_core.treasury_goal_notices,
@@ -130,6 +131,7 @@ export function buildApp(pool: Pool, token: string, logger: boolean | Writable =
   registerReportRoutes(app, pool);
   registerActionRoutes(app, pool, actionDestinations);
   registerCommandRoutes(app, pool);
+  registerLifecycleRoutes(app, pool);
   registerLedgerRoutes(app, pool);
   registerLedgerReconciliation(app, pool);
   registerLedgerReports(app, pool);

@@ -484,6 +484,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/projects/{id}/lifecycle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get: operations["getProjectLifecycle"];
+        put?: never;
+        post: operations["transitionProjectLifecycle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1097,6 +1115,39 @@ export interface components {
             rules: components["schemas"]["LifeRule"][];
             history: components["schemas"]["LifeAwardEvent"][];
         };
+        /** @enum {string} */
+        ProjectLifecycleState: "active" | "paused" | "quarantined" | "winding_down" | "archived";
+        ProjectLifecycleInput: {
+            /** Format: uuid */
+            transition_id: string;
+            /** @enum {string} */
+            action: "pause" | "quarantine" | "wind_down" | "return_to_paused" | "resume";
+        } | {
+            /** Format: uuid */
+            transition_id: string;
+            /** @constant */
+            action: "simulate_budget_breach";
+            cap_minor: number;
+            observed_minor: number;
+        };
+        ProjectLifecycleReceipt: {
+            project_id: string;
+            /** Format: uuid */
+            transition_id: string;
+            /** @enum {string} */
+            action: "pause" | "simulate_budget_breach" | "quarantine" | "wind_down" | "return_to_paused" | "resume";
+            previous_state: components["schemas"]["ProjectLifecycleState"];
+            state: components["schemas"]["ProjectLifecycleState"];
+            /** Format: uuid */
+            command_id: string | null;
+            /** Format: date-time */
+            recorded_at: string;
+        };
+        ProjectLifecycle: {
+            project_id: string;
+            state: components["schemas"]["ProjectLifecycleState"];
+            latest_transition: components["schemas"]["ProjectLifecycleReceipt"] | null;
+        };
     };
     responses: {
         /** @description Request validation failed. */
@@ -1424,7 +1475,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description At most one unacknowledged, unexpired command for this project, oldest first among visible records. */
+            /** @description At most one unacknowledged, unexpired, unsuperseded command for this project, oldest first among visible records. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1492,7 +1543,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["MissingProject"];
-            /** @description This project already used the command ID with different input. */
+            /** @description Command ID conflict or the project requires an explicit lifecycle resume. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1560,7 +1611,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description The command already has a different outcome. */
+            /** @description Acknowledgement conflict or the command has been superseded. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2516,6 +2567,96 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    getProjectLifecycle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Core lifecycle state and latest operator notice. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectLifecycle"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description Project is absent. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    transitionProjectLifecycle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectLifecycleInput"];
+            };
+        };
+        responses: {
+            /** @description Original transition on replay. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectLifecycleReceipt"];
+                };
+            };
+            /** @description Audited Core transition and optional local command. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectLifecycleReceipt"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description Project is absent. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Transition or replay conflict, or the cap was not reached. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             500: components["responses"]["Unexpected"];
         };
     };
