@@ -330,10 +330,10 @@ tasks:
     depends_on: ["G0-06"]
     risk: "owner"
     estimated_hours: 4
-    status: "queued"
+    status: "blocked"
     spec: "docs/plan/p07-investments.md"
     acceptance: ["Identify the owner-approved interface and document data, risk controls and freshness."]
-    evidence: []
+    evidence: ["tasks/P07-01.md"]
     commit_ref: null
   - id: P07-02
     epic: "P07"
@@ -506,10 +506,10 @@ tasks:
     depends_on: ["P16-01", "IG04", "G0-06"]
     risk: "security"
     estimated_hours: 9
-    status: "queued"
+    status: "blocked"
     spec: "docs/plan/p16-orchestration.md"
     acceptance: ["Check official CLI support, run one harmless task, and verify quota pause and estimated usage handling."]
-    evidence: []
+    evidence: ["tasks/P16-02.md"]
     commit_ref: null
   - id: P17-01
     epic: "P17"
@@ -605,10 +605,10 @@ tasks:
     depends_on: ["P01-02", "P01-03", "P20-02"]
     risk: "security"
     estimated_hours: 7
-    status: "queued"
+    status: "blocked"
     spec: "docs/plan/p20-sentinel.md"
     acceptance: ["Exercise restore, reboot and lost-device recovery; record observed RPO/RTO and gaps."]
-    evidence: []
+    evidence: ["tasks/P20-03.md", "docs/runbooks/recovery.md"]
     commit_ref: null
   - id: P21-01
     epic: "P21"

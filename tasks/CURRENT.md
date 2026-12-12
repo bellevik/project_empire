@@ -4,11 +4,17 @@ The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the so
 
 ## G1 and first experiment decisions
 
-IG04 and IG05 have verified the rules and defer baseline and its three routine call sites. Continue with the P13-02 decision packet and the G1 evidence review. Both IG03 candidates remain ineligible. P01-02 and P01-03 approval is pending for private access, device tests, the encrypted off-host destination and any credential access, and a reboot window. G1 remains open.
+IG04 and IG05 verified rules and defer and the three routine call sites. Both IG03 candidates remain ineligible. The owner approved the categories of private drills. The named tailnet and test devices, bounded WAN check, approved backup destination and key, and reboot window still need to be established. [P21-01](P21-01.md) reviewed the G1 evidence and keeps G1 open on those two operational checks. The [P13-02](P13-02.md) experiment selection remains pending.
 
 Core, the worker, the mock scheduler and development PostgreSQL are stopped. The local rehearsal used two temporary databases and left the development volume intact. The database volume retains thirteen migrations. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets.
 
 ## Last verified
+
+- [P20-03](P20-03.md) prepared the restore, reboot and lost-device runbook. The encrypted local restore remains the only timed restore. Operational RPO and RTO are unverified.
+
+- [P16-02](P16-02.md) verified CLI version 0.177.1 and help, reviewed the official documentation, and passed mock quota deferral, durable pause and unknown-usage checks. The full local suite passed with 35 Node, eight worker and 15 research tests. [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48996694430) passed at the opening tip `e845aba`.
+
+- [P07-01](P07-01.md) inspected Empire's reporting contract and searched available repository metadata. The owner-confirmed source contract remains missing.
 
 - [P13-02](P13-02.md) replayed both independently reviewed proposals in the working research store and twice in a fresh store. Both commercial screens remain at needs review and all six forecasts are unsupported.
 
@@ -51,5 +57,6 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Open items
 
-- Record the owner's P13-02 decision with its exact scope when supplied. Automated Codex dispatch requires later verification and approval.
-- P20-03 depends on P01-02 and P01-03. P16-02 depends on IG04 and G0-06. P04-01 depends on P01-02, with P05-02 and P19-02 following P04-01.
+- Resume with [P01-02](P01-02.md) and [P01-03](P01-03.md) when the resources are available, and capture overlapping P20-03 observations once. P04-01 depends on P01-02, with P05-02 and P19-02 following P04-01.
+- Record an explicit P13-02 selection before the private test. P14-01 needs a passing test and separate local prototype approval.
+- P16-02 needs explicit real dispatch approval, authorized subscription access and a verified usage and reset snapshot. P07-01 needs the owner-designated existing repository or redacted contract.
