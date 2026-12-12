@@ -250,3 +250,29 @@ The archive uses the existing lifecycle and journal tables. Rolling back Core co
 3. Clear the identified incident through `POST /v1/sentinel/incidents/{id}/clear`. Clearing releases the Sentinel hold, leaves independent scheduler usage pauses in effect, and leaves each project's lifecycle restricted until explicitly reviewed and resumed. A repeated request for an older incident cannot clear a newer one. Financial systems retain their own safety policies.
 
 The Sentinel migration adds tables and a heartbeat lookup index. Keep incident history when rolling code back. Review and clear a drill through the current build before switching to a build that lacks Sentinel enforcement.
+
+## Record local research evidence
+
+The research CLI uses Python 3.11 and a separate SQLite database at `.dev/research.sqlite3`. Use `--db` before the subcommand to select a separate file for fixtures. Record source URLs, dates, terms status, and a factual summary or permitted excerpt. Each record links one observation to a claim as `supports` or `contradicts`, with `low`, `medium`, or `high` confidence.
+
+```sh
+python3 -B packages/research/cli.py --db .dev/research-example.sqlite3 record <<'JSON'
+{
+  "source": {
+    "url": "https://evidence.example/catalogue",
+    "title": "Synthetic catalogue",
+    "retrieved_on": "2026-12-12",
+    "published_on": null,
+    "terms_status": "unknown",
+    "kind": "summary",
+    "text": "The synthetic catalogue contains a desk toolkit."
+  },
+  "claim": "This catalogue contains a desk toolkit.",
+  "stance": "supports",
+  "confidence": "medium"
+}
+JSON
+python3 -B packages/research/cli.py --db .dev/research-example.sqlite3 claim CLAIM_ID
+```
+
+Use the returned `claim_id` to see the observations and any contradiction. The CLI stores URLs as provenance and reads submitted text as data. Use `permitted` terms for excerpts. Host case, default ports, and fragments normalize to one source URL. Query strings and path case retain their source identity. Identical text within a content kind shares one stored document across observations, and each observation retains its own attribution and dates. To preserve the database when rolling back, stop the CLI and retain the SQLite file.

@@ -11,7 +11,7 @@
     "core:worker": "node packages/core/worker.ts",
     "scheduler:mock": "node packages/scheduler/mock.ts",
     "contract:types": "openapi-typescript docs/contracts/core.openapi.json --output packages/project-sdk/schema.ts",
-    "check": "npm run contract:types -- --check && tsc && npm test && python3 -m unittest discover -s packages/intelligence-gateway/worker",
+    "check": "npm run contract:types -- --check && tsc && npm test && python3 -m unittest discover -s packages/intelligence-gateway/worker && python3 -m unittest discover -s packages/research",
     "test": "node --test packages/core/core.test.ts packages/intelligence-gateway/routing.test.ts packages/scheduler/scheduler.test.ts"
   },
   "dependencies": {

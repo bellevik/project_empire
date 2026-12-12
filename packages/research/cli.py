@@ -1,0 +1,57 @@
+"""Operator entry point for the local research database."""
+
+import argparse
+from contextlib import closing
+import json
+import sqlite3
+import sys
+
+from store import claim_report, open_store, record_evidence
+
+MAX_INPUT_BYTES = 64 * 1024
+
+
+def unique_object(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("JSON object has duplicate keys")
+    return result
+
+
+def unrecognized_constant(_value):
+    raise ValueError("JSON numbers must be finite")
+
+
+def read_input():
+    raw = sys.stdin.buffer.read(MAX_INPUT_BYTES + 1)
+    if len(raw) > MAX_INPUT_BYTES:
+        raise ValueError("JSON input exceeds 64 KiB")
+    try:
+        return json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object, parse_constant=unrecognized_constant)
+    except (UnicodeError, json.JSONDecodeError, RecursionError):
+        raise ValueError("Expected one UTF-8 JSON document") from None
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--db", default=".dev/research.sqlite3")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("record", help="record one JSON evidence observation from stdin")
+    report = commands.add_parser("claim", help="show a claim and its evidence")
+    report.add_argument("claim_id")
+    args = parser.parse_args()
+    try:
+        with closing(open_store(args.db)) as db:
+            if args.command == "record":
+                result = record_evidence(db, read_input())
+            else:
+                result = claim_report(db, args.claim_id)
+        print(json.dumps(result, ensure_ascii=True, indent=2))
+    except ValueError as error:
+        parser.exit(2, f"{error}\n")
+    except (OSError, sqlite3.Error):
+        parser.exit(1, "Could not read or write the local research store\n")
+
+
+if __name__ == "__main__":
+    main()
