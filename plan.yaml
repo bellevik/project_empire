@@ -374,18 +374,18 @@ tasks:
     depends_on: ["G0-06"]
     risk: "local"
     estimated_hours: 6
-    status: "ready"
+    status: "complete"
     spec: "docs/plan/p09-research.md"
     acceptance: ["Persist traceable evidence and contradictions, and deduplicate representative sources."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/P09-01.md"]
+    commit_ref: "a224a80e0a5ba4ca057dc8b63d8ca2b5a7cbd770"
   - id: P09-02
     epic: "P09"
     title: "Add bounded research collection and triage"
     depends_on: ["P09-01", "IG02"]
     risk: "local"
     estimated_hours: 8
-    status: "queued"
+    status: "ready"
     spec: "docs/plan/p09-research.md"
     acceptance: ["Exercise budget cap, injection resistance and cheap-filter quality review."]
     evidence: []
