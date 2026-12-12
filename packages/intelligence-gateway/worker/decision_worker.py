@@ -1,10 +1,13 @@
 """Local JSON Lines worker for advisory, deterministic decisions."""
 
+import hashlib
 import json
 import math
+import os
 import re
 import sys
 import time
+from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Callable, Literal, TypedDict
 
@@ -188,7 +191,7 @@ def response(started: int, reason: str, *, request_id: str | None = None,
         "request_id": request_id,
         "status": status,
         "decision": result["decision"] if result else None,
-        "scores": result["scores"] if result else {},
+        "scores": result["scores"].copy() if result else {},
         "score_semantics": "raw" if result else None,
         "model": "rules" if provider_ran else None,
         "model_version": RULES_VERSION if provider_ran else None,
@@ -241,7 +244,77 @@ def unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
     return result
 
 
-def serve() -> None:
+def host_busy() -> bool:
+    try:
+        return os.getloadavg()[0] >= (os.cpu_count() or 1)
+    except OSError:
+        return True
+
+
+class RulesGateway:
+    """Local advisory gateway with a bounded cache for one trusted project scope."""
+
+    def __init__(self, project_id: str, *, pressure: Callable[[], bool] = host_busy,
+                 provider: Provider = classify_with_rules):
+        if not IDENTIFIER.fullmatch(project_id):
+            raise ValueError("Invalid gateway scope")
+        self.project_id = project_id
+        self.pressure = pressure
+        self.provider = provider
+        self.cache: OrderedDict[str, ProviderDecision] = OrderedDict()
+
+    def evaluate(self, value: object) -> dict:
+        started = time.monotonic_ns()
+        try:
+            request = parse_request(value)
+        except (ValueError, RecursionError):
+            return response(started, "invalid_request", validation_status="invalid_request")
+        if value["project_id"] != self.project_id:
+            return response(started, "scope_denied", validation_status="invalid_request")
+
+        supported = request.task_type in RULES
+        cache_hit = False
+        if request.deadline_ms <= time.time_ns() // 1_000_000:
+            reply = response(started, "deadline_exceeded", request_id=request.request_id)
+        elif not supported:
+            reply = response(started, "unsupported_task", request_id=request.request_id)
+        elif self.pressure() is not False:
+            reply = response(started, "resource_pressure", request_id=request.request_id)
+        else:
+            normalized = [
+                self.project_id, request.task_type, SCHEMA_VERSION, POLICY_VERSION,
+                "rules", RULES_VERSION, value["question"], request.context,
+            ]
+            fingerprint = hashlib.sha256(json.dumps(
+                normalized, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
+            ).encode()).hexdigest()
+            cached = self.cache.get(fingerprint)
+            cache_hit = cached is not None
+            reply = decide(value, self.provider if cached is None else lambda _: cached)
+            if reply["status"] == "decision":
+                # Only exact rules evidence is eligible. A valid distribution alone is insufficient.
+                result = {"decision": reply["decision"], "scores": reply["scores"]}
+                if not cache_hit and self.provider is not classify_with_rules and classify_with_rules(request) != result:
+                    reply = response(started, "unverified_rules_output", request_id=request.request_id,
+                                     provider_ran=True, validation_status="invalid_provider_output")
+                else:
+                    self.cache[fingerprint] = {"decision": result["decision"], "scores": result["scores"].copy()}
+                    self.cache.move_to_end(fingerprint)
+                    if len(self.cache) > 128:
+                        self.cache.popitem(last=False)
+
+        reply["audit"] = {
+            "task_type": request.task_type if supported else None,
+            "selected_provider": reply["route"],
+            "outcome": "accepted" if reply["status"] == "decision" else "defer",
+            "reason": reply["reason"],
+            "cache_hit": cache_hit,
+            "cost_sek_minor": 0,
+        }
+        return reply
+
+
+def serve(evaluate: Callable[[object], dict] = decide) -> None:
     stream = sys.stdin.buffer
     while frame := stream.readline(MAX_FRAME_BYTES + 1):
         started = time.monotonic_ns()
@@ -256,9 +329,14 @@ def serve() -> None:
             except (ValueError, RecursionError):
                 reply = response(started, "invalid_json", validation_status="invalid_request")
             else:
-                reply = decide(value)
+                reply = evaluate(value)
         print(json.dumps(reply, allow_nan=False, separators=(",", ":")), flush=True)
 
 
 if __name__ == "__main__":
-    serve()
+    if len(sys.argv) == 3 and sys.argv[1] == "--gateway":
+        serve(RulesGateway(sys.argv[2]).evaluate)
+    elif len(sys.argv) == 1:
+        serve()
+    else:
+        sys.exit("Usage: decision_worker.py [--gateway PROJECT_ID]")

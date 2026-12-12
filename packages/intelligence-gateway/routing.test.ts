@@ -70,3 +70,12 @@ test('unknown or forbidden action types do not select even an available provider
     }, taskType);
   }
 });
+
+test('exhausted manual Codex quota defers without substituting another provider', () => {
+  const observations = {codex: eligible, rules: eligible, 'local-encoder': eligible};
+  const options = {manualCodex: true, codexQuotaAvailable: false};
+  assert.deepEqual(routeTask('implementation.complex', observations, options), {
+    kind: 'defer', policyVersion: routingPolicyVersion, reason: 'codex_quota_exhausted',
+  });
+  assert.equal(routeTask('logs.severity', observations, options).kind, 'selected');
+});

@@ -2,7 +2,7 @@ export const routingPolicyVersion = 1;
 
 type ProviderId = 'script' | 'rules' | 'local-embedding' | 'local-encoder' | 'codex';
 type RiskClass = 'read_only' | 'advisory';
-type DeferReason = 'unknown_task' | 'no_eligible_provider';
+type DeferReason = 'unknown_task' | 'no_eligible_provider' | 'codex_quota_exhausted';
 
 interface TaskPolicy {
   // Candidates are listed in increasing intelligence tier and cost.
@@ -82,7 +82,8 @@ type Route =
 export function routeTask(
   taskType: string,
   observations: MockProviderObservations,
-  {manualCodex = false}: {manualCodex?: boolean} = {},
+  {manualCodex = false, codexQuotaAvailable = true}:
+    {manualCodex?: boolean; codexQuotaAvailable?: boolean} = {},
 ): Route {
   const policy = registry.get(taskType);
   if (!policy) {
@@ -91,6 +92,9 @@ export function routeTask(
 
   for (const provider of policy.providers) {
     if (provider === 'codex' && manualCodex !== true) continue;
+    if (provider === 'codex' && codexQuotaAvailable !== true) {
+      return {kind: 'defer', policyVersion: routingPolicyVersion, reason: 'codex_quota_exhausted'};
+    }
 
     const observation = observations[provider];
     if (

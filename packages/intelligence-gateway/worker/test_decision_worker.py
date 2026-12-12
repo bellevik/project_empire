@@ -5,7 +5,7 @@ import time
 import unittest
 from pathlib import Path
 
-from decision_worker import MAX_CONTEXT_BYTES, MAX_FRAME_BYTES, decide
+from decision_worker import MAX_CONTEXT_BYTES, MAX_FRAME_BYTES, RulesGateway, decide
 
 WORKER = Path(__file__).with_name("decision_worker.py")
 FIXTURES = Path(__file__).resolve().parents[3] / "tasks/fixtures/intelligence-smoke.json"
@@ -24,7 +24,7 @@ def request(task_type="logs.severity", labels=("routine", "alert"), kind="choice
     }
 
 
-def run_worker(frames: bytes) -> list[dict]:
+def run_worker(frames: bytes, *options: str) -> list[dict]:
     offline_worker = """
 import runpy
 import sys
@@ -33,11 +33,15 @@ def deny_external_access(event, args):
     if event.startswith("socket.") or event in ("subprocess.Popen", "os.system"):
         raise RuntimeError("External access is disabled during the worker test")
 
+from unittest.mock import patch
 sys.addaudithook(deny_external_access)
-runpy.run_path(sys.argv[1], run_name="__main__")
+path, *options = sys.argv[1:]
+sys.argv = [path, *options]
+with patch("os.getloadavg", return_value=(0.0, 0.0, 0.0)):
+    runpy.run_path(path, run_name="__main__")
 """
     run = subprocess.run(
-        [sys.executable, "-I", "-B", "-c", offline_worker, str(WORKER)],
+        [sys.executable, "-I", "-B", "-c", offline_worker, str(WORKER), *options],
         input=frames, capture_output=True, check=True, timeout=5, env={},
     )
     if run.stderr:
@@ -143,6 +147,74 @@ class DecisionWorkerTest(unittest.TestCase):
             "invalid_json", "invalid_json", "invalid_json", "invalid_json", "frame_too_large", "classified",
         ])
         self.assertEqual(replies[-1]["decision"], "alert")
+
+
+class RulesGatewayTest(unittest.TestCase):
+    def test_scoped_cache_hits_preserve_envelopes_and_are_bypassed_under_pressure(self):
+        busy = False
+        gateway = RulesGateway("synthetic-project", pressure=lambda: busy)
+        first = request(context={"event": "backup_overdue", "source": "synthetic input"})
+        second = {**first, "request_id": "test-002", "context": dict(reversed(list(first["context"].items())))}
+        cold = gateway.evaluate(first)
+        self.assertFalse(cold["audit"]["cache_hit"])
+        self.assertNotIn("synthetic input", json.dumps(cold))
+        cold["scores"]["alert"] = 0
+        hit = gateway.evaluate(second)
+        self.assertTrue(hit["audit"]["cache_hit"])
+        self.assertEqual((hit["request_id"], hit["scores"]["alert"]), ("test-002", 1))
+        self.assertEqual(gateway.evaluate({**second, "project_id": "other-project"})["reason"], "scope_denied")
+        other = RulesGateway("other-project", pressure=lambda: False)
+        self.assertFalse(other.evaluate({**second, "project_id": "other-project"})["audit"]["cache_hit"])
+        self.assertEqual(gateway.evaluate({**second, "deadline_ms": 1})["reason"], "deadline_exceeded")
+        self.assertEqual(gateway.evaluate({**second, "policy_version": 2})["reason"], "invalid_request")
+        definitions = request(context=first["context"])
+        definitions["question"]["labels"][0]["definition"] = "Different definition"
+        self.assertFalse(gateway.evaluate(definitions)["audit"]["cache_hit"])
+        busy = True
+        deferred = gateway.evaluate(second)
+        self.assertEqual(deferred["reason"], "resource_pressure")
+        self.assertFalse(deferred["audit"]["cache_hit"])
+        self.assertIsNone(deferred["route"])
+        busy = False
+        self.assertTrue(gateway.evaluate(second)["audit"]["cache_hit"])
+
+    def test_invalid_or_unverified_results_defer_and_do_not_populate_cache(self):
+        def fail(_):
+            raise RuntimeError("private provider details")
+
+        for provider, reason in (
+            (fail, "provider_error"),
+            (lambda _: {"decision": "invalid", "scores": {}}, "invalid_provider_output"),
+            (lambda _: {"decision": "alert", "scores": {"alert": .51, "routine": .49}}, "unverified_rules_output"),
+            (lambda _: None, "insufficient_evidence"),
+        ):
+            gateway = RulesGateway("synthetic-project", pressure=lambda: False, provider=provider)
+            for _ in range(2):
+                reply = gateway.evaluate(request())
+                self.assertEqual(reply["reason"], reason)
+                self.assertFalse(reply["audit"]["cache_hit"])
+                self.assertEqual(reply["audit"]["outcome"], "defer")
+                self.assertIsNone(reply["decision"])
+                self.assertEqual(reply["audit"]["cost_sek_minor"], 0)
+
+    def test_rules_and_defer_pipe_stays_offline_with_no_calibrated_provider(self):
+        report_path = FIXTURES.parents[1] / "benchmark/results.json"
+        report = json.loads(report_path.read_text())
+        for condition in report["runs"].values():
+            for candidate in ("centroid", "nb"):
+                for family in condition[candidate]["families"].values():
+                    self.assertTrue(family["failed_quality_or_resource_checks"])
+
+        values = [request(), request(context={"event": "unknown"}),
+                  request(task_type="implementation.complex"), request(task_type="treasury.transfer")]
+        replies = run_worker(b"".join(json.dumps(value).encode() + b"\n" for value in values),
+                             "--gateway", "synthetic-project")
+        self.assertEqual([reply["reason"] for reply in replies],
+                         ["classified", "insufficient_evidence", "unsupported_task", "unsupported_task"])
+        self.assertEqual([reply["score_semantics"] for reply in replies], ["raw", None, None, None])
+        self.assertTrue(all(reply["calibration_version"] is None for reply in replies))
+        self.assertEqual([reply["audit"]["selected_provider"] for reply in replies],
+                         ["rules", "rules", None, None])
 
 
 if __name__ == "__main__":

@@ -40,3 +40,11 @@ The response returns the schema and policy versions, request ID when the input v
 - `rejected` status reports invalid input before running a provider. The response omits the original input and invalid field values.
 
 Provider scores are validated independently of classification. Rules are advisory. A parent must never treat an action-triage label as approval for external or financial actions.
+
+## Local gateway mode
+
+Start the same entry point with `--gateway PROJECT_ID` on private pipes. Only a trusted local caller may choose the project argument, and the request project must match it. The original worker mode remains available for benchmarks and protocol fixtures.
+
+Gateway mode accepts verified exact rules results. Rule scores remain raw and the calibration version is empty. The two IG03 candidates failed promotion gates, so their confidence scores and tuned margins cannot authorize a runtime decision. Ambiguity, expired work, unsupported tasks, and provider failures defer. Gateway mode has no remote transport or external provider. The separate TypeScript policy simulator can represent exhausted manual Codex quota and never dispatches anything.
+
+The gateway samples one-minute load relative to logical CPU count before discretionary work and defers on saturation or an unavailable load sample. A load sample alone cannot measure memory or thermal pressure. The simulation also verifies deferral under a supplied pressure signal. Each process reads its requests serially and stores up to 128 accepted results in a private in-memory cache. Cache keys cover project, task, schema, policy, question, normalized JSON context and rules version. Cache hits go through scope, deadline, pressure and result checks. Accepted and deferred turns expose task, route, reason, cache hit and cost in the audit metadata. Source text and scores are excluded from those audit fields.
