@@ -2,15 +2,17 @@
 
 The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the source of truth for task status, dependencies, and commit references.
 
-## Resume with P12-01
+## Resume with IG03
 
-Use the [historical mechanism library](P11-01.md) and the [Moonshot specification](../docs/plan/p11-p12-moonshot.md) to develop and screen original concepts. IG03 follows. Independent opportunity review remains pending at proposal stage.
+Benchmark two lightweight local candidates against the existing rules worker using the [benchmark contract](../docs/contracts/intelligence-benchmark.md) and [G0 host inventory](G0.md). The Moonshot concepts remain at needs review. Independent opportunity review remains pending at proposal stage.
 
 Core, the worker, the mock scheduler, and development PostgreSQL are stopped. The database volume retains thirteen migrations. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets.
 
 ## Last verified
 
-- [P11-01](P11-01.md) replayed 16 sourced observations for nine historical cases. The library links each outcome to a transferable mechanism and a failure check.
+- [P12-01](P12-01.md) screened Cue Handoff and Garden Postcard. Both have a sourced prior-art check, a testable distribution path or blocker, and a 0 SEK falsification test.
+
+- [P11-01](P11-01.md) replayed 16 sourced observations for nine historical cases. The library links each outcome to a transferable mechanism and a failure check. [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48983606249) passed at `17fd9ac`.
 - [P10-01](P10-01.md) compared three Foundation candidates through the research screen. The itch.io kit is the first research priority. Etsy listing spend exceeds the cap, and Gumroad needs a direct acquisition channel. [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48983395464) passed at `6cda4a9`.
 
 - [P13-01](P13-01.md) passed the full local suite and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48969673612) at `f7ab5c0`. A synthetic opportunity with a perfect score still failed screening, and later contradictory evidence changed a forecast's support label.

@@ -418,11 +418,11 @@ tasks:
     depends_on: ["P11-01"]
     risk: "local"
     estimated_hours: 6
-    status: "ready"
+    status: "complete"
     spec: "docs/plan/p11-p12-moonshot.md"
     acceptance: ["Record originals with prior-art checks, testable distribution and bounded downside."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/P12-01.md"]
+    commit_ref: "8e1c26488a07728a4b39a10cdac7fbde1821973e"
   - id: P13-01
     epic: "P13"
     title: "Implement opportunity scoring and hard gates"
