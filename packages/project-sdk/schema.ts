@@ -502,6 +502,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sentinel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSentinelStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sentinel/incidents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["activateSentinel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sentinel/incidents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get: operations["getSentinelIncident"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sentinel/incidents/{id}/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["clearSentinelIncident"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1135,7 +1203,7 @@ export interface components {
             /** Format: uuid */
             transition_id: string;
             /** @enum {string} */
-            action: "pause" | "simulate_budget_breach" | "quarantine" | "wind_down" | "return_to_paused" | "resume";
+            action: "pause" | "simulate_budget_breach" | "quarantine" | "wind_down" | "return_to_paused" | "resume" | "emergency_pause";
             previous_state: components["schemas"]["ProjectLifecycleState"];
             state: components["schemas"]["ProjectLifecycleState"];
             /** Format: uuid */
@@ -1147,6 +1215,60 @@ export interface components {
             project_id: string;
             state: components["schemas"]["ProjectLifecycleState"];
             latest_transition: components["schemas"]["ProjectLifecycleReceipt"] | null;
+        };
+        SentinelStatus: {
+            /** Format: uuid */
+            active_incident_id: string | null;
+            dispatch_held: boolean;
+        };
+        SentinelIncidentInput: {
+            /** Format: uuid */
+            incident_id: string;
+            /** @enum {string} */
+            reason: "operator_drill" | "security_incident" | "resource_limit";
+        };
+        SentinelIncident: {
+            /** Format: uuid */
+            incident_id: string;
+            /** @enum {string} */
+            reason: "operator_drill" | "security_incident" | "resource_limit";
+            /** Format: date-time */
+            opened_at: string;
+            /** @constant */
+            opened_by: "local-operator";
+            /** Format: date-time */
+            cleared_at: string | null;
+            /** @enum {string|null} */
+            cleared_by: "local-operator" | null;
+        };
+        SentinelIncidentDetail: {
+            /** Format: uuid */
+            incident_id: string;
+            /** @enum {string} */
+            reason: "operator_drill" | "security_incident" | "resource_limit";
+            /** Format: date-time */
+            opened_at: string;
+            /** @constant */
+            opened_by: "local-operator";
+            /** Format: date-time */
+            cleared_at: string | null;
+            /** @enum {string|null} */
+            cleared_by: "local-operator" | null;
+            projects: components["schemas"]["SentinelTarget"][];
+        };
+        SentinelTarget: {
+            project_id: string;
+            state_at_activation: components["schemas"]["ProjectLifecycleState"];
+            /** Format: uuid */
+            command_id: string | null;
+            /** @enum {string} */
+            contact: "recent_heartbeat" | "offline";
+            /** Format: date-time */
+            last_heartbeat_received_at: string | null;
+            /** @enum {string} */
+            acknowledgement: "archived" | "unsupported" | "applied" | "rejected" | "superseded" | "expired" | "pending";
+            /** Format: date-time */
+            acknowledged_at: string | null;
         };
     };
     responses: {
@@ -1326,7 +1448,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            /** @description Project ID already registered. */
+            /** @description The project ID already exists or an emergency hold is active. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1543,7 +1665,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["MissingProject"];
-            /** @description Command ID conflict or the project requires an explicit lifecycle resume. */
+            /** @description Command ID conflict, explicit lifecycle resume required, or an emergency hold is active. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2648,8 +2770,144 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Transition or replay conflict, or the cap was not reached. */
+            /** @description Transition or replay conflict, cap not reached, or an emergency hold is active. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    getSentinelStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Core dispatch hold and active incident ID. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SentinelStatus"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    activateSentinel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SentinelIncidentInput"];
+            };
+        };
+        responses: {
+            /** @description Existing incident without a repeated activation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SentinelIncident"];
+                };
+            };
+            /** @description Incident, local dispatch hold and project targets recorded. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SentinelIncident"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description The input conflicts with the incident ID or a different incident is active. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    getSentinelIncident: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Incident and observed acknowledgement and contact per project. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SentinelIncidentDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description Incident is absent. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    clearSentinelIncident: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Incident clear receipt. Projects retain their lifecycle state. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SentinelIncident"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description Incident is absent. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

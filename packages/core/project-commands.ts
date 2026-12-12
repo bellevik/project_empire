@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import contract from '../../docs/contracts/core.openapi.json' with { type: 'json' };
 import type { components } from '../project-sdk/schema.ts';
-import { inTransaction } from './project-control.ts';
+import { inTransaction, readEmergencyIncident } from './project-control.ts';
 import { projectParams } from './project-credentials.ts';
 
 type Schemas = components['schemas'];
@@ -49,6 +49,7 @@ export function registerCommandRoutes(app: FastifyInstance, pool: Pool) {
     const { id } = request.params;
     const { command_id, type, ttl_seconds } = request.body;
     const result = await inTransaction(pool, async (client) => {
+      const emergency = await readEmergencyIncident(client);
       const { rows: [project] } = await client.query<{ lifecycle_state: string }>(`
         SELECT lifecycle_state FROM empire_core.projects WHERE id = $1 FOR UPDATE
       `, [id]);
@@ -61,6 +62,7 @@ export function registerCommandRoutes(app: FastifyInstance, pool: Pool) {
         const { identical, ...command } = existing;
         return identical ? { status: 200, body: command } : { status: 409, body: { error: 'command_id_conflict' } };
       }
+      if (type === 'resume' && emergency) return { status: 409, body: { error: 'emergency_pause_active' } };
       if (type === 'resume' && project.lifecycle_state !== 'active') {
         return { status: 409, body: { error: 'lifecycle_resume_required' } };
       }

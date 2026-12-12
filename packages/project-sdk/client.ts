@@ -4,6 +4,7 @@ type Schemas = components['schemas'];
 export type ProjectRegistration = Schemas['ProjectRegistration'];
 export type Heartbeat = Schemas['Heartbeat'];
 export type ProjectEvent = Schemas['Event'];
+export type SentinelIncidentInput = Schemas['SentinelIncidentInput'];
 export type ProjectLifecycleInput = Schemas['ProjectLifecycleInput'];
 export type CommandInput = Schemas['CommandInput'];
 export type ProjectCommand = Schemas['ProjectCommand'];
@@ -20,7 +21,7 @@ export type TreasuryGoalInput = Schemas['TreasuryGoalInput'];
 export type ActionInput = Schemas['ActionInput'];
 export type ActionDecisionInput = Schemas['ActionDecisionInput'];
 
-type RequestBody = ProjectLifecycleInput | ProjectRegistration | Heartbeat | ProjectEvent | CommandInput | CommandAcknowledgement
+type RequestBody = SentinelIncidentInput | ProjectLifecycleInput | ProjectRegistration | Heartbeat | ProjectEvent | CommandInput | CommandAcknowledgement
   | LedgerEntryInput | LedgerReversalInput | LedgerReconciliationInput | LedgerMonthCloseInput | LedgerPolicyInput
   | TreasuryEvidenceInput | TreasuryWithdrawalInput | TreasuryReversalInput | TreasuryGoalInput | ActionInput | ActionDecisionInput;
 
@@ -63,6 +64,7 @@ export function createCoreClient(token: string, origin = 'http://127.0.0.1:4310'
   }
 
   const actionPath = (id: string) => `/v1/actions/${encodeURIComponent(id)}`;
+  const incidentPath = (id: string) => `/v1/sentinel/incidents/${encodeURIComponent(id)}`;
   const projectPath = (id: string) => `/v1/projects/${encodeURIComponent(id)}`;
 
   return {
@@ -83,6 +85,11 @@ export function createCoreClient(token: string, origin = 'http://127.0.0.1:4310'
     sendEvent: (event: ProjectEvent) => request<Schemas['ReportReceipt']>('POST', '/v1/events', event),
     rotateProjectCredential: (id: string) =>
       request<Schemas['ProjectCredential']>('POST', `${projectPath(id)}/credentials/rotate`),
+    getSentinelStatus: () => request<Schemas['SentinelStatus']>('GET', '/v1/sentinel'),
+    activateSentinel: (input: SentinelIncidentInput) =>
+      request<Schemas['SentinelIncident']>('POST', '/v1/sentinel/incidents', input),
+    getSentinelIncident: (id: string) => request<Schemas['SentinelIncidentDetail']>('GET', incidentPath(id)),
+    clearSentinelIncident: (id: string) => request<Schemas['SentinelIncident']>('POST', `${incidentPath(id)}/clear`),
     getProjectLifecycle: (id: string) => request<Schemas['ProjectLifecycle']>('GET', `${projectPath(id)}/lifecycle`),
     transitionProjectLifecycle: (id: string, input: ProjectLifecycleInput) =>
       request<Schemas['ProjectLifecycleReceipt']>('POST', `${projectPath(id)}/lifecycle`, input),

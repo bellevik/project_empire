@@ -233,3 +233,11 @@ Use the local operator credential. `GET /v1/projects/{id}/lifecycle` returns the
 3. A transition returns the ID of an expiring local command when the manifest permits it. The adapter still owns execution and reports its outcome through the command acknowledgement route. A null command means local follow-up is required. Core retains original command records, acknowledgements, and ledger evidence. Archived transitions and irreversible wind-down actions belong to P18-02.
 
 The lifecycle change is additive. To roll back application code in development, stop Core and restart the preceding build against the retained schema. Review any restrictive states before restoring a build that predates lifecycle enforcement.
+
+## Run a Sentinel emergency pause drill
+
+1. With the local operator credential, submit a stable `incident_id` and `reason: operator_drill` to `POST /v1/sentinel/incidents`. The hold blocks new mock scheduler claims, project registrations, and project lifecycle changes and resume commands. Work already claimed can finish. Core continues accepting scoped telemetry and command acknowledgements.
+2. Check `GET /v1/sentinel` for dispatch status and `GET /v1/sentinel/incidents/{id}` for the incident and its project targets. Core moves active projects to `paused`, preserves existing restrictions, and queues a five-minute `pause` only where permitted. An applied acknowledgement is the adapter's report of its action. `rejected`, `pending`, `expired`, `superseded`, and `unsupported` require project-specific follow-up. `offline` means Core has observed no recent heartbeat within twice the declared interval, or two minutes if the interval is unavailable. A recent heartbeat records contact and does not confirm the project has paused.
+3. Clear the identified incident through `POST /v1/sentinel/incidents/{id}/clear`. Clearing releases the Sentinel hold, leaves independent scheduler usage pauses in effect, and leaves each project's lifecycle restricted until explicitly reviewed and resumed. A repeated request for an older incident cannot clear a newer one. Financial systems retain their own safety policies.
+
+The Sentinel migration adds tables and a heartbeat lookup index. Keep incident history when rolling code back. Review and clear a drill through the current build before switching to a build that lacks Sentinel enforcement.

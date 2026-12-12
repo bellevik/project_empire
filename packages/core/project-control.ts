@@ -24,3 +24,11 @@ export async function supersedeProjectCommands(client: PoolClient, id: string, k
   `, [id, keep]);
 }
 
+
+export async function readEmergencyIncident(client: PoolClient, exclusive = false) {
+  // Hold a shared lock through dispatch. Activating and clearing an incident take the exclusive lock.
+  const { rows: [control] } = await client.query<{ incident_id: string | null }>(`
+    SELECT incident_id FROM empire_core.sentinel_control WHERE singleton FOR ${exclusive ? 'UPDATE' : 'SHARE'}
+  `);
+  return control.incident_id;
+}

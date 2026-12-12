@@ -11,8 +11,10 @@ import { registerLedgerReports } from './ledger-report.ts';
 import { registerLifeRoutes } from './life.ts';
 import { registerCommandRoutes } from './project-commands.ts';
 import { projectParams, registerProjectCredentials } from './project-credentials.ts';
+import { inTransaction, readEmergencyIncident } from './project-control.ts';
 import { registerLifecycleRoutes } from './project-lifecycle.ts';
 import { registerReportRoutes } from './reports.ts';
+import { registerSentinelRoutes } from './sentinel.ts';
 import { registerTreasuryRoutes } from './treasury.ts';
 
 type ProjectInput = components['schemas']['ProjectRegistration'];
@@ -69,7 +71,8 @@ export function buildApp(pool: Pool, token: string, logger: boolean | Writable =
           empire_core.ledger_reporting_policies, empire_core.treasury_evidence, empire_core.treasury_withdrawals,
           empire_core.treasury_goals, empire_core.treasury_goal_revisions, empire_core.treasury_goal_notices,
           empire_core.actions, empire_core.action_decisions,
-          empire_core.financial_ledger_entries, empire_core.life_achievement_events LIMIT 0
+          empire_core.financial_ledger_entries, empire_core.life_achievement_events,
+          empire_core.sentinel_incidents, empire_core.sentinel_control, empire_core.sentinel_targets LIMIT 0
       `);
       return { status: 'ok' };
     } catch (error) {
@@ -108,22 +111,27 @@ export function buildApp(pool: Pool, token: string, logger: boolean | Writable =
     },
   }, async (request, reply) => {
     const { id, name, manifest } = request.body;
-    const { rows: [project] } = await pool.query<ProjectRow>(`
-      WITH registered AS (
-        INSERT INTO empire_core.projects (id, name, manifest) VALUES ($1, $2, $3)
-        ON CONFLICT (id) DO NOTHING
-        RETURNING ${projectFields}
-      ), audited AS (
-        INSERT INTO empire_core.audit_events (action, project_id, actor)
-        SELECT 'project.registered', id, 'local-operator' FROM registered
-        RETURNING id
-      ), queued AS (
-        INSERT INTO empire_core.jobs (audit_event_id, kind)
-        SELECT id, 'project.registered' FROM audited
-        RETURNING id
-      )
-      SELECT registered.* FROM registered CROSS JOIN queued
-    `, [id, name.trim(), manifest ?? null]);
+    const project = await inTransaction(pool, async (client) => {
+      if (await readEmergencyIncident(client)) return 'emergency_pause_active';
+      const { rows: [registered] } = await client.query<ProjectRow>(`
+        WITH registered AS (
+          INSERT INTO empire_core.projects (id, name, manifest) VALUES ($1, $2, $3)
+          ON CONFLICT (id) DO NOTHING
+          RETURNING ${projectFields}
+        ), audited AS (
+          INSERT INTO empire_core.audit_events (action, project_id, actor)
+          SELECT 'project.registered', id, 'local-operator' FROM registered
+          RETURNING id
+        ), queued AS (
+          INSERT INTO empire_core.jobs (audit_event_id, kind)
+          SELECT id, 'project.registered' FROM audited
+          RETURNING id
+        )
+        SELECT registered.* FROM registered CROSS JOIN queued
+      `, [id, name.trim(), manifest ?? null]);
+      return registered;
+    });
+    if (project === 'emergency_pause_active') return reply.code(409).send({ error: project });
     if (!project) return reply.code(409).send({ error: 'project_already_exists' });
     return reply.header('Location', `/v1/projects/${project.id}`).code(201).send(projectResponse(project));
   });
@@ -132,6 +140,7 @@ export function buildApp(pool: Pool, token: string, logger: boolean | Writable =
   registerActionRoutes(app, pool, actionDestinations);
   registerCommandRoutes(app, pool);
   registerLifecycleRoutes(app, pool);
+  registerSentinelRoutes(app, pool);
   registerLedgerRoutes(app, pool);
   registerLedgerReconciliation(app, pool);
   registerLedgerReports(app, pool);

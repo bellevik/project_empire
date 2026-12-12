@@ -160,7 +160,7 @@
             "$ref": "#/components/responses/Unauthorized"
           },
           "409": {
-            "description": "Project ID already registered.",
+            "description": "The project ID already exists or an emergency hold is active.",
             "content": {
               "application/json": {
                 "schema": {
@@ -483,7 +483,7 @@
             "$ref": "#/components/responses/MissingProject"
           },
           "409": {
-            "description": "Command ID conflict or the project requires an explicit lifecycle resume.",
+            "description": "Command ID conflict, explicit lifecycle resume required, or an emergency hold is active.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1968,7 +1968,185 @@
             }
           },
           "409": {
-            "description": "Transition or replay conflict, or the cap was not reached.",
+            "description": "Transition or replay conflict, cap not reached, or an emergency hold is active.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sentinel": {
+      "get": {
+        "operationId": "getSentinelStatus",
+        "responses": {
+          "200": {
+            "description": "Core dispatch hold and active incident ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SentinelStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/v1/sentinel/incidents": {
+      "post": {
+        "operationId": "activateSentinel",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentinelIncidentInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Existing incident without a repeated activation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SentinelIncident"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Incident, local dispatch hold and project targets recorded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SentinelIncident"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          },
+          "409": {
+            "description": "The input conflicts with the incident ID or a different incident is active.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sentinel/incidents/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getSentinelIncident",
+        "responses": {
+          "200": {
+            "description": "Incident and observed acknowledgement and contact per project.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SentinelIncidentDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          },
+          "404": {
+            "description": "Incident is absent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sentinel/incidents/{id}/clear": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "clearSentinelIncident",
+        "responses": {
+          "200": {
+            "description": "Incident clear receipt. Projects retain their lifecycle state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SentinelIncident"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          },
+          "404": {
+            "description": "Incident is absent.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5262,7 +5440,8 @@
               "quarantine",
               "wind_down",
               "return_to_paused",
-              "resume"
+              "resume",
+              "emergency_pause"
             ]
           },
           "previous_state": {
@@ -5311,6 +5490,226 @@
                 "type": "null"
               }
             ]
+          }
+        }
+      },
+      "SentinelStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "active_incident_id",
+          "dispatch_held"
+        ],
+        "properties": {
+          "active_incident_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "dispatch_held": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SentinelIncidentInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "incident_id",
+          "reason"
+        ],
+        "properties": {
+          "incident_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "operator_drill",
+              "security_incident",
+              "resource_limit"
+            ]
+          }
+        }
+      },
+      "SentinelIncident": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "incident_id",
+          "reason",
+          "opened_at",
+          "opened_by",
+          "cleared_at",
+          "cleared_by"
+        ],
+        "properties": {
+          "incident_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "operator_drill",
+              "security_incident",
+              "resource_limit"
+            ]
+          },
+          "opened_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "opened_by": {
+            "type": "string",
+            "const": "local-operator"
+          },
+          "cleared_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "cleared_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "local-operator",
+              null
+            ]
+          }
+        }
+      },
+      "SentinelIncidentDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "incident_id",
+          "reason",
+          "opened_at",
+          "opened_by",
+          "cleared_at",
+          "cleared_by",
+          "projects"
+        ],
+        "properties": {
+          "incident_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "operator_drill",
+              "security_incident",
+              "resource_limit"
+            ]
+          },
+          "opened_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "opened_by": {
+            "type": "string",
+            "const": "local-operator"
+          },
+          "cleared_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "cleared_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "local-operator",
+              null
+            ]
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SentinelTarget"
+            }
+          }
+        }
+      },
+      "SentinelTarget": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "project_id",
+          "state_at_activation",
+          "command_id",
+          "contact",
+          "last_heartbeat_received_at",
+          "acknowledgement",
+          "acknowledged_at"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "state_at_activation": {
+            "$ref": "#/components/schemas/ProjectLifecycleState"
+          },
+          "command_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "contact": {
+            "type": "string",
+            "enum": [
+              "recent_heartbeat",
+              "offline"
+            ]
+          },
+          "last_heartbeat_received_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "acknowledgement": {
+            "type": "string",
+            "enum": [
+              "archived",
+              "unsupported",
+              "applied",
+              "rejected",
+              "superseded",
+              "expired",
+              "pending"
+            ]
+          },
+          "acknowledged_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           }
         }
       }

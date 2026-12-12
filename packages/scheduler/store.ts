@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { Pool, PoolClient } from 'pg';
+import { readEmergencyIncident } from '../core/project-control.ts';
 import { routeTask } from '../intelligence-gateway/routing.ts';
 
 import { isFixture } from './fake-cli.ts';
@@ -139,7 +140,7 @@ export async function claimMockRun(pool: Pool): Promise<Claim | undefined> {
       INSERT INTO empire_core.scheduler_events (task_id, status, reason)
       SELECT id, 'blocked', 'dependency_unavailable' FROM changed
     `);
-    if (paused) return undefined;
+    if (paused || await readEmergencyIncident(client)) return undefined;
     const active = await client.query('SELECT 1 FROM empire_core.scheduler_tasks WHERE active_run_id IS NOT NULL LIMIT 1');
     if (active.rowCount) return undefined;
 
@@ -285,12 +286,13 @@ type TaskInspection = {
 
 export async function inspectMockTask(pool: Pool, taskId: string): Promise<TaskInspection | undefined> {
   const { rows: [task] } = await pool.query<TaskInspection>(`
-    SELECT tasks.*, control.paused,
+    SELECT tasks.*, (control.paused OR sentinel.incident_id IS NOT NULL) AS paused,
       ARRAY(SELECT to_jsonb(run) || '{"usage_units":null,"branch":null,"artifact_path":null}'::jsonb
         FROM empire_core.scheduler_runs AS run WHERE task_id = tasks.id ORDER BY attempt) AS runs,
       ARRAY(SELECT to_jsonb(event) FROM empire_core.scheduler_events AS event WHERE task_id = tasks.id
         ORDER BY sequence) AS events
     FROM empire_core.scheduler_tasks AS tasks CROSS JOIN empire_core.scheduler_control AS control
+    CROSS JOIN empire_core.sentinel_control AS sentinel
     WHERE tasks.id = $1
   `, [taskId]);
   return task;

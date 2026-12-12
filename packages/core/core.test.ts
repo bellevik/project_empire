@@ -14,6 +14,8 @@ import type {
   Heartbeat, LedgerEntryInput, LedgerMonthCloseInput, LedgerReconciliationInput, LedgerReversalInput, ProjectEvent,
   ActionDecisionInput, ActionInput, TreasuryEvidenceInput, TreasuryWithdrawalInput,
 } from '../project-sdk/client.ts';
+import { runNextMockTask } from '../scheduler/runner.ts';
+import { enqueueMockTask, inspectMockTask, resumeMockScheduler } from '../scheduler/store.ts';
 import { buildApp } from './app.ts';
 import { databaseConfig } from './config.ts';
 import { claimNextJob, processNextJob, publishJob } from './jobs.ts';
@@ -92,6 +94,7 @@ test('Core on a fresh PostgreSQL database', async (t) => {
       '0010-life-progression.sql',
       '0011-mock-scheduler.sql',
       '0012-project-lifecycle.sql',
+      '0013-sentinel.sql',
     ]);
     assert.deepEqual(await migrate(testConfig), []);
     const ready = await app.inject({ url: '/v1/health', headers });
@@ -621,7 +624,7 @@ test('Core on a fresh PostgreSQL database', async (t) => {
       'UPDATE empire_core.ledger_entries SET recognized_on = recognized_on',
       'DELETE FROM empire_core.ledger_entries',
       `TRUNCATE empire_core.events, empire_core.jobs, empire_core.audit_events,
-        empire_core.project_lifecycle_transitions,
+        empire_core.project_lifecycle_transitions, empire_core.sentinel_targets,
         empire_core.ledger_entries, empire_core.ledger_reconciliations`,
     ]) await assert.rejects(pool.query(sql), { code: '55000' });
     const { rows } = await pool.query(`
@@ -1606,6 +1609,116 @@ test('Core on a fresh PostgreSQL database', async (t) => {
     } finally {
       await pool.query('ALTER TABLE empire_core.audit_events DROP CONSTRAINT synthetic_lifecycle_failure');
     }
+  });
+  await t.test('holds new dispatch and reports Sentinel acknowledgement and contact per project', async (t) => {
+    const server = buildApp(new Pool(testConfig), token);
+    t.after(() => server.close());
+    const origin = await server.listen({ host: '127.0.0.1', port: 0 });
+    const operator = createCoreClient(token, origin);
+    const manifest = (await operator.getProject('synthetic-adapter')).manifest!;
+    const ids = ['sentinel-applied', 'sentinel-rejected', 'sentinel-expired', 'sentinel-offline'];
+    const adapters = await Promise.all(ids.map(async (id) => {
+      await operator.registerProject({ id, name: id, manifest: { ...manifest,
+        health_interval_seconds: 300, permitted_controls: ['pause', 'resume'] } });
+      return createCoreClient((await operator.rotateProjectCredential(id)).token, origin);
+    }));
+    const [applied, rejected, expired, offline] = ids;
+    const healthy: Heartbeat = {
+      project_id: applied, heartbeat_id: randomUUID(), schema_version: 1,
+      occurred_at: new Date().toISOString(), health: 'healthy', stale_data: false,
+      last_successful_job_at: null, next_scheduled_job_at: null,
+      resource_usage: { cpu_millicores: 1, memory_bytes: 1 },
+    };
+    await adapters[0].sendHeartbeat(healthy);
+    await adapters[1].sendHeartbeat({ ...healthy, project_id: rejected, heartbeat_id: randomUUID() });
+    await adapters[2].sendHeartbeat({ ...healthy, project_id: expired, heartbeat_id: randomUUID(),
+      occurred_at: new Date(Date.now() - 3_600_000).toISOString() });
+    await operator.transitionProjectLifecycle(rejected, { transition_id: randomUUID(), action: 'quarantine' });
+    const obsolete = await operator.issueProjectCommand(applied, { command_id: randomUUID(), type: 'resume', ttl_seconds: 300 });
+    const input = { incident_id: randomUUID(), reason: 'operator_drill' } as const;
+    const next = { incident_id: randomUUID(), reason: 'resource_limit' } as const;
+    const pendingTask = 'synthetic-sentinel-task';
+    await enqueueMockTask(pool, { id: pendingTask, taskType: 'implementation.complex', manualCodex: true,
+      fixture: 'success', dependencies: [] });
+    const http = (status: number) => (error: unknown) => error instanceof CoreApiError && error.status === status;
+    await assert.rejects(adapters[0].getSentinelStatus(), http(401));
+    await assert.rejects(adapters[0].activateSentinel(input), http(401));
+    await assert.rejects(adapters[0].clearSentinelIncident(input.incident_id), http(401));
+    await pool.query(`
+      ALTER TABLE empire_core.audit_events ADD CONSTRAINT synthetic_sentinel_failure
+      CHECK (action <> 'project.lifecycle.emergency_pause') NOT VALID
+    `);
+    try {
+      await assert.rejects(operator.activateSentinel(input), http(500));
+      assert.deepEqual(await operator.getSentinelStatus(), { active_incident_id: null, dispatch_held: false });
+      await assert.rejects(operator.getSentinelIncident(input.incident_id), http(404));
+      assert.equal((await operator.getProjectLifecycle(applied)).state, 'active');
+      assert.equal((await adapters[0].pollProjectCommands(applied)).commands[0]?.command_id, obsolete.command_id);
+    } finally {
+      await pool.query('ALTER TABLE empire_core.audit_events DROP CONSTRAINT synthetic_sentinel_failure');
+    }
+
+    const receipts = await Promise.all([operator.activateSentinel(input), operator.activateSentinel(input)]);
+    assert.deepEqual(receipts[0], receipts[1]);
+    assert.equal(receipts[0].opened_by, 'local-operator');
+    assert.deepEqual(await operator.getSentinelStatus(), { active_incident_id: input.incident_id, dispatch_held: true });
+    await assert.rejects(operator.activateSentinel({ ...input, reason: 'security_incident' }), http(409));
+    await assert.rejects(operator.activateSentinel(next), http(409));
+    await assert.rejects(operator.registerProject({ id: 'sentinel-registration', name: 'Sentinel registration' }), http(409));
+    await assert.rejects(operator.issueProjectCommand(applied, { command_id: randomUUID(), type: 'resume', ttl_seconds: 300 }), http(409));
+    const restart = { transition_id: randomUUID(), action: 'resume' } as const;
+    await assert.rejects(operator.transitionProjectLifecycle(applied, restart), http(409));
+    assert.equal((await operator.getProjectLifecycle(applied)).latest_transition?.action, 'emergency_pause');
+    assert.equal((await operator.getProjectLifecycle(rejected)).state, 'quarantined');
+    await assert.rejects(adapters[0].acknowledgeProjectCommand(applied, obsolete.command_id, { outcome: 'applied' }), http(409));
+    const commands = await Promise.all(adapters.map((adapter, index) => adapter.pollProjectCommands(ids[index])));
+    const commandIds = commands.map(({ commands }) => {
+      assert.deepEqual(commands.map(({ type }) => type), ['pause']);
+      return commands[0].command_id;
+    });
+    await adapters[0].acknowledgeProjectCommand(applied, commandIds[0], { outcome: 'applied' });
+    await adapters[1].acknowledgeProjectCommand(rejected, commandIds[1], { outcome: 'rejected' });
+    await pool.query(`
+      UPDATE empire_core.project_commands
+      SET created_at = created_at - interval '1 day', expires_at = expires_at - interval '1 day' WHERE id = $1
+    `, [commandIds[2]]);
+    await assert.rejects(adapters[2].acknowledgeProjectCommand(expired, commandIds[2], { outcome: 'applied' }), http(410));
+    const detail = await operator.getSentinelIncident(input.incident_id);
+    const report = new Map(detail.projects.map((target) => [target.project_id, target]));
+    for (const [id, acknowledgement, contact] of [
+      [applied, 'applied', 'recent_heartbeat'], [rejected, 'rejected', 'recent_heartbeat'],
+      [expired, 'expired', 'offline'], [offline, 'pending', 'offline'],
+      ['synthetic-boundary', 'unsupported', 'offline'],
+    ]) {
+      const target = report.get(id);
+      assert.equal(target?.acknowledgement, acknowledgement, id);
+      assert.equal(target?.contact, contact, id);
+    }
+    assert.equal(report.get(offline)?.last_heartbeat_received_at, null);
+    assert.ok(report.get(expired)?.last_heartbeat_received_at);
+    assert.equal((await inspectMockTask(pool, pendingTask))?.paused, true);
+    assert.equal(await runNextMockTask(pool), undefined);
+    assert.equal((await inspectMockTask(pool, pendingTask))?.attempts, 0);
+
+    // An independent usage pause must survive clearing the emergency.
+    await pool.query('UPDATE empire_core.scheduler_control SET paused = true WHERE singleton');
+    const cleared = await operator.clearSentinelIncident(input.incident_id);
+    assert.ok(cleared.cleared_at);
+    assert.equal(cleared.cleared_by, 'local-operator');
+    assert.deepEqual(await operator.getSentinelStatus(), { active_incident_id: null, dispatch_held: false });
+    assert.equal(await runNextMockTask(pool), undefined);
+    await operator.activateSentinel(next);
+    assert.deepEqual(await operator.clearSentinelIncident(input.incident_id), cleared);
+    assert.deepEqual(await operator.activateSentinel(input), cleared);
+    assert.equal((await operator.getSentinelStatus()).active_incident_id, next.incident_id);
+    await operator.clearSentinelIncident(next.incident_id);
+    assert.equal((await operator.getProjectLifecycle(applied)).state, 'paused');
+    assert.equal((await operator.transitionProjectLifecycle(applied, restart)).state, 'active');
+    assert.equal((await operator.getSentinelIncident(next.incident_id)).projects.find((item) => item.project_id === applied)
+      ?.acknowledgement, 'superseded');
+    await resumeMockScheduler(pool);
+    await runNextMockTask(pool);
+    assert.equal((await inspectMockTask(pool, pendingTask))?.status, 'complete');
   });
 
 });

@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import contract from '../../docs/contracts/core.openapi.json' with { type: 'json' };
 import type { components } from '../project-sdk/schema.ts';
-import { inTransaction, supersedeProjectCommands } from './project-control.ts';
+import { inTransaction, readEmergencyIncident, supersedeProjectCommands } from './project-control.ts';
 import { projectParams } from './project-credentials.ts';
 import { insertProjectCommand } from './project-commands.ts';
 
@@ -22,6 +22,22 @@ const transitions: Record<Input['action'], Partial<Record<State, State>>> = {
 };
 const fields = 'project_id, transition_id, previous_state, state, command_id, recorded_at';
 const path = '/v1/projects/:id/lifecycle';
+
+export async function recordProjectTransition(client: PoolClient, id: string, previous: State, state: State,
+  input: Input | { transition_id: string; action: 'emergency_pause'; incident_id: string }, commandId: string | null) {
+  await client.query('UPDATE empire_core.projects SET lifecycle_state = $2 WHERE id = $1', [id, state]);
+  const { rows: [receipt] } = await client.query(`
+    WITH audited AS (
+      INSERT INTO empire_core.audit_events (action, project_id, actor, command_id, provenance)
+      VALUES ('project.lifecycle.' || ($6::jsonb->>'action'), $1, 'local-operator', $5, 'core-lifecycle') RETURNING id
+    )
+    INSERT INTO empire_core.project_lifecycle_transitions
+      (project_id, transition_id, previous_state, state, command_id, input, audit_event_id)
+    SELECT $1, $2, $3, $4, $5, $6, id FROM audited
+    RETURNING ${fields}, input->>'action' AS action
+  `, [id, input.transition_id, previous, state, commandId, input]);
+  return receipt;
+}
 
 export function registerLifecycleRoutes(app: FastifyInstance, pool: Pool) {
   app.get<{ Params: Path }>(path, { schema: { params: projectParams } }, async (request, reply) => {
@@ -47,6 +63,7 @@ export function registerLifecycleRoutes(app: FastifyInstance, pool: Pool) {
     const { id } = request.params;
     const input = request.body;
     const result = await inTransaction(pool, async (client) => {
+      const emergency = await readEmergencyIncident(client);
       const { rows: [project] } = await client.query<{ lifecycle_state: State }>(`
         SELECT lifecycle_state FROM empire_core.projects WHERE id = $1 FOR UPDATE
       `, [id]);
@@ -59,6 +76,7 @@ export function registerLifecycleRoutes(app: FastifyInstance, pool: Pool) {
         const { identical, ...receipt } = existing;
         return identical ? { status: 200, body: receipt } : { status: 409, body: { error: 'transition_id_conflict' } };
       }
+      if (emergency) return { status: 409, body: { error: 'emergency_pause_active' } };
       if (input.action === 'simulate_budget_breach' && input.observed_minor < input.cap_minor) {
         return { status: 409, body: { error: 'budget_cap_not_reached' } };
       }
@@ -69,17 +87,7 @@ export function registerLifecycleRoutes(app: FastifyInstance, pool: Pool) {
       const type = state === 'active' ? 'resume' : 'pause';
       const command = await insertProjectCommand(client, id, { command_id: randomUUID(), type, ttl_seconds: 300 });
       await supersedeProjectCommands(client, id, command?.command_id);
-      await client.query('UPDATE empire_core.projects SET lifecycle_state = $2 WHERE id = $1', [id, state]);
-      const { rows: [receipt] } = await client.query(`
-        WITH audited AS (
-          INSERT INTO empire_core.audit_events (action, project_id, actor, command_id, provenance)
-          VALUES ('project.lifecycle.' || ($6::jsonb->>'action'), $1, 'local-operator', $5, 'core-lifecycle') RETURNING id
-        )
-        INSERT INTO empire_core.project_lifecycle_transitions
-          (project_id, transition_id, previous_state, state, command_id, input, audit_event_id)
-        SELECT $1, $2, $3, $4, $5, $6, id FROM audited
-        RETURNING ${fields}, input->>'action' AS action
-      `, [id, input.transition_id, previous, state, command?.command_id ?? null, input]);
+      const receipt = await recordProjectTransition(client, id, previous, state, input, command?.command_id ?? null);
       return { status: 201, body: receipt };
     });
     return reply.code(result.status).send(result.body);
