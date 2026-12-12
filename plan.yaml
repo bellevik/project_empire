@@ -92,7 +92,7 @@ tasks:
     spec: "tasks/G0.md"
     acceptance: ["Verify all graph references and dependencies. Link evidence and commit references and record gate closure."]
     evidence: ["tasks/G0.md"]
-    commit_ref: "e42e3906540f4d4ed80f1ddcf449755f124efe99"
+    commit_ref: "e1f24058129b1354b06bc47882b9b37ac3154e38"
   - id: P01-01
     epic: "P01"
     title: "Establish isolated local development"
@@ -396,7 +396,7 @@ tasks:
     depends_on: ["P09-01"]
     risk: "local"
     estimated_hours: 8
-    status: "queued"
+    status: "ready"
     spec: "docs/plan/p10-foundation.md"
     acceptance: ["Compare demand, distribution, operating burden, costs, and downside with evidence."]
     evidence: []
@@ -407,7 +407,7 @@ tasks:
     depends_on: ["P09-01"]
     risk: "local"
     estimated_hours: 6
-    status: "queued"
+    status: "ready"
     spec: "docs/plan/p11-p12-moonshot.md"
     acceptance: ["Verify examples and record transferable mechanisms and failure modes with sources."]
     evidence: []
@@ -429,11 +429,11 @@ tasks:
     depends_on: ["P09-02"]
     risk: "local"
     estimated_hours: 7
-    status: "ready"
+    status: "complete"
     spec: "docs/plan/p13-validation.md"
     acceptance: ["Reject failed hard gates and label unsupported forecasts. Store skeptic and cheapest falsification test."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/P13-01.md"]
+    commit_ref: "6fa06ab9279ecf84c6e6e64141fed51f7f413608"
   - id: P13-02
     epic: "P13"
     title: "Present comparable proposals for selection"

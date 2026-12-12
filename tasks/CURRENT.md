@@ -2,15 +2,16 @@
 
 The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the source of truth for task status, dependencies, and commit references.
 
-## Resume with P13-01
+## Resume with P10-01
 
-[P09-02](P09-02.md) is complete. Start P13-01 with the [validation specification](../docs/plan/p13-validation.md) and the [research evidence](P09-01.md).
+The P18-02, P09-01, P09-02, and P13-01 batch is complete. For the next batch, start P10-01 with the [Foundation specification](../docs/plan/p10-foundation.md) and the confirmed [G0 budgets](G0.md). P11-01 and IG03 are also ready independently.
 
-Core, the worker, and the mock scheduler are stopped. The isolated development PostgreSQL container is healthy and its volume retains thirteen migrations. Use the [local development runbook](../docs/runbooks/local-development.md).
+Core, the worker, the mock scheduler, and development PostgreSQL are stopped. The volume retains thirteen migrations. Use the [local development runbook](../docs/runbooks/local-development.md) for Core and the standalone research CLI.
 
 ## Last verified
 
-- [P09-02](P09-02.md) passed the full local suite. Synthetic intake respected the zero-spend and item caps, and a reviewer recovered a relevant filtered item.
+- [P13-01](P13-01.md) passed the full local suite. A synthetic opportunity with a perfect score still failed screening, and later contradictory evidence changed a forecast's support label.
+- [P09-02](P09-02.md) passed the full local suite and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48968555864). Synthetic intake respected the zero-spend and item caps, and a reviewer recovered a relevant filtered item.
 - [P09-01](P09-01.md) passed the full local suite and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48967823430). A synthetic claim report retained its source editions and surfaced conflicting evidence.
 - [G0](G0.md) recorded the owner-confirmed caps, manual Codex policy, and ordinary Mac mini load without an active investment bot. The gate check verified the task graph and its references. [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48967453792) passed at `e1f2405`.
 
@@ -35,5 +36,5 @@ Core, the worker, and the mock scheduler are stopped. The isolated development P
 
 ## Open items
 
-- IG03 is ready independently. Automated Codex dispatch requires later verification and approval.
+- P13-02 depends on P10-01, P12-01, and IG05. Automated Codex dispatch requires later verification and approval.
 - P20-03 depends on P01-02 and P01-03. P16-02 depends on IG04 and G0-06. P04-01 depends on P01-02, with P05-02 and P19-02 following P04-01.
