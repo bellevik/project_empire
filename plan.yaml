@@ -594,11 +594,11 @@ tasks:
     depends_on: ["P20-01", "P18-01"]
     risk: "security"
     estimated_hours: 9
-    status: "ready"
+    status: "complete"
     spec: "docs/plan/p20-sentinel.md"
     acceptance: ["Simulate incidents and surface failed/offline acknowledgements without claiming a universal stop."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/P20-02.md"]
+    commit_ref: "04afad3ed8bd41915e7ac4c87757a20bb70cb99d"
   - id: P20-03
     epic: "P20"
     title: "Exercise recovery and operational runbooks"
