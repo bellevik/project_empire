@@ -1,5 +1,5 @@
 schema_version: 1
-current_gate: G0
+current_gate: G1
 gates:
   G0:
     tasks: ["G0-06"]
@@ -37,7 +37,7 @@ tasks:
     spec: "tasks/G0.md"
     acceptance: ["All blueprint sections map to the split specifications. Internal links resolve and the reduced first-read protocol is explicit."]
     evidence: ["tasks/G0.md"]
-    commit_ref: null
+    commit_ref: "712b492cbdb37e67ba40bac7198de8b67b2a2da4"
   - id: G0-02
     epic: "G0"
     title: "Record host and repository snapshot"
@@ -48,7 +48,7 @@ tasks:
     spec: "tasks/G0.md"
     acceptance: ["Record observed host, workspace, tools, services and backup evidence. Flag limits of inspection."]
     evidence: ["tasks/G0.md"]
-    commit_ref: null
+    commit_ref: "712b492cbdb37e67ba40bac7198de8b67b2a2da4"
   - id: G0-03
     epic: "G0"
     title: "Record architecture and threat model"
@@ -59,7 +59,7 @@ tasks:
     spec: "tasks/G0.md"
     acceptance: ["Proposed ADRs define isolation, recovery, local routing and the hardware budget hypothesis. Threats map to verification tasks."]
     evidence: ["tasks/G0.md"]
-    commit_ref: null
+    commit_ref: "712b492cbdb37e67ba40bac7198de8b67b2a2da4"
   - id: G0-04
     epic: "G0"
     title: "Design benchmark and author smoke fixtures"
@@ -70,29 +70,29 @@ tasks:
     spec: "tasks/G0.md"
     acceptance: ["Fixtures cover the named task families, English and Swedish, ambiguity, malicious text and invalid output. Define separate evaluation sets."]
     evidence: ["tasks/G0.md"]
-    commit_ref: null
+    commit_ref: "712b492cbdb37e67ba40bac7198de8b67b2a2da4"
   - id: G0-05
     epic: "G0"
     title: "Resolve workload and confirm operating budgets"
     depends_on: ["G0-02"]
     risk: "owner"
     estimated_hours: 3
-    status: "blocked"
+    status: "complete"
     spec: "tasks/G0.md"
     acceptance: ["Capture representative workload and protected headroom. Record owner-approved operating and research budgets and Codex allowance."]
     evidence: ["tasks/G0.md"]
-    commit_ref: null
+    commit_ref: "e42e3906540f4d4ed80f1ddcf449755f124efe99"
   - id: G0-06
     epic: "G0"
     title: "Verify the task graph and close G0"
     depends_on: ["G0-01", "G0-03", "G0-04", "G0-05"]
     risk: "local"
     estimated_hours: 1
-    status: "queued"
+    status: "complete"
     spec: "tasks/G0.md"
     acceptance: ["Verify all graph references and dependencies. Link evidence and commit references and record gate closure."]
     evidence: ["tasks/G0.md"]
-    commit_ref: null
+    commit_ref: "e42e3906540f4d4ed80f1ddcf449755f124efe99"
   - id: P01-01
     epic: "P01"
     title: "Establish isolated local development"
@@ -176,7 +176,7 @@ tasks:
     depends_on: ["IG02", "G0-06"]
     risk: "local"
     estimated_hours: 12
-    status: "queued"
+    status: "ready"
     spec: "docs/plan/p02a-intelligence-gateway.md"
     acceptance: ["Compare at least two viable candidates with baselines on the Mac mini and record quality, workload and licensing evidence."]
     evidence: []
@@ -374,7 +374,7 @@ tasks:
     depends_on: ["G0-06"]
     risk: "local"
     estimated_hours: 6
-    status: "queued"
+    status: "ready"
     spec: "docs/plan/p09-research.md"
     acceptance: ["Persist traceable evidence and contradictions, and deduplicate representative sources."]
     evidence: []
