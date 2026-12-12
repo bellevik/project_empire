@@ -114,7 +114,7 @@ tasks:
     spec: "docs/plan/p01-infrastructure.md"
     acceptance: ["Verify cellular access, denied unauthorized device, reboot recovery and private management scope."]
     evidence: ["tasks/P01-02.md"]
-    commit_ref: "a1412d84259f0df358c0fb43be8b3a5ced720d01"
+    commit_ref: "7c0d2e065f518e6d1bb639aa8be8584e5f2ec29b"
   - id: P01-03
     epic: "P01"
     title: "Prove backup and restore"
@@ -125,7 +125,7 @@ tasks:
     spec: "docs/plan/p01-infrastructure.md"
     acceptance: ["Use approved encrypted destination and restore into a separate environment. Record timings and gaps."]
     evidence: ["tasks/P01-03.md"]
-    commit_ref: "a1412d84259f0df358c0fb43be8b3a5ced720d01"
+    commit_ref: "7c0d2e065f518e6d1bb639aa8be8584e5f2ec29b"
   - id: P02-01
     epic: "P02"
     title: "Scaffold Core, migrations and CI"
@@ -247,6 +247,17 @@ tasks:
     acceptance: ["Reject cross-project access and expired commands. Verify idempotent acknowledgement and compatibility."]
     evidence: ["tasks/P03-02.md"]
     commit_ref: "889e0fdae051d0567e6faa468917d6405e5f247e"
+  - id: P04-PREVIEW
+    epic: "P04"
+    title: "Show a local synthetic dashboard preview"
+    depends_on: []
+    risk: "local"
+    estimated_hours: 1
+    status: "complete"
+    spec: "tasks/P04-PREVIEW.md"
+    acceptance: ["Visually verify the synthetic project list, system health and next owner decision in a loopback browser preview at 0 SEK, independent of Core."]
+    evidence: ["tasks/P04-PREVIEW.md"]
+    commit_ref: "7c0d2e065f518e6d1bb639aa8be8584e5f2ec29b"
   - id: P04-01
     epic: "P04"
     title: "Build the private iOS MVP"
@@ -608,8 +619,8 @@ tasks:
     status: "blocked"
     spec: "docs/plan/p20-sentinel.md"
     acceptance: ["Exercise restore, reboot and lost-device recovery; record observed RPO/RTO and gaps."]
-    evidence: ["tasks/P20-03.md", "docs/runbooks/recovery.md"]
-    commit_ref: null
+    evidence: ["tasks/P20-03.md", "docs/runbooks/recovery.md", "tasks/verification/p20-03-loopback.ts"]
+    commit_ref: "7c0d2e065f518e6d1bb639aa8be8584e5f2ec29b"
   - id: P21-01
     epic: "P21"
     title: "Review G1 platform evidence"
