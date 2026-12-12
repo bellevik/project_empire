@@ -4,7 +4,7 @@ The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the so
 
 ## Resume with G0 closure
 
-P18-02 is complete. The remaining batch is P09-01, P09-02, and P13-01, in that order. Start with [G0](G0.md) to record the owner inputs, verify representative host headroom, and close G0-06. Then begin P09-01 with the [research specification](../docs/plan/p09-research.md).
+P18-02 is complete. The remaining batch is P09-01, P09-02, and P13-01, in that order. [G0](G0.md) records the confirmed spending caps, owner-time target, and manual-only Codex policy. Confirm the Mac mini's investment-bot workload, finish the representative host baseline, and close G0-06. Then begin P09-01 with the [research specification](../docs/plan/p09-research.md).
 
 Core, the worker, the mock scheduler, and PostgreSQL are stopped. The development volume retains thirteen migrations. Restart using the [local development runbook](../docs/runbooks/local-development.md).
 
@@ -31,5 +31,5 @@ Core, the worker, the mock scheduler, and PostgreSQL are stopped. The developmen
 
 ## Open items
 
-- [G0](G0.md) stays open pending owner confirmation of operating and research budgets, owner time, Codex policy, and the investment-bot workload or its absence. Existing limits are 0 SEK in new spend and manually initiated Codex work. P09-01 and IG03 wait for G0 closure.
+- [G0](G0.md) stays open pending confirmation of the investment-bot workload or its absence. If a bot runs on the Mac mini, obtain its service or checkout location and representative active hours before sampling host headroom. P09-01 and IG03 wait for G0 closure.
 - P20-03 depends on P01-02 and P01-03. P16-02 depends on IG04 and G0-06. P04-01 depends on P01-02, with P05-02 and P19-02 following P04-01.
