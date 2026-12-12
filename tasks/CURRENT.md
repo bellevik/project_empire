@@ -4,11 +4,13 @@ The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the so
 
 ## G1 and first experiment decisions
 
-IG04 and IG05 verified rules and defer and the three routine call sites. Both IG03 candidates remain ineligible. The owner approved the categories of private drills. The named tailnet and test devices, bounded WAN check, approved backup destination and key, and reboot window still need to be established. [P21-01](P21-01.md) reviewed the G1 evidence and keeps G1 open on those two operational checks. The [P13-02](P13-02.md) experiment selection remains pending.
+IG04 and IG05 verified rules and defer and the three routine call sites. Both IG03 candidates remain ineligible. The owner approved the categories of private drills. The named tailnet and test devices, bounded WAN check, approved backup destination and key, and reboot window still need to be established. [P21-01](P21-01.md) reviewed the G1 evidence and keeps G1 open on those two operational checks. The owner selected the Foundation private desk test. The test met its stop rule and P14-01 remains blocked.
 
 Core, the worker, the mock scheduler and development PostgreSQL are stopped. The local rehearsal used two temporary databases and left the development volume intact. The database volume retains thirteen migrations. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets.
 
 ## Last verified
+
+- [P13-02](P13-02.md) recorded the owner's exact scope. The [desk test](P13-02-desk-test.md) found eight of ten states covered in a fixed sample of free patterns and stopped. The previous checkpoint passed [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48999084327) at `fa820da`.
 
 - [P20-03](P20-03.md) prepared the restore, reboot and lost-device runbook. The encrypted local restore remains the only timed restore. Operational RPO and RTO are unverified.
 
@@ -58,5 +60,5 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 ## Open items
 
 - Resume with [P01-02](P01-02.md) and [P01-03](P01-03.md) when the resources are available, and capture overlapping P20-03 observations once. P04-01 depends on P01-02, with P05-02 and P19-02 following P04-01.
-- Record an explicit P13-02 selection before the private test. P14-01 needs a passing test and separate local prototype approval.
+- The Foundation desk test is stopped. P14-01 needs a passing approved experiment and separate prototype approval.
 - P16-02 needs explicit real dispatch approval, authorized subscription access and a verified usage and reset snapshot. P07-01 needs the owner-designated existing repository or redacted contract.

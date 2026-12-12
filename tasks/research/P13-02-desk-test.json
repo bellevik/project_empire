@@ -1,0 +1,27 @@
+{
+  "retrieved_on": "2026-12-12",
+  "evidence": [
+    {
+      "key": "private-foundation-stop",
+      "claim": "The fixed Foundation tutorial-state kit desk sample met its stop threshold of at least eight of ten covered states.",
+      "stance": "supports",
+      "confidence": "medium",
+      "source": {
+        "url": "https://github.com/bellevik/project_empire/blob/codex/g0-foundation/tasks/P13-02-desk-test.md",
+        "title": "Foundation tutorial-state kit desk test",
+        "text": "The private zero-spend documentation comparison counted eight covered states and two gaps. The deciding count combined a pre-existing game mode callback with the W3C carousel's manual panel and live-region pattern, readable keyboard text and optional free glyphs. Key remapping with conflict detection and exactly-once gameplay confirmation remained gaps. The eight-state stop rule fired and the conditional original example was skipped."
+      }
+    },
+    {
+      "key": "mode-live-region",
+      "claim": "The fixed carousel example supplies a manually updated live region for announcing a changed panel.",
+      "stance": "supports",
+      "confidence": "high",
+      "source": {
+        "url": "https://www.w3.org/WAI/ARIA/apg/patterns/carousel/examples/carousel-1-prev-next/",
+        "title": "W3C APG carousel with previous and next buttons",
+        "text": "The carousel uses a polite live region when automatic rotation is stopped. Activating previous or next changes the panel and makes its content available for announcement."
+      }
+    }
+  ]
+}
