@@ -2,11 +2,15 @@
 
 The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the source of truth for task status, dependencies, and commit references.
 
-## Resume with P20-01
+## Resume with P18-01
 
-Translate the threat model into defensive boundary tests. Start with the [Sentinel specification](../docs/plan/p20-sentinel.md), [threat model](../docs/decisions/g0-threat-model.md), and [scoped credential evidence](P03-02.md). P16-02 still depends on IG04 and G0-06. P04-01 still depends on P01-02. P05-02 and P19-02 follow P04-01.
+P18-01 starts with the [termination specification](../docs/plan/p18-termination.md), [scoped command evidence](P03-02.md), and [ledger reconciliation evidence](P06-02.md). P20-02 follows P18-01.
+
+The development PostgreSQL service is running for the batch. Core, the worker, and the mock scheduler are stopped. The local volume retains eleven migrations.
 
 ## Last verified
+
+- [P20-01](P20-01.md) passed the full local suite. Hosted CI was unverified because automatic approval review rejected the branch push.
 
 - [P16-01](P16-01.md) passed local checks and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48853215596) for deterministic routing, dependencies, verification, bounded retries, lease recovery, simulated usage pause, timeout, and cancellation. Core, the worker, the mock scheduler and PostgreSQL are stopped. The local volume retains all eleven migrations. Use the [local development runbook](../docs/runbooks/local-development.md) to restart.
 - [P19-01](P19-01.md) passed local checks and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48843726303) for verified financial progression, excluded sources, corrections, later losses, closed-month qualifications, and concurrent replay.

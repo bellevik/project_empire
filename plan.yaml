@@ -539,7 +539,7 @@ tasks:
     depends_on: ["P03-02", "P06-02"]
     risk: "security"
     estimated_hours: 7
-    status: "queued"
+    status: "ready"
     spec: "docs/plan/p18-termination.md"
     acceptance: ["Simulated cap breach pauses only the affected project and preserves evidence and owner authorization checks."]
     evidence: []
@@ -583,11 +583,11 @@ tasks:
     depends_on: ["G0-03", "P03-02"]
     risk: "security"
     estimated_hours: 7
-    status: "ready"
+    status: "complete"
     spec: "docs/plan/p20-sentinel.md"
     acceptance: ["Verify scoped credentials, redaction, untrusted event handling and environment separation."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/P20-01.md"]
+    commit_ref: "7cebf5aaa05fcb9024c85cddf6ffcef57362370d"
   - id: P20-02
     epic: "P20"
     title: "Implement Sentinel and emergency pause"
