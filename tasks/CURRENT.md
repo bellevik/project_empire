@@ -10,7 +10,7 @@ Core, the worker, the mock scheduler, and development PostgreSQL are stopped. Th
 
 ## Last verified
 
-- [IG03](IG03.md) benchmarked two offline classifiers against rules and majority. Both stayed below 24 MiB peak RSS and 0.11 ms worst-family p95, and neither qualified for shadow.
+- [IG03](IG03.md) benchmarked two offline classifiers against rules and majority. Both stayed below 24 MiB peak RSS and 0.11 ms worst-family p95, and neither qualified for shadow. [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48989023778) passed at `97bd2f6`.
 
 - [P12-01](P12-01.md) screened Cue Handoff and Garden Postcard. Both have a sourced prior-art check, a testable distribution path or blocker, and a 0 SEK falsification test. [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48983769715) passed at `473e260`.
 
