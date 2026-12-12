@@ -1,0 +1,195 @@
+{
+  "retrieved_on": "2026-12-12",
+  "evidence": [
+    {
+      "key": "pixels-sold",
+      "source": {
+        "url": "https://abcnews.com/Business/Technology/story?id=1498764",
+        "title": "ABC News on the Million Dollar Homepage",
+        "text": "ABC reported over USD 1 million in pixel sales after the final sale, with word of mouth, blogs and press accompanying growth.",
+        "published_on": "2006-01-12"
+      },
+      "claim": "ABC reported over USD 1 million in pixel sales after the final sale, with word of mouth, blogs and press accompanying growth.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "pixels-decay",
+      "source": {
+        "url": "https://lil.law.harvard.edu/blog/2017/07/21/a-million-squandered-the-million-dollar-homepage-as-a-decaying-digital-artifact/",
+        "title": "Harvard Library Innovation Lab on link decay",
+        "text": "A 2017 examination found substantial link decay among the advertiser destinations while the original page remained accessible.",
+        "published_on": "2017-07-21"
+      },
+      "claim": "A 2017 examination found substantial link decay among the advertiser destinations while the original page remained accessible.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "pixels-copycats",
+      "source": {
+        "url": "https://www.washingtonpost.com/archive/lifestyle/2006/01/11/a-million-to-one-span-classbankheadchances-are-imitators-cant-match-this-students-by-the-pixel-web-sales-successspan/0f3cabec-2715-4afa-8be0-92adc17fee0e/",
+        "title": "Washington Post on pixel-page imitators",
+        "text": "Contemporaneous reporting identified many imitators and several alternative pricing structures. It does not establish a success rate for the imitators.",
+        "published_on": "2006-01-10"
+      },
+      "claim": "Contemporaneous reporting identified many imitators and several alternative pricing structures. It does not establish a success rate for the imitators.",
+      "stance": "supports",
+      "confidence": "medium"
+    },
+    {
+      "key": "wordle",
+      "source": {
+        "url": "https://www.washingtonpost.com/media/2022/01/31/new-york-times-wordle/",
+        "title": "Washington Post on the Wordle acquisition",
+        "text": "The Times acquired Wordle in January 2022 and reported a rise from 90 players on November 1 to over 300,000 on January 3. The acquisition establishes buyer interest rather than recurring standalone sales.",
+        "published_on": "2022-01-31"
+      },
+      "claim": "The Times acquired Wordle in January 2022 and reported a rise from 90 players on November 1 to over 300,000 on January 3. The acquisition establishes buyer interest rather than recurring standalone sales.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "wordle-distribution",
+      "source": {
+        "url": "https://www.ipo.gov.uk/t-challenge-decision-results/o006126.pdf",
+        "title": "UK IPO Wordle trade mark decision",
+        "text": "The published decision records evidence of press and newsletter coverage during early growth and subsequent contact from the Times.",
+        "published_on": "2026-01-23"
+      },
+      "claim": "The published decision records evidence of press and newsletter coverage during early growth and subsequent contact from the Times.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "wordle-share",
+      "source": {
+        "url": "https://time.com/6143715/wordle-sale-josh-wardle-interview/",
+        "title": "TIME interview with Josh Wardle",
+        "text": "Wardle discusses the daily puzzle, shareable colored-square results and the Times purchase. The reported transaction price was in the low seven figures.",
+        "published_on": "2022-01-31"
+      },
+      "claim": "Wardle discusses the daily puzzle, shareable colored-square results and the Times purchase. The reported transaction price was in the low seven figures.",
+      "stance": "supports",
+      "confidence": "medium"
+    },
+    {
+      "key": "flappy",
+      "source": {
+        "url": "https://arstechnica.com/gaming/2014/02/creator-cites-addictiveness-discomfort-in-pulling-down-flappy-bird/",
+        "title": "Ars Technica on Flappy Bird removal",
+        "text": "The top-ranked app was pulled from both stores by its developer, who cited concern about player behavior and disruption to his own life.",
+        "published_on": "2014-02-11"
+      },
+      "claim": "The top-ranked app was pulled from both stores by its developer, who cited concern about player behavior and disruption to his own life.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "cookie",
+      "source": {
+        "url": "https://store.steampowered.com/app/1454400/Cookie_Clicker/",
+        "title": "Cookie Clicker official Steam listing",
+        "text": "The listing records a 2013 original and a later paid Steam release. It describes compounding production, upgrades, achievements, workshop support and cloud saves."
+      },
+      "claim": "The listing records a 2013 original and a later paid Steam release. It describes compounding production, upgrades, achievements, workshop support and cloud saves.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "geo-origin",
+      "source": {
+        "url": "https://geoguessr-press.s3.eu-west-1.amazonaws.com/pm/%5BGEOGUESSR%5D%C2%A0EMEA.pdf",
+        "title": "GeoGuessr press information",
+        "text": "GeoGuessr dates its founding to 2013 and describes its use of Google Street View and player-created maps."
+      },
+      "claim": "GeoGuessr dates its founding to 2013 and describes its use of Google Street View and player-created maps.",
+      "stance": "supports",
+      "confidence": "medium"
+    },
+    {
+      "key": "geo-cost",
+      "source": {
+        "url": "https://www.breakit.se/artikel/36529/geoguessr-omsatter-200-miljoner-och-har-fatt-in-sebastian-knutsson-som-agare-men-de-har-bara-borjat",
+        "title": "Breakit interview about GeoGuessr",
+        "text": "Swedish reporting describes the move from a small Street View game to paid plans and the impact of Google's API pricing change.",
+        "published_on": "2023-04-26"
+      },
+      "claim": "Swedish reporting describes the move from a small Street View game to paid plans and the impact of Google's API pricing change.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "place-outcome",
+      "source": {
+        "url": "https://redditinc.com/news/place-part-two",
+        "title": "Reddit r/place retrospective",
+        "text": "Reddit reports over one million participants and 16.5 million placements in 72 hours in 2017. Accounts could place one tile every five minutes.",
+        "published_on": "2017-04-18"
+      },
+      "claim": "Reddit reports over one million participants and 16.5 million placements in 72 hours in 2017. Accounts could place one tile every five minutes.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "place-ops",
+      "source": {
+        "url": "https://redditinc.com/news/how-we-built-rplace",
+        "title": "Reddit r/place engineering retrospective",
+        "text": "Reddit describes immediate exposure to its existing audience, the shared canvas update load and engineering choices for synchronous operation.",
+        "published_on": "2017-04-18"
+      },
+      "claim": "Reddit describes immediate exposure to its existing audience, the shared canvas update load and engineering choices for synchronous operation.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "hq-closure",
+      "source": {
+        "url": "https://techcrunch.com/2020/02/14/hq-trivia-shuts-down/",
+        "title": "TechCrunch on HQ Trivia closure",
+        "text": "The original live trivia operation announced shutdown in February 2020 after a prospective acquisition fell through and investors declined further funding.",
+        "published_on": "2020-02-14"
+      },
+      "claim": "The original live trivia operation announced shutdown in February 2020 after a prospective acquisition fell through and investors declined further funding.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "hq-demand",
+      "source": {
+        "url": "https://www.axios.com/2020/02/18/hq-trivia-shut-down-mobile-gaming",
+        "title": "Axios on HQ Trivia",
+        "text": "Contemporaneous reporting describes nightly audiences in the hundreds of thousands as well as sponsors, celebrity hosts and venture financing.",
+        "published_on": "2020-02-18"
+      },
+      "claim": "Contemporaneous reporting describes nightly audiences in the hundreds of thousands as well as sponsors, celebrity hosts and venture financing.",
+      "stance": "supports",
+      "confidence": "medium"
+    },
+    {
+      "key": "wave-closure",
+      "source": {
+        "url": "https://googleblog.blogspot.com/2010/08/update-on-google-wave.html",
+        "title": "Google Wave update",
+        "text": "Google stopped standalone development in 2010 and cited insufficient adoption despite dedicated fans. It planned technology reuse in other projects.",
+        "published_on": "2010-08-04"
+      },
+      "claim": "Google stopped standalone development in 2010 and cited insufficient adoption despite dedicated fans. It planned technology reuse in other projects.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "reader-exit",
+      "source": {
+        "url": "https://blog.google/company-news/inside-google/company-announcements/a-second-spring-of-cleaning/",
+        "title": "Google Reader retirement",
+        "text": "Google cited declining usage when announcing July 2013 retirement and offered subscription export through Takeout.",
+        "published_on": "2013-03-13"
+      },
+      "claim": "Google cited declining usage when announcing July 2013 retirement and offered subscription export through Takeout.",
+      "stance": "supports",
+      "confidence": "high"
+    }
+  ]
+}
