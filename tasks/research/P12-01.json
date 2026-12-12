@@ -1,0 +1,312 @@
+{
+  "retrieved_on": "2026-12-12",
+  "evidence": [
+    {
+      "key": "signal-state",
+      "source": {
+        "url": "https://store.steampowered.com/app/1577620/The_Signal_State/",
+        "title": "The Signal State official listing",
+        "text": "The published modular-synthesis puzzle uses patch cables and modules, includes a sandbox and supports shared levels. It establishes a close analogue for signal-logic games."
+      },
+      "claim": "The published modular-synthesis puzzle uses patch cables and modules, includes a sandbox and supports shared levels. It establishes a close analogue for signal-logic games.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "qlab",
+      "source": {
+        "url": "https://qlab.app/shop/",
+        "title": "QLab pricing and capabilities",
+        "text": "QLab offers free operational cue lists with audio, video and lighting, and sells optional advanced features. An existing real cue tool sets the bar for practical use."
+      },
+      "claim": "QLab offers free operational cue lists with audio, video and lighting, and sells optional advanced features. An existing real cue tool sets the bar for practical use.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "cue-player",
+      "source": {
+        "url": "https://theatrecueplayer.app/",
+        "title": "Theatre Cue Player",
+        "text": "The publisher offers free rehearsal and performance cue playback and printable cue sheets, including student rehearsal use."
+      },
+      "claim": "The publisher offers free rehearsal and performance cue playback and printable cue sheets, including student rehearsal use.",
+      "stance": "supports",
+      "confidence": "medium"
+    },
+    {
+      "key": "floodgame",
+      "source": {
+        "url": "https://hydroinformatics.tulane.edu/lab/floodgame/",
+        "title": "Tulane FloodGame",
+        "text": "Tulane offers a browser game for flood-prevention and mitigation education. A web watershed simulation is established prior art."
+      },
+      "claim": "Tulane offers a browser game for flood-prevention and mitigation education. A web watershed simulation is established prior art.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "watershed-game",
+      "source": {
+        "url": "https://seagrant.umn.edu/watershed-game",
+        "title": "University of Minnesota Watershed Game",
+        "text": "Minnesota Sea Grant describes a cooperative watershed management game for local groups, using shared land and water decisions."
+      },
+      "claim": "Minnesota Sea Grant describes a cooperative watershed management game for local groups, using shared land and water decisions.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "flood-class",
+      "source": {
+        "url": "https://bothellwa.gov/DocumentCenter/View/11509/Grades-6-8-Ecological-Impacts-Packet-PDF",
+        "title": "Bothell watershed activity packet",
+        "text": "The published classroom activity already asks groups to rearrange a watershed layout and examine water-flow effects."
+      },
+      "claim": "The published classroom activity already asks groups to rearrange a watershed layout and examine water-flow effects.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "audio-channel",
+      "source": {
+        "url": "https://itch.io/games/tag-audio-based",
+        "title": "itch.io audio-based games catalogue",
+        "text": "itch.io lists playable browser audio games with genre and accessibility discovery. Visibility and audience fit are unknown."
+      },
+      "claim": "itch.io lists playable browser audio games with genre and accessibility discovery. Visibility and audience fit are unknown.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "systems-channel",
+      "source": {
+        "url": "https://itch.io/jam/hidden-systems-game-jam",
+        "title": "Hidden Systems Game Jam",
+        "text": "The event page shows a route for systems-thinking games including browser and paper prototypes. Its rules require disclosing AI use. Similar future events require new eligibility checks."
+      },
+      "claim": "The event page shows a route for systems-thinking games including browser and paper prototypes. Its rules require disclosing AI use. Similar future events require new eligibility checks.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "itch-discovery",
+      "source": {
+        "url": "https://itch.io/docs/creators/getting-indexed",
+        "title": "itch.io creator indexing",
+        "text": "Published projects require indexing to appear in search and browse. Creator eligibility and quality constraints apply."
+      },
+      "claim": "Published projects require indexing to appear in search and browse. Creator eligibility and quality constraints apply.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "name-screen",
+      "source": {
+        "url": "https://www.euipo.europa.eu/en/trade-marks/before-applying/availability",
+        "title": "EUIPO trade mark availability",
+        "text": "EUIPO recommends searching TMview and evaluating sign, goods or services and territory. A preliminary product comparison does not clear a name."
+      },
+      "claim": "EUIPO recommends searching TMview and evaluating sign, goods or services and territory. A preliminary product comparison does not clear a name.",
+      "stance": "supports",
+      "confidence": "high"
+    }
+  ],
+  "reviews": [
+    {
+      "review": {
+        "opportunity_id": "moonshot-cue-handoff",
+        "review_id": "moonshot-cue-handoff-research-v1",
+        "track": "moonshot",
+        "concept": {
+          "audience": "Adult community theatre and audio puzzle players",
+          "problem": "A caller must transfer a cue plan to a replacement operator without a live rehearsal",
+          "solution": "Offline two-role cue reasoning puzzle with a fixed fault and a compact replay slip"
+        },
+        "proposer": "Empire concept drafting (manual Codex session)",
+        "skeptic": {
+          "reviewer": "Provisional skeptic pass (same Codex session)",
+          "counterargument": "A theatre group can rehearse in its existing cue tool, and audio puzzle players may prefer a solo logic game.",
+          "falsification_test": "Privately test three adult pairs with a paper cue and event strip; stop if fewer than two pairs complete the relay unaided in three minutes or prefer handing over the strip alone.",
+          "test_cost_sek_minor": 0
+        },
+        "downside_sek_minor": 0,
+        "owner_minutes_per_week": 15,
+        "uncertainty": "Prior art establishes adjacent tools and games. Handoff sharing and repeat use are unverified.",
+        "evidence_quality": {
+          "level": "medium",
+          "reason": "Primary prior-art listings and discovery rules; no observed user demand."
+        },
+        "gates": {
+          "lawful_compliant": {
+            "decision": "unknown",
+            "reason": "Use original materials and verify name, accessibility claims and channel rules before public release.",
+            "claim_ids": [
+              "name-screen"
+            ]
+          },
+          "affordable_downside": {
+            "decision": "pass",
+            "reason": "Cap local research and prototype design at 0 SEK. The assessed slice uses no paid services or collection.",
+            "claim_ids": [
+              "itch-discovery"
+            ]
+          },
+          "feasible_distribution": {
+            "decision": "pass",
+            "reason": "Existing audio-based browser game discovery can be tested after approval.",
+            "claim_ids": [
+              "audio-channel",
+              "itch-discovery"
+            ]
+          },
+          "owner_burden": {
+            "decision": "unknown",
+            "reason": "Observe support and whether scenario authoring can be bounded.",
+            "claim_ids": []
+          },
+          "privacy_security": {
+            "decision": "unknown",
+            "reason": "Review keyboard-only path, bounded token parser and no microphone or uploads.",
+            "claim_ids": []
+          }
+        },
+        "scores": {
+          "demand_evidence": 2,
+          "repeatability": 3,
+          "automation": 4,
+          "margin": 3,
+          "speed": 4,
+          "scalability": 4,
+          "differentiation": 4,
+          "distribution": 3,
+          "owner_time": 4,
+          "upside": 4
+        },
+        "forecast": {
+          "low": {
+            "monthly_profit_sek_minor": 0,
+            "assumptions": "Free research or private slice.",
+            "claim_ids": []
+          },
+          "base": {
+            "monthly_profit_sek_minor": 0,
+            "assumptions": "Free experiment; no checkout or sponsor.",
+            "claim_ids": []
+          },
+          "high": {
+            "monthly_profit_sek_minor": 80000,
+            "assumptions": "Hypothetical later scenario pack, 20 orders at projected SEK 40 contribution. No authorized sales.",
+            "claim_ids": []
+          }
+        }
+      },
+      "expected": {
+        "screening": "needs_review",
+        "score": 69.4,
+        "forecasts": [
+          "unsupported",
+          "unsupported",
+          "unsupported"
+        ]
+      }
+    },
+    {
+      "review": {
+        "opportunity_id": "moonshot-garden-postcard",
+        "review_id": "moonshot-garden-postcard-research-v1",
+        "track": "moonshot",
+        "concept": {
+          "audience": "Adult civic-garden groups and systems-puzzle players",
+          "problem": "A second player rarely sees how a seemingly good water decision shifts the next player's constraint",
+          "solution": "Two-turn fictional courtyard puzzle whose first player exports one visible decision and whose next player sees a different objective"
+        },
+        "proposer": "Empire concept drafting (manual Codex session)",
+        "skeptic": {
+          "reviewer": "Provisional skeptic pass (same Codex session)",
+          "counterargument": "The watershed category already supports group decisions, and a second turn may feel like a forced referral.",
+          "falsification_test": "Privately test three adult pairs against the same puzzle in solo mode; stop if fewer than two second players can infer the first decision or if all pairs prefer solo.",
+          "test_cost_sek_minor": 0
+        },
+        "downside_sek_minor": 0,
+        "owner_minutes_per_week": 15,
+        "uncertainty": "Educational and group prior art is close. An asynchronous handoff may add little compared with a solo simulation.",
+        "evidence_quality": {
+          "level": "medium",
+          "reason": "Primary classroom and simulation examples with a past channel match; no evidence of buyer intent."
+        },
+        "gates": {
+          "lawful_compliant": {
+            "decision": "unknown",
+            "reason": "Use original materials and verify name, accessibility claims and channel rules before public release.",
+            "claim_ids": [
+              "name-screen"
+            ]
+          },
+          "affordable_downside": {
+            "decision": "pass",
+            "reason": "Cap local research and prototype design at 0 SEK. The assessed slice uses no paid services or collection.",
+            "claim_ids": [
+              "itch-discovery"
+            ]
+          },
+          "feasible_distribution": {
+            "decision": "unknown",
+            "reason": "Past systems events show an adjacent channel. No matching future jam or permission is verified.",
+            "claim_ids": [
+              "systems-channel"
+            ]
+          },
+          "owner_burden": {
+            "decision": "unknown",
+            "reason": "Measure authoring and whether the puzzle needs facilitation.",
+            "claim_ids": []
+          },
+          "privacy_security": {
+            "decision": "unknown",
+            "reason": "Check fixed tokens, no accounts or location, and clear fictional framing.",
+            "claim_ids": []
+          }
+        },
+        "scores": {
+          "demand_evidence": 2,
+          "repeatability": 3,
+          "automation": 4,
+          "margin": 2,
+          "speed": 3,
+          "scalability": 4,
+          "differentiation": 3,
+          "distribution": 3,
+          "owner_time": 4,
+          "upside": 3
+        },
+        "forecast": {
+          "low": {
+            "monthly_profit_sek_minor": 0,
+            "assumptions": "Free research or private slice.",
+            "claim_ids": []
+          },
+          "base": {
+            "monthly_profit_sek_minor": 0,
+            "assumptions": "Free experiment with no checkout.",
+            "claim_ids": []
+          },
+          "high": {
+            "monthly_profit_sek_minor": 60000,
+            "assumptions": "Hypothetical later scenario pack, 15 orders at projected SEK 40 contribution. No authorized sales.",
+            "claim_ids": []
+          }
+        }
+      },
+      "expected": {
+        "screening": "needs_review",
+        "score": 61.4,
+        "forecasts": [
+          "unsupported",
+          "unsupported",
+          "unsupported"
+        ]
+      }
+    }
+  ]
+}
