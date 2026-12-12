@@ -276,3 +276,12 @@ python3 -B packages/research/cli.py --db .dev/research-example.sqlite3 claim CLA
 ```
 
 Use the returned `claim_id` to see the observations and any contradiction. The CLI stores URLs as provenance and reads submitted text as data. Use `permitted` terms for excerpts. Host case, default ports, and fragments normalize to one source URL. Query strings and path case retain their source identity. Identical text within a content kind shares one stored document across observations, and each observation retains its own attribution and dates. To preserve the database when rolling back, stop the CLI and retain the SQLite file.
+
+## Run bounded research triage
+
+1. Use `run-create` with a JSON document such as `{"run_id":"synthetic-triage","topic_terms":["desk toolkit"],"max_items":8}`. The run's topic terms and item limit are fixed. The limit can be 1–32 unique intake packets.
+2. Use `enqueue synthetic-triage` with JSON containing `cost_sek_minor: 0` and an `evidence` object in the same format as `record`. Supply operator-reviewed local observations. The zero-spend check and item cap apply at intake. Retries of the same packet reuse the queued item. A source URL is provenance. Collection in this phase uses local import.
+3. Use `triage synthetic-triage` to process the queued items. The local rules worker receives a boolean derived from the configured topic terms. It returns an advisory decision. `run-show synthetic-triage` shows shortlisted, filtered, and review-needed items with their evidence. Timeouts and worker failures preserve queued work for retry.
+4. Sample filtered and shortlisted results. Use `filter-review synthetic-triage` with `{"item_id":"ITEM_ID","relevant":true,"notes":"Reason for the independent review"}`. The report counts reviewed items, missed relevant items, and irrelevant shortlist entries. These counts describe the reviewed sample.
+
+All commands use the same local database and accept JSON on stdin when inputs are required. The triage workflow uses the built-in Python rules worker, a five-second process timeout, and the original evidence links for every processed item. Rolling back leaves the queue and reviews in the SQLite database for later use.

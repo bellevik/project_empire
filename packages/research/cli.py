@@ -7,6 +7,7 @@ import sqlite3
 import sys
 
 from store import claim_report, open_store, record_evidence
+from triage import SCHEMA as TRIAGE_SCHEMA, create_run, enqueue, review_item, run_report, triage_run
 
 MAX_INPUT_BYTES = 64 * 1024
 
@@ -39,13 +40,33 @@ def main():
     commands.add_parser("record", help="record one JSON evidence observation from stdin")
     report = commands.add_parser("claim", help="show a claim and its evidence")
     report.add_argument("claim_id")
+    commands.add_parser("run-create", help="create a bounded research run from JSON stdin")
+    for name, description in (
+        ("enqueue", "queue a zero-cost intake packet from JSON stdin"),
+        ("triage", "triage the queued items"),
+        ("run-show", "show all intake, decisions and filter reviews"),
+        ("filter-review", "record a reviewer decision from JSON stdin"),
+    ):
+        commands.add_parser(name, help=description).add_argument("run_id")
     args = parser.parse_args()
     try:
         with closing(open_store(args.db)) as db:
             if args.command == "record":
                 result = record_evidence(db, read_input())
-            else:
+            elif args.command == "claim":
                 result = claim_report(db, args.claim_id)
+            else:
+                db.executescript(TRIAGE_SCHEMA)
+                if args.command == "run-create":
+                    result = create_run(db, read_input())
+                elif args.command == "enqueue":
+                    result = enqueue(db, args.run_id, read_input())
+                elif args.command == "triage":
+                    result = triage_run(db, args.run_id)
+                elif args.command == "filter-review":
+                    result = review_item(db, args.run_id, read_input())
+                else:
+                    result = run_report(db, args.run_id)
         print(json.dumps(result, ensure_ascii=True, indent=2))
     except ValueError as error:
         parser.exit(2, f"{error}\n")
