@@ -60,6 +60,10 @@ class ResearchTriageTest(unittest.TestCase):
         with patch("triage.subprocess.run", wraps=subprocess.run) as rules:
             report = triage_run(self.db, self.run_id)
             invocation = rules.call_args.kwargs
+        self.assertEqual(rules.call_count, 1)
+        self.assertEqual(rules.call_args.args[0],
+                         [sys.executable, "-I", "-B", str(Path(__file__).resolve().parents[1]
+                          / "intelligence-gateway/worker/decision_worker.py"), "--gateway", "empire-research"])
         self.assertEqual(invocation["env"], {})
         self.assertTrue(all(set(json.loads(line)["context"]) == {"evidence_matches"}
                             for line in invocation["input"].splitlines()))
@@ -69,6 +73,10 @@ class ResearchTriageTest(unittest.TestCase):
         self.assertEqual(states[positive["item_id"]]["state"], "shortlisted")
         self.assertEqual(states[negative["item_id"]]["state"], "filtered")
         self.assertEqual(states[adjacent_word["item_id"]]["state"], "filtered")
+        for item in states.values():
+            audit = item["advisory"]["gateway"]
+            self.assertEqual((audit["selected_provider"], audit["outcome"], audit["cost_sek_minor"]),
+                             ("rules", "accepted", 0))
         self.assertEqual(states[negative["item_id"]]["evidence"]["source"]["text"], injection_text)
         self.assertEqual(len(claim_report(self.db, states[negative["item_id"]]["claim_id"])["evidence"]), 3)
 

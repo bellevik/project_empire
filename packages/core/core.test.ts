@@ -515,6 +515,7 @@ test('Core on a fresh PostgreSQL database', async (t) => {
     assert.equal((await pool.query('SELECT 1 FROM empire_core.project_commands WHERE project_id = $1', [id])).rowCount, 0);
     const logs = records.join('');
     assert.match(logs, /Core request failed/);
+    assert.match(logs, /"gateway":\{"route":"rules","outcome":"accepted","decision":"alert","reason":"classified","cost_sek_minor":0\}/);
     assert.match(logs, /"url":"\/v1\/events"/);
     for (const secret of [token, scopedToken, querySecret, bodySecret, event.correlation_id]) {
       assert.equal(logs.includes(secret), false, 'synthetic secret appeared in request logs');
@@ -1235,6 +1236,9 @@ test('Core on a fresh PostgreSQL database', async (t) => {
     assert.equal(action.external_url, destination);
     assert.deepEqual(await sdk.listActionDecisions(id), { decisions: [] });
     assert.equal((await sdk.listActions()).actions.length, 1);
+    const laterRoutineAction = await sdk.createAction(await newProposal({ approval: null }));
+    assert.deepEqual((await sdk.listActions()).actions.map(({ action_id }) => action_id),
+      [id, laterRoutineAction.action_id]);
     await assert.rejects(sdk.createAction({ ...proposal, title: 'Changed proposal' }), http(409));
     await assert.rejects(scoped.listActions(), http(401));
     await assert.rejects(scoped.getAction(id), http(401));

@@ -106,7 +106,7 @@ def parse_request(value: object) -> Request:
 
 def log_severity(context: dict) -> str | None:
     event = context.get("event")
-    if event == "backup_overdue":
+    if event in ("backup_overdue", "core_request_failed", "core_readiness_failed", "idle_connection_failed"):
         return "alert"
     if event in ("backup_verified", "heartbeat_ok"):
         return "routine"

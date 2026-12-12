@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
 import contract from '../../docs/contracts/core.openapi.json' with { type: 'json' };
+import { routeRoutine } from '../intelligence-gateway/routine.ts';
 import type { components } from '../project-sdk/schema.ts';
 
 type Schemas = components['schemas'];
@@ -213,9 +214,21 @@ export function registerActionRoutes(app: FastifyInstance, pool: Pool, destinati
     return reply.code(410).send({ error: 'action_expired' });
   });
 
-  app.get(path, async (_request, reply) => {
+  app.get(path, async (request, reply) => {
     const { rows } = await pool.query<ActionRow>(`${actionRows} ORDER BY action.created_at DESC, action.id`);
-    return reply.header('Cache-Control', 'no-store').send({ actions: rows.map((row) => presentAction(row, allowed)) });
+    const entries = rows.map((row) => {
+      const action = presentAction(row, allowed);
+      const awaitingApproval = (action.status === 'pending' || action.status === 'research_requested') &&
+        row.approval_expires_at !== null && row.checked_at < row.approval_expires_at;
+      const critical = action.risk === 'critical' && action.status === 'pending';
+      return { action, rank: critical ? 2 : awaitingApproval ? 1 : 0, awaitingApproval };
+    });
+    if (entries.some(({ awaitingApproval }) => awaitingApproval)) {
+      const gateway = await routeRoutine({ requires_approval: true });
+      request.log.info({ gateway, task: 'actions.triage' }, 'Action Center priority advice');
+      if (gateway.outcome === 'accepted') entries.sort((a, b) => b.rank - a.rank);
+    }
+    return reply.header('Cache-Control', 'no-store').send({ actions: entries.map(({ action }) => action) });
   });
 
   app.get<{ Params: Params }>(`${path}/:actionId`, { schema: { params } }, async (request, reply) => {

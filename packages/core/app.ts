@@ -3,6 +3,7 @@ import type { FastifyError } from 'fastify';
 import type { Pool } from 'pg';
 import type { Writable } from 'node:stream';
 import contract from '../../docs/contracts/core.openapi.json' with { type: 'json' };
+import { routeRoutine } from '../intelligence-gateway/routine.ts';
 import type { components } from '../project-sdk/schema.ts';
 import { registerActionRoutes } from './actions.ts';
 import { registerLedgerRoutes } from './ledger.ts';
@@ -48,16 +49,19 @@ export function buildApp(pool: Pool, token: string, logger: boolean | Writable =
   });
 
   registerProjectCredentials(app, pool, token);
-  app.setErrorHandler<FastifyError>((error, request, reply) => {
+  app.setErrorHandler<FastifyError>(async (error, request, reply) => {
     const status = error.statusCode;
     if (status && status >= 400 && status < 500) {
       return reply.code(status).send({ error: error.validation ? 'invalid_input' : 'invalid_request' });
     }
-    request.log.error({ code: error.code }, 'Core request failed');
+    const gateway = await routeRoutine({ event: 'core_request_failed' });
+    request.log.error({ code: error.code, gateway }, 'Core request failed');
     return reply.code(500).send({ error: 'internal_error' });
   });
   pool.on('error', (error: NodeJS.ErrnoException) => {
-    app.log.error({ code: error.code }, 'Idle database connection failed');
+    void routeRoutine({ event: 'idle_connection_failed' }).then((gateway) => {
+      app.log.error({ code: error.code, gateway }, 'Idle database connection failed');
+    });
   });
   app.addHook('onClose', () => pool.end());
 
@@ -76,7 +80,8 @@ export function buildApp(pool: Pool, token: string, logger: boolean | Writable =
       `);
       return { status: 'ok' };
     } catch (error) {
-      request.log.warn({ code: (error as NodeJS.ErrnoException).code }, 'Core readiness check failed');
+      const gateway = await routeRoutine({ event: 'core_readiness_failed' });
+      request.log.warn({ code: (error as NodeJS.ErrnoException).code, gateway }, 'Core readiness check failed');
       return reply.code(503).send({ status: 'unavailable' });
     }
   });

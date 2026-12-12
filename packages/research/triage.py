@@ -12,6 +12,7 @@ from store import document_id, insert_evidence, normalize_evidence, read_text, r
 
 MAX_ITEMS = 32
 POLICY_VERSION = 1
+PROJECT_SCOPE = "empire-research"
 RUN_ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,62}")
 WORKER = Path(__file__).resolve().parents[1] / "intelligence-gateway" / "worker" / "decision_worker.py"
 WORKER_TIMEOUT_SECONDS = 5
@@ -109,7 +110,7 @@ def classify(matches_by_item):
     deadline = time.time_ns() // 1_000_000 + 4000
     requests = [
         {
-            "request_id": item_id, "project_id": "empire-research", "task_type": "research.relevance",
+            "request_id": item_id, "project_id": PROJECT_SCOPE, "task_type": "research.relevance",
             "schema_version": 1, "policy_version": POLICY_VERSION, "deadline_ms": deadline,
             "context": {"evidence_matches": bool(matches)},
             "question": {"kind": "choice", "labels": [
@@ -122,7 +123,7 @@ def classify(matches_by_item):
     try:
         # The worker receives only booleans derived from local rules and fixed protocol metadata.
         result = subprocess.run(
-            [sys.executable, "-I", "-B", str(WORKER)], env={}, check=True,
+            [sys.executable, "-I", "-B", str(WORKER), "--gateway", PROJECT_SCOPE], env={}, check=True,
             input="".join(json.dumps(request) + "\n" for request in requests), text=True,
             capture_output=True, timeout=WORKER_TIMEOUT_SECONDS,
         )
@@ -139,15 +140,21 @@ def classify(matches_by_item):
             raise ValueError("Invalid research worker reply envelope")
         state = "needs_review"
         expected = "relevant" if matches_by_item[item_id] else "irrelevant"
+        audit = reply.get("audit")
+        if (not isinstance(audit, dict) or audit.get("task_type") != "research.relevance"
+                or audit.get("selected_provider") != reply.get("route") or audit.get("cost_sek_minor") != 0
+                or audit.get("outcome") not in ("accepted", "defer")):
+            raise ValueError("Invalid research gateway audit")
         if (reply.get("status") == "decision" and reply.get("validation_status") == "valid"
                 and reply.get("route") == "rules" and reply.get("model_version") == "1"
-                and reply.get("decision") == expected):
+                and reply.get("decision") == expected and audit["outcome"] == "accepted"):
             state = "shortlisted" if expected == "relevant" else "filtered"
         decisions[item_id] = (state, {
             "matched_terms": matches_by_item[item_id],
             "decision": expected if state != "needs_review" else None,
-            "route": "rules",
+            "route": reply["route"],
             "policy_version": POLICY_VERSION,
+            "gateway": audit,
         })
     return decisions
 
