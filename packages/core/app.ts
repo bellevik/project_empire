@@ -1,6 +1,7 @@
 import Fastify from 'fastify';
 import type { FastifyError } from 'fastify';
 import type { Pool } from 'pg';
+import type { Writable } from 'node:stream';
 import contract from '../../docs/contracts/core.openapi.json' with { type: 'json' };
 import type { components } from '../project-sdk/schema.ts';
 import { registerActionRoutes } from './actions.ts';
@@ -29,9 +30,10 @@ function projectResponse({ manifest, ...project }: ProjectRow) {
   return manifest === null ? project : { ...project, manifest };
 }
 
-export function buildApp(pool: Pool, token: string, logger = false, actionDestinations: string[] = []) {
+export function buildApp(pool: Pool, token: string, logger: boolean | Writable = false, actionDestinations: string[] = []) {
   const app = Fastify({
     logger: logger && {
+      stream: typeof logger === 'boolean' ? undefined : logger,
       serializers: {
         req: (request: { method: string; url: string }) => ({
           method: request.method, url: request.url.split('?')[0],

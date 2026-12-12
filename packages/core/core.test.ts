@@ -4,6 +4,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { Writable } from 'node:stream';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
@@ -19,6 +20,25 @@ import { claimNextJob, processNextJob, publishJob } from './jobs.ts';
 import { migrate } from './migrate.ts';
 
 const run = promisify(execFile);
+
+test('keeps the Compose database on the development boundary', async () => {
+  const { stdout } = await run('docker', ['compose', 'config', '--format', 'json']);
+  const config = JSON.parse(stdout);
+  assert.equal(config.name, 'empire-dev');
+  assert.deepEqual(Object.keys(config.services), ['db']);
+  const db = config.services.db;
+  assert.equal(db.network_mode, undefined);
+  assert.deepEqual(Object.keys(db.networks), ['default']);
+  assert.equal(config.networks.default.name, 'empire-dev_default');
+  assert.ok(!config.networks.default.external);
+  assert.deepEqual(db.ports.map(({ host_ip, published, target }: Record<string, unknown>) =>
+    [host_ip, String(published), target]), [['127.0.0.1', '55432', 5432]]);
+  assert.equal(db.environment.POSTGRES_DB, 'empire_dev');
+  assert.equal(db.environment.POSTGRES_USER, 'empire_dev');
+  assert.equal(db.environment.POSTGRES_PASSWORD, undefined);
+  assert.deepEqual(db.secrets.map(({ source }: { source: string }) => source), ['empire_dev_db_password']);
+  assert.equal(config.secrets.empire_dev_db_password.file, join(process.cwd(), '.dev/postgres-password'));
+});
 
 test('Core on a fresh PostgreSQL database', async (t) => {
   const config = databaseConfig();
@@ -424,6 +444,77 @@ test('Core on a fresh PostgreSQL database', async (t) => {
       { action: 'project.heartbeat.received', actor: `project:${id}` },
       { action: 'project.registered', actor: 'local-operator' },
     ]);
+  });
+
+  await t.test('keeps untrusted reports inert and omits synthetic secrets from logs', async (t) => {
+    const records: string[] = [];
+    const stream = new Writable({
+      write(chunk, _, done) { records.push(chunk.toString()); done(); },
+    });
+    const server = buildApp(new Pool(testConfig), token, stream);
+    t.after(() => server.close());
+    const origin = await server.listen({ host: '127.0.0.1', port: 0 });
+    const operator = createCoreClient(token, origin);
+    const id = 'synthetic-boundary';
+    await operator.registerProject({ id, name: 'Synthetic boundary' });
+    const { token: scopedToken } = await operator.rotateProjectCredential(id);
+    const scopedHeaders = { authorization: `Bearer ${scopedToken}` };
+    const querySecret = randomBytes(32).toString('hex');
+    const bodySecret = randomBytes(32).toString('hex');
+    const event: ProjectEvent = {
+      event_id: randomUUID(), project_id: id, schema_version: 1, type: 'job.completed',
+      occurred_at: new Date().toISOString(), correlation_id: randomUUID(),
+      payload: { job_id: randomUUID(), result: 'failed', duration_ms: 100 },
+    };
+    await pool.query(`
+      CREATE FUNCTION empire_core.synthetic_report_error() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN RAISE EXCEPTION 'synthetic storage failure %', NEW.document->>'correlation_id'; END;
+      $$;
+      CREATE TRIGGER synthetic_report_error BEFORE INSERT ON empire_core.project_reports
+      FOR EACH ROW EXECUTE FUNCTION empire_core.synthetic_report_error();
+    `);
+    try {
+      const error = await server.inject({ method: 'POST', url: '/v1/events', headers: scopedHeaders, payload: event });
+      assert.equal(error.statusCode, 500);
+      assert.deepEqual(error.json(), { error: 'internal_error' });
+    } finally {
+      await pool.query('DROP TRIGGER synthetic_report_error ON empire_core.project_reports');
+      await pool.query('DROP FUNCTION empire_core.synthetic_report_error()');
+    }
+
+    const url = `/v1/events?token=${querySecret}`;
+    for (const payload of [
+      { ...event, type: 'project.command.issued' },
+      { ...event, actor: 'local-operator' },
+      { ...event, payload: { ...event.payload, instruction: bodySecret } },
+      { ...event, payload: { ...event.payload, duration_ms: '100' } },
+    ]) {
+      const invalid = await server.inject({ method: 'POST', url, headers: scopedHeaders, payload });
+      assert.equal(invalid.statusCode, 400);
+      assert.deepEqual(invalid.json(), { error: 'invalid_input' });
+    }
+    const denied = await server.inject({ method: 'POST', url: `/v1/projects/${id}/commands`, headers: scopedHeaders,
+      payload: { command_id: randomUUID(), type: 'pause', ttl_seconds: 30 } });
+    assert.equal(denied.statusCode, 401);
+    assert.deepEqual(await createCoreClient(scopedToken, origin).sendEvent(event),
+      { report_id: event.event_id, status: 'accepted' });
+    const { rows } = await pool.query(`
+      SELECT action, actor FROM empire_core.audit_events WHERE project_id = $1 ORDER BY action
+    `, [id]);
+    assert.deepEqual(rows, [
+      { action: 'project.credential.rotated', actor: 'local-operator' },
+      { action: 'project.event.received', actor: `project:${id}` },
+      { action: 'project.registered', actor: 'local-operator' },
+    ]);
+    assert.deepEqual((await pool.query('SELECT document FROM empire_core.project_reports WHERE project_id = $1', [id])).rows,
+      [{ document: event }]);
+    assert.equal((await pool.query('SELECT 1 FROM empire_core.project_commands WHERE project_id = $1', [id])).rowCount, 0);
+    const logs = records.join('');
+    assert.match(logs, /Core request failed/);
+    assert.match(logs, /"url":"\/v1\/events"/);
+    for (const secret of [token, scopedToken, querySecret, bodySecret, event.correlation_id]) {
+      assert.equal(logs.includes(secret), false, 'synthetic secret appeared in request logs');
+    }
   });
 
   await t.test('appends exact journal entries and deduplicates corrections over HTTP', async (t) => {
