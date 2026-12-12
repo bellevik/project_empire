@@ -198,11 +198,11 @@ tasks:
     depends_on: ["IG04", "P09-01"]
     risk: "local"
     estimated_hours: 5
-    status: "ready"
+    status: "complete"
     spec: "docs/plan/p02a-intelligence-gateway.md"
     acceptance: ["Route approved routine task families with audited provider selection and zero Codex calls for accepted routine work."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/IG05.md"]
+    commit_ref: "d6fb6d2b48095e77a31211c0e7573e51c9166422"
   - id: IG06
     epic: "P02A"
     title: "Record routing and usage dashboard"
@@ -440,7 +440,7 @@ tasks:
     depends_on: ["P10-01", "P12-01", "P13-01", "IG05"]
     risk: "owner"
     estimated_hours: 6
-    status: "queued"
+    status: "ready"
     spec: "docs/plan/p13-validation.md"
     acceptance: ["Present sourced proposals, caps and experiment thresholds. Record owner decision with scope."]
     evidence: []

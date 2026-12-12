@@ -4,11 +4,13 @@ The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the so
 
 ## Batch in progress
 
-IG04 has verified the rules and defer baseline. Continue with IG05 routine routing. Both IG03 candidates remain ineligible. P01-02 and P01-03 approval is pending for private access, device tests, the encrypted off-host destination and any credential access, and a reboot window. G1 remains open. P13-02 follows IG05.
+IG04 and IG05 have verified the rules and defer baseline and its three routine call sites. Continue with the P13-02 decision packet and the G1 evidence review. Both IG03 candidates remain ineligible. P01-02 and P01-03 approval is pending for private access, device tests, the encrypted off-host destination and any credential access, and a reboot window. G1 remains open.
 
-Core, the worker, the mock scheduler, and development PostgreSQL remain stopped. Docker Compose reported no running service. The database volume retains thirteen migrations. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets.
+Core, the worker and the mock scheduler are stopped. Development PostgreSQL is running temporarily for the local encrypted restore drill and will be stopped after verification. The database volume retains thirteen migrations. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets.
 
 ## Last verified
+
+- [IG05](IG05.md) passed 35 Node, eight worker and 15 research tests. Research triage, error classification and action prioritization accepted local rules with zero Codex calls.
 
 - [IG04](IG04.md) passed eight Python and seven Node tests for rules-only admission, scoped caching, pressure, offline operation, and quota deferral. No model was provisioned.
 
