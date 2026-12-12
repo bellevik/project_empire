@@ -2,13 +2,16 @@
 
 The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the source of truth for task status, dependencies, and commit references.
 
-## Resume with P11-01
+## Resume with P12-01
 
-Continue the 32-estimated-hour batch with the [historical mechanism library](../docs/plan/p11-p12-moonshot.md). P12-01 follows P11-01, then IG03. [P10-01](P10-01.md) compared three Foundation candidates through the research screen. The itch.io kit is the first research priority. Etsy listing spend exceeds the cap, and Gumroad needs a direct acquisition channel. Independent opportunity review remains pending at proposal stage.
+Use the [historical mechanism library](P11-01.md) and the [Moonshot specification](../docs/plan/p11-p12-moonshot.md) to develop and screen original concepts. IG03 follows. Independent opportunity review remains pending at proposal stage.
 
 Core, the worker, the mock scheduler, and development PostgreSQL are stopped. The database volume retains thirteen migrations. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets.
 
 ## Last verified
+
+- [P11-01](P11-01.md) replayed 16 sourced observations for nine historical cases. The library links each outcome to a transferable mechanism and a failure check.
+- [P10-01](P10-01.md) compared three Foundation candidates through the research screen. The itch.io kit is the first research priority. Etsy listing spend exceeds the cap, and Gumroad needs a direct acquisition channel. [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48983395464) passed at `6cda4a9`.
 
 - [P13-01](P13-01.md) passed the full local suite and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48969673612) at `f7ab5c0`. A synthetic opportunity with a perfect score still failed screening, and later contradictory evidence changed a forecast's support label.
 - [P09-02](P09-02.md) passed the full local suite and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48968555864). Synthetic intake respected the zero-spend and item caps, and a reviewer recovered a relevant filtered item.

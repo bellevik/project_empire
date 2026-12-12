@@ -407,18 +407,18 @@ tasks:
     depends_on: ["P09-01"]
     risk: "local"
     estimated_hours: 6
-    status: "ready"
+    status: "complete"
     spec: "docs/plan/p11-p12-moonshot.md"
     acceptance: ["Verify examples and record transferable mechanisms and failure modes with sources."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/P11-01.md"]
+    commit_ref: "1a35a4b8691396126655eb656639e8465c9c75c5"
   - id: P12-01
     epic: "P12"
     title: "Develop and screen Moonshots"
     depends_on: ["P11-01"]
     risk: "local"
     estimated_hours: 6
-    status: "queued"
+    status: "ready"
     spec: "docs/plan/p11-p12-moonshot.md"
     acceptance: ["Record originals with prior-art checks, testable distribution and bounded downside."]
     evidence: []
