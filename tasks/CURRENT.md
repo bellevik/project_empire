@@ -2,15 +2,17 @@
 
 The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the source of truth for task status, dependencies, and commit references.
 
-## Resume with IG03
+## Batch complete
 
-Benchmark two lightweight local candidates against the existing rules worker using the [benchmark contract](../docs/contracts/intelligence-benchmark.md) and [G0 host inventory](G0.md). The Moonshot concepts remain at needs review. Independent opportunity review remains pending at proposal stage.
+P10-01, P11-01, P12-01 and IG03 are complete. The next task is [IG04](../docs/plan/p02a-intelligence-gateway.md#implementation-tasks-and-acceptance). Use rules and defer as its baseline. Both local discriminative candidates passed the resource caps and failed quality gates. The 40 held-out groups and synthetic workload are suitable for regression, with independent labels and shadow evidence still needed for a future promotion.
 
-Core, the worker, the mock scheduler, and development PostgreSQL are stopped. The database volume retains thirteen migrations. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets.
+Core, the worker, the mock scheduler, and development PostgreSQL are stopped. The database volume retains thirteen migrations. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets. No model was provisioned and no public experiment ran.
 
 ## Last verified
 
-- [P12-01](P12-01.md) screened Cue Handoff and Garden Postcard. Both have a sourced prior-art check, a testable distribution path or blocker, and a 0 SEK falsification test.
+- [IG03](IG03.md) benchmarked two offline classifiers against rules and majority. Both stayed below 24 MiB peak RSS and 0.11 ms worst-family p95, and neither qualified for shadow.
+
+- [P12-01](P12-01.md) screened Cue Handoff and Garden Postcard. Both have a sourced prior-art check, a testable distribution path or blocker, and a 0 SEK falsification test. [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48983769715) passed at `473e260`.
 
 - [P11-01](P11-01.md) replayed 16 sourced observations for nine historical cases. The library links each outcome to a transferable mechanism and a failure check. [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48983606249) passed at `17fd9ac`.
 - [P10-01](P10-01.md) compared three Foundation candidates through the research screen. The itch.io kit is the first research priority. Etsy listing spend exceeds the cap, and Gumroad needs a direct acquisition channel. [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48983395464) passed at `6cda4a9`.
@@ -41,5 +43,5 @@ Core, the worker, the mock scheduler, and development PostgreSQL are stopped. Th
 
 ## Open items
 
-- P13-02 depends on P10-01, P12-01, and IG05. Automated Codex dispatch requires later verification and approval.
+- P13-02 awaits IG05 and independent opportunity review. Automated Codex dispatch requires later verification and approval.
 - P20-03 depends on P01-02 and P01-03. P16-02 depends on IG04 and G0-06. P04-01 depends on P01-02, with P05-02 and P19-02 following P04-01.

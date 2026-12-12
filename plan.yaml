@@ -176,18 +176,18 @@ tasks:
     depends_on: ["IG02", "G0-06"]
     risk: "local"
     estimated_hours: 12
-    status: "ready"
+    status: "complete"
     spec: "docs/plan/p02a-intelligence-gateway.md"
     acceptance: ["Compare at least two viable candidates with baselines on the Mac mini and record quality, workload and licensing evidence."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/IG03.md"]
+    commit_ref: "18695f66e0ec1a2e3822604235a111e010250241"
   - id: IG04
     epic: "P02A"
     title: "Add calibration, fallback and resource governor"
     depends_on: ["IG02", "IG03"]
     risk: "security"
     estimated_hours: 10
-    status: "queued"
+    status: "ready"
     spec: "docs/plan/p02a-intelligence-gateway.md"
     acceptance: ["Exercise abstention, invalid outputs, cache isolation, quota exhaustion, pressure and safe fallback."]
     evidence: []
