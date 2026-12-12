@@ -10,7 +10,7 @@ Core, the worker, the mock scheduler, and development PostgreSQL are stopped. Th
 
 ## Last verified
 
-- [P13-01](P13-01.md) passed the full local suite. A synthetic opportunity with a perfect score still failed screening, and later contradictory evidence changed a forecast's support label.
+- [P13-01](P13-01.md) passed the full local suite and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48969673612) at `f7ab5c0`. A synthetic opportunity with a perfect score still failed screening, and later contradictory evidence changed a forecast's support label.
 - [P09-02](P09-02.md) passed the full local suite and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48968555864). Synthetic intake respected the zero-spend and item caps, and a reviewer recovered a relevant filtered item.
 - [P09-01](P09-01.md) passed the full local suite and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48967823430). A synthetic claim report retained its source editions and surfaced conflicting evidence.
 - [G0](G0.md) recorded the owner-confirmed caps, manual Codex policy, and ordinary Mac mini load without an active investment bot. The gate check verified the task graph and its references. [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48967453792) passed at `e1f2405`.
