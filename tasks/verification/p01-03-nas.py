@@ -175,8 +175,13 @@ def drill(transfer, *, recipient_cert=None, recovery_key=None, key_from_clipboar
         outgoing.write_bytes(ciphertext)
         del ciphertext
         remote = f"empire-synthetic-drill-{uuid4().hex}.cms"
+        cleanup_needed = True
         try:
-            transfer(f"put {outgoing.name} {remote}", directory=work)
+            try:
+                transfer(f"put {outgoing.name} {remote}", directory=work)
+            except ConnectionError:
+                cleanup_needed = False
+                raise
             outgoing.unlink()
             backup_seconds = time.monotonic() - backup_start
 
@@ -184,7 +189,14 @@ def drill(transfer, *, recipient_cert=None, recovery_key=None, key_from_clipboar
             recovery_started = time.monotonic()
             transfer(f"get {remote} incoming.cms", directory=work)
         finally:
-            transfer(f"del {remote}", directory=work)
+            if cleanup_needed:
+                failed = sys.exc_info()[0] is not None
+                try:
+                    transfer(f"del {remote}", directory=work)
+                except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+                    if not failed:
+                        raise
+                    print(f"Test object cleanup still needs verification: {error}", file=sys.stderr)
         blob = (work / "incoming.cms").read_bytes()
         assert digest(blob) == identity
         if recipient_cert is not None:
@@ -287,8 +299,12 @@ def main():
     def transfer(command, *, directory):
         return smb["smb_command"](args.host, args.share, args.account, password_file, command, directory=directory)
 
-    print(json.dumps(drill(transfer, recipient_cert=recipient_cert, recovery_key=recovery_key,
-                           key_from_clipboard=args.recovery_key_from_clipboard)))
+    try:
+        transfer("volume", directory=None)
+        print(json.dumps(drill(transfer, recipient_cert=recipient_cert, recovery_key=recovery_key,
+                               key_from_clipboard=args.recovery_key_from_clipboard)))
+    except ConnectionError as error:
+        parser.exit(1, f"{error}\nCheck the NAS connection from this Terminal before retrying.\n")
 
 
 if __name__ == "__main__":

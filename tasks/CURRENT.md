@@ -10,7 +10,7 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. Hom
 
 ## Last verified
 
-- [P01-03](P01-03.md) prepared Apple Passwords recovery and verified the clipboard-assisted path with a synthetic key. The owner can see the full encrypted key note on the iPhone. The actual NAS restore using that copy awaits the owner's local Terminal prompts. The prior [Apple Passwords setup checkpoint](https://github.com/bellevik/project_empire/actions/runs/49095357754) passed at `9b876de`.
+- [P01-03](P01-03.md) prepared Apple Passwords recovery and verified the clipboard-assisted path with a synthetic key. The owner can see the full encrypted key note on the iPhone. The first owner-run attempt stopped before upload with an SMB host-unreachable error. The operator session's read-only SMB check succeeded. Verify the same check in the owner's Terminal before retrying. The prior [clipboard recovery checkpoint](https://github.com/bellevik/project_empire/actions/runs/49101444628) passed at `41d2cd9`.
 
 - [P01-03](P01-03.md) verified terminal-only SMB and encrypted NAS readback after the synthetic source cluster was removed. It restored the data into a separate native PostgreSQL cluster and checked Core readiness, the registry, audit/job/event history and the research claim. Synthetic RPO was 0.548 s and synthetic RTO was 1.525 s. The test object, temporary clusters and local scratch were removed. The [credential design checkpoint](https://github.com/bellevik/project_empire/actions/runs/49089162017) passed CI at `6764019`.
 

@@ -64,6 +64,8 @@ def smb_command(host, share, account, path, command, *, directory=None):
     result = subprocess.run(args, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                             env=env, cwd=directory, timeout=15)
     output = result.stderr + result.stdout
+    if "do_connect:" in output and re.search(r"\bNT_STATUS_(HOST|NETWORK)_UNREACHABLE\b", output):
+        raise ConnectionError(f"SMB connection failed: {output.strip()}")
     if result.returncode or re.search(r"\bNT_STATUS_[A-Z0-9_]+|Error reading password", output):
         raise RuntimeError(f"SMB command failed: {output.strip()}")
     return result.stdout.strip()
