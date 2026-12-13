@@ -6,9 +6,11 @@ The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the so
 
 IG04 and IG05 verified rules and defer and the three routine call sites. Both IG03 candidates remain ineligible. The owner approved the private drill categories, designated the current remote-access phone for cellular testing, confirmed Tailscale is new, and can handle the reboot once preflight passes. The second test device, Tailscale sign-in and bounded WAN scope are outstanding. [P01-03](P01-03.md) is complete after the encrypted NAS restore and independent credential checks. [P21-01](P21-01.md) keeps G1 open on private access and reboot recovery. The Foundation private desk test met its stop rule and P14-01 remains blocked.
 
-Core, the worker, the mock scheduler and development PostgreSQL are stopped. Homebrew installed the Tailscale CLI/daemon and native PostgreSQL 17 tools without starting services. The temporary native cluster was stopped and removed. The development volume retains thirteen migrations. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets. The separate synthetic preview was left visible in the ChatGPT browser on the Mac at `http://127.0.0.1:4311/`.
+Core, the worker, the mock scheduler and development PostgreSQL are stopped. The Mac has Tailscale CLI/daemon 1.106.5 and native PostgreSQL 17.12. The Tailscale system job is absent. The temporary native cluster from the refreshed loopback rehearsal was stopped and removed. The development volume retains thirteen migrations. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets. The separate synthetic preview was left visible in the ChatGPT browser on the Mac at `http://127.0.0.1:4311/`.
 
 ## Last verified
+
+- [P01-02](P01-02.md#tailnet-enrollment-preflight) refreshed Tailscale and PostgreSQL at 0 SEK and passed the isolated loopback rehearsal with a 53 ms operator-token rotation, including the audit, job and event checks. The owner was asked to sign in to the drill admin console and name the second device. The tailnet policy, device enrollment and WAN scope still need verification.
 
 - [P01-03](P01-03.md#independent-nas-sign-in-verified) verified a read-only signed SMB volume query after the owner entered the NAS password from Apple Passwords in Terminal. The fresh temporary credential and its directory were removed. The check used 0 SEK and started no Empire services.
 
@@ -22,7 +24,7 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. Hom
 
 - [P04-PREVIEW](P04-PREVIEW.md) opened and visually verified the static browser preview with project list, system health and next owner decision. New spend was 0 SEK.
 
-- [P01-02](P01-02.md) staged the native tools and verified FileVault was off. The installed package versions need refreshing before enrollment. [P20-03](P20-03.md) rehearsed operator-token replacement over localhost and completed the synthetic audited job. The old token returned 401, the new token returned 200, and the isolated cluster released its port. Local checks passed with 35 Node, eight gateway-worker and 15 research tests. The opening [CI run](https://github.com/bellevik/project_empire/actions/runs/49001852421) passed.
+- [P01-02](P01-02.md) verified FileVault was off. [P20-03](P20-03.md) rehearsed operator-token replacement over localhost and completed the synthetic audited job. The old token returned 401, the new token returned 200, and the isolated cluster released its port. Local checks passed with 35 Node, eight gateway-worker and 15 research tests. The opening [CI run](https://github.com/bellevik/project_empire/actions/runs/49001852421) passed.
 
 - [P13-02](P13-02.md) recorded the owner's exact scope. The [desk test](P13-02-desk-test.md) found eight of ten states covered in a fixed sample of free patterns and stopped. The previous checkpoint passed [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48999084327) at `fa820da`.
 
@@ -73,7 +75,7 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. Hom
 
 ## Open items
 
-- Resume with [P01-02](P01-02.md) when owner sign-in and the second test device are available. Refresh the installed packages, confirm the bounded WAN scope, set up and verify private access and the startup chain, and signal the owner to reboot after authenticated access and local recovery preflight pass. Capture overlapping [P20-03](P20-03.md) observations once, then review [P21-01](P21-01.md) against all G1 criteria. P04-01 depends on P01-02, with P05-02 and P19-02 following P04-01.
+- Resume with [P01-02](P01-02.md#tailnet-enrollment-preflight) when the owner reaches the Tailscale admin console. Review the intended tailnet policy and the second test device before enabling private Serve. Confirm the bounded WAN scope, set up and verify private access and the startup chain, and signal the owner to reboot after authenticated access and local recovery preflight pass. Capture overlapping [P20-03](P20-03.md) observations once, then review [P21-01](P21-01.md) against all G1 criteria. P04-01 depends on P01-02, with P05-02 and P19-02 following P04-01.
 - Scheduled backups remain pending exact scope, verification of the long-lived job account's restricted permissions, archive retention, and a client check under the intended job identity with the graphical session closed. [Recovery runbook](../docs/runbooks/recovery.md#credential-setup-for-unattended-nas-backups).
 - The Foundation desk test is stopped. P14-01 needs a passing approved experiment and separate prototype approval.
 - P16-02 needs explicit real dispatch approval, authorized subscription access and a verified usage and reset snapshot. P07-01 needs the owner-designated existing repository or redacted contract.
