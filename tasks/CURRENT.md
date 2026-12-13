@@ -10,7 +10,7 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. Hom
 
 ## Last verified
 
-- [P01-03](P01-03.md) verified the owner restored a synthetic NAS archive using the synced Apple Passwords key. The simulated RPO was 0.504 s and the simulated RTO was 51.181 s, including the owner's retrieval and passphrase actions. The replacement setup was tested without changing the existing pair. The owner must create and sync the fresh pair, then verify it and independently recover NAS sign-in before scheduling. The prior [restore prompt checkpoint](https://github.com/bellevik/project_empire/actions/runs/49104337691) passed at `797aa0c`.
+- [P01-03](P01-03.md) verified the owner restored a synthetic NAS archive with the synced v2 Apple Passwords key. The simulated RPO was 0.492 s and the simulated RTO was 26.932 s, including the owner's retrieval and passphrase actions. The recipient fingerprint is recorded. Exercise independent NAS sign-in before scheduling. The prior [synced-key checkpoint](https://github.com/bellevik/project_empire/actions/runs/49105333946) passed at `20812db`.
 
 - [P01-03](P01-03.md) verified terminal-only SMB and encrypted NAS readback after the synthetic source cluster was removed. It restored the data into a separate native PostgreSQL cluster and checked Core readiness, the registry, audit/job/event history and the research claim. Synthetic RPO was 0.548 s and synthetic RTO was 1.525 s. The test object, temporary clusters and local scratch were removed. The [credential design checkpoint](https://github.com/bellevik/project_empire/actions/runs/49089162017) passed CI at `6764019`.
 
@@ -71,6 +71,6 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. Hom
 
 ## Open items
 
-- Resume with [P01-02](P01-02.md) when owner sign-in and the test device are available. Refresh the installed packages, set up and verify private access and the startup chain, and signal the owner to reboot after authenticated access and local recovery preflight pass. For [P01-03](P01-03.md), establish and exercise recovery-key and NAS credential retrieval independent of the source Mac. Capture overlapping [P20-03](P20-03.md) observations once, then review [P21-01](P21-01.md) against all G1 criteria. P04-01 depends on P01-02, with P05-02 and P19-02 following P04-01.
+- Resume with [P01-02](P01-02.md) when owner sign-in and the test device are available. Refresh the installed packages, set up and verify private access and the startup chain, and signal the owner to reboot after authenticated access and local recovery preflight pass. For [P01-03](P01-03.md), exercise NAS credential retrieval independent of the Mac's existing password file. Capture overlapping [P20-03](P20-03.md) observations once, then review [P21-01](P21-01.md) against all G1 criteria. P04-01 depends on P01-02, with P05-02 and P19-02 following P04-01.
 - The Foundation desk test is stopped. P14-01 needs a passing approved experiment and separate prototype approval.
 - P16-02 needs explicit real dispatch approval, authorized subscription access and a verified usage and reset snapshot. P07-01 needs the owner-designated existing repository or redacted contract.

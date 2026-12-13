@@ -125,7 +125,7 @@ tasks:
     spec: "docs/plan/p01-infrastructure.md"
     acceptance: ["Use the approved encrypted destination and restore into a separate environment with independently retrievable recovery credentials. Record timings, gaps, and the verified backup recipient."]
     evidence: ["tasks/P01-03.md", "docs/runbooks/recovery.md", "tasks/verification/p01-03-nas.py", "scripts/backup-recipient.py", "scripts/nas-smb.py"]
-    commit_ref: "797aa0cd9b9e63d0f6bc6051feb2907195947c2e"
+    commit_ref: "20812db061d10394e3ebbba6e9f4ebe93d076766"
   - id: P02-01
     epic: "P02"
     title: "Scaffold Core, migrations and CI"
