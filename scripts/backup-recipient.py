@@ -1,5 +1,6 @@
 """Generate an encrypted recovery key and public backup certificate for owner setup."""
 
+import argparse
 import getpass
 import os
 from pathlib import Path
@@ -30,14 +31,19 @@ def generate(directory, passphrase):
 
 
 def main():
-    if len(sys.argv) != 1 or not sys.stdin.isatty():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--replacement", action="store_true", help="stage a fresh pair alongside the current pair")
+    args = parser.parse_args()
+    if not sys.stdin.isatty():
         raise SystemExit("Run python3 -B scripts/backup-recipient.py in the Mac's Terminal.")
     os.umask(0o077)
-    config = Path.home() / "Library/Application Support/Empire"
-    config.mkdir(mode=0o700, parents=True, exist_ok=True)
-    info = config.lstat()
-    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700:
-        raise SystemExit("The Empire configuration directory must be owner-only.")
+    base = Path.home() / "Library/Application Support/Empire"
+    config = base / "replacement" if args.replacement else base
+    for folder in (base, config) if args.replacement else (base,):
+        folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+        info = folder.lstat()
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700:
+            raise SystemExit("The Empire configuration directory must be owner-only.")
     recovery = config / "recovery-key-staging"
     if recovery.exists() or (config / "backup-recipient.pem").exists():
         raise SystemExit("An Empire recovery key or recipient certificate already exists.")
