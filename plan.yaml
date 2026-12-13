@@ -123,7 +123,7 @@ tasks:
     estimated_hours: 6
     status: "blocked"
     spec: "docs/plan/p01-infrastructure.md"
-    acceptance: ["Use approved encrypted destination and restore into a separate environment. Record timings and gaps."]
+    acceptance: ["Use the approved encrypted destination and restore into a separate environment with independently retrievable recovery credentials. Record timings and gaps."]
     evidence: ["tasks/P01-03.md", "docs/runbooks/recovery.md", "tasks/verification/p01-03-nas.py", "scripts/backup-recipient.py"]
     commit_ref: "66c6c5c5fe0a7bbfdc00060ecc95748ee2bdf20c"
   - id: P02-01

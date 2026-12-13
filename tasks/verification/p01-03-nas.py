@@ -134,7 +134,7 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def drill(transfer, *, recipient_cert=None, recovery_key=None):
+def drill(transfer, *, recipient_cert=None, recovery_key=None, key_from_clipboard=False):
     os.umask(0o077)
     with tempfile.TemporaryDirectory(prefix="empire-nas-local-") as local:
         work = Path(local)
@@ -187,8 +187,22 @@ def drill(transfer, *, recipient_cert=None, recovery_key=None):
             transfer(f"del {remote}", directory=work)
         blob = (work / "incoming.cms").read_bytes()
         assert digest(blob) == identity
-        if recovery_key is not None:
-            input("Retrieve the encrypted private key from its separate store, then press Return. ")
+        if recipient_cert is not None:
+            if key_from_clipboard:
+                print("Copy the full encrypted key from Apple Passwords Notes, then press Return.",
+                      file=sys.stderr, flush=True)
+                input()
+                pem = run(["/usr/bin/pbpaste", "-Prefer", "txt"]).strip().splitlines()
+                if (pem[:1] != [b"-----BEGIN ENCRYPTED PRIVATE KEY-----"] or
+                        pem[-1:] != [b"-----END ENCRYPTED PRIVATE KEY-----"]):
+                    raise ValueError("The clipboard must contain the complete encrypted PEM from Notes.")
+                key = work / "vault-copy.pem"
+                key.write_bytes(b"\n".join(pem) + b"\n")
+                del pem
+            else:
+                print("Retrieve the encrypted private key from its separate store, then press Return.",
+                      file=sys.stderr, flush=True)
+                input()
             info = key.lstat()
             if not key.is_file() or key.is_symlink() or info.st_uid != os.getuid() or info.st_mode & 0o077:
                 raise ValueError("The retrieved key must be an owner-only regular file.")
@@ -248,14 +262,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--password-file", default=str(smb["DEFAULT_PASSWORD_FILE"]))
     parser.add_argument("--recipient-cert", type=Path, help="public certificate available to the backup job")
-    parser.add_argument("--recovery-key", type=Path, help="path for the private key retrieved during recovery")
+    key_source = parser.add_mutually_exclusive_group()
+    key_source.add_argument("--recovery-key", type=Path, help="path for the private key retrieved during recovery")
+    key_source.add_argument("--recovery-key-from-clipboard", action="store_true",
+                            help="read the encrypted key from the clipboard during recovery")
     parser.add_argument("host")
     parser.add_argument("share")
     parser.add_argument("account")
     args = parser.parse_args()
-    if bool(args.recipient_cert) != bool(args.recovery_key):
-        parser.error("--recipient-cert and --recovery-key must be given together.")
-    if args.recovery_key is not None and not sys.stdin.isatty():
+    if bool(args.recipient_cert) != bool(args.recovery_key or args.recovery_key_from_clipboard):
+        parser.error("Provide --recipient-cert together with a recovery-key source.")
+    if args.recipient_cert is not None and not sys.stdin.isatty():
         parser.error("Use a local terminal for the independent key retrieval drill.")
     recovery_key = args.recovery_key
     if recovery_key is not None:
@@ -270,7 +287,8 @@ def main():
     def transfer(command, *, directory):
         return smb["smb_command"](args.host, args.share, args.account, password_file, command, directory=directory)
 
-    print(json.dumps(drill(transfer, recipient_cert=recipient_cert, recovery_key=recovery_key)))
+    print(json.dumps(drill(transfer, recipient_cert=recipient_cert, recovery_key=recovery_key,
+                           key_from_clipboard=args.recovery_key_from_clipboard)))
 
 
 if __name__ == "__main__":
