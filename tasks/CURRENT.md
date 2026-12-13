@@ -4,13 +4,13 @@ The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the so
 
 ## G1 and first experiment decisions
 
-IG04 and IG05 verified rules and defer and the three routine call sites. Both IG03 candidates remain ineligible. The owner approved the private drill categories, designated the current remote-access phone for cellular testing, signed in to the Tailscale admin console, and can handle the reboot once preflight passes. The live policy change, second test device and bounded WAN scope are outstanding. [P01-03](P01-03.md) is complete after the encrypted NAS restore and independent credential checks. [P21-01](P21-01.md) keeps G1 open on private access and reboot recovery. The Foundation private desk test met its stop rule and P14-01 remains blocked.
+IG04 and IG05 verified rules and defer and the three routine call sites. Both IG03 candidates remain ineligible. The owner approved the private drill categories, designated the current remote-access phone for cellular testing, signed in to the Tailscale admin console, and can handle the reboot once preflight passes. The deny-all tailnet baseline is saved. The second test device and bounded WAN scope are outstanding. [P01-03](P01-03.md) is complete after the encrypted NAS restore and independent credential checks. [P21-01](P21-01.md) keeps G1 open on private access and reboot recovery. The Foundation private desk test met its stop rule and P14-01 remains blocked.
 
 Core, the worker, the mock scheduler and development PostgreSQL are stopped. The Mac has Tailscale CLI/daemon 1.106.5 and native PostgreSQL 17.12. The Tailscale system job is absent. The temporary native cluster from the refreshed loopback rehearsal was stopped and removed. The development volume retains thirteen migrations. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets. The separate synthetic preview was left visible in the ChatGPT browser on the Mac at `http://127.0.0.1:4311/`.
 
 ## Last verified
 
-- [P01-02](P01-02.md#tailnet-enrollment-preflight) verified the owner signed in to an empty Free tailnet with the default wildcard grant and SSH self-access rule. A deny-all baseline is staged in the policy editor and awaits owner approval to save.
+- [P01-02](P01-02.md#tailnet-enrollment-preflight) verified the approved deny-all baseline was saved in the empty Free tailnet. The console confirmed the save and displayed empty grants and SSH rules.
 
 - [P01-02](P01-02.md#tailnet-enrollment-preflight) refreshed Tailscale and PostgreSQL at 0 SEK and passed the isolated loopback rehearsal with a 53 ms operator-token rotation, including the audit, job and event checks. The [preflight checkpoint](https://github.com/bellevik/project_empire/actions/runs/49134062067) passed CI at `3c0d245`.
 
@@ -77,7 +77,7 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Open items
 
-- Resume with [P01-02](P01-02.md#tailnet-enrollment-preflight) at the staged Tailscale policy preview. With owner approval, save and verify the deny-all baseline, then enroll the Mac and identify the test devices. Confirm the bounded WAN scope, set up and verify private access and the startup chain, and signal the owner to reboot after authenticated access and local recovery preflight pass. Capture overlapping [P20-03](P20-03.md) observations once, then review [P21-01](P21-01.md) against all G1 criteria. P04-01 depends on P01-02, with P05-02 and P19-02 following P04-01.
+- Resume with [P01-02](P01-02.md#tailnet-enrollment-preflight) by enrolling the Mac and the test devices in the drill tailnet. The owner will identify the second device. Confirm the bounded WAN scope, set up and verify private access and the startup chain, and signal the owner to reboot after authenticated access and local recovery preflight pass. Capture overlapping [P20-03](P20-03.md) observations once, then review [P21-01](P21-01.md) against all G1 criteria. P04-01 depends on P01-02, with P05-02 and P19-02 following P04-01.
 - Scheduled backups remain pending exact scope, verification of the long-lived job account's restricted permissions, archive retention, and a client check under the intended job identity with the graphical session closed. [Recovery runbook](../docs/runbooks/recovery.md#credential-setup-for-unattended-nas-backups).
 - The Foundation desk test is stopped. P14-01 needs a passing approved experiment and separate prototype approval.
 - P16-02 needs explicit real dispatch approval, authorized subscription access and a verified usage and reset snapshot. P07-01 needs the owner-designated existing repository or redacted contract.
