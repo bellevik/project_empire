@@ -117,7 +117,7 @@ tasks:
     commit_ref: "7c0d2e065f518e6d1bb639aa8be8584e5f2ec29b"
   - id: P01-03
     epic: "P01"
-    title: "Prove backup and restore"
+    title: "Prove encrypted NAS backup and restore"
     depends_on: ["G0-06", "P02-01"]
     risk: "security"
     estimated_hours: 6

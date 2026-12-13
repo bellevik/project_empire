@@ -10,6 +10,8 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. Hom
 
 ## Last verified
 
+- [P01-03](P01-03.md) resolved the NAS over Bonjour, observed guest authentication denial, and found no mounted shares. The owner requires scripted scheduled backups. The [runbook](../docs/runbooks/recovery.md#credential-setup-for-unattended-nas-backups) records a scoped NAS account and private credential-file design. The previous NAS discovery checkpoint passed [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/49031275346) at `9253031`.
+
 - [P01-03](P01-03.md) discovered one SMB service through Bonjour and confirmed there was no mounted network share. Once the owner signs in to the intended NAS share, continue with the [encrypted backup and restore runbook](../docs/runbooks/recovery.md#read-back-and-restore-an-encrypted-backup). The previous preview and operator-recovery checkpoint passed [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/49016746747) at `3a72ca6`.
 
 - [P04-PREVIEW](P04-PREVIEW.md) opened and visually verified the static browser preview with project list, system health and next owner decision. New spend was 0 SEK.
