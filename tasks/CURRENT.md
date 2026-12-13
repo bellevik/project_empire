@@ -10,6 +10,8 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. Hom
 
 ## Last verified
 
+- [P01-03](P01-03.md) prepared Apple Passwords storage of the private recovery key and a public certificate for the job. Synthetic prompt-based recovery passed with the private key introduced only at restore. The owner needs to confirm the synced iPhone copy, then run the NAS restore using that copy. The prior [direct SMB checkpoint](https://github.com/bellevik/project_empire/actions/runs/49092863549) passed at `81ecc21`.
+
 - [P01-03](P01-03.md) verified terminal-only SMB and encrypted NAS readback after the synthetic source cluster was removed. It restored the data into a separate native PostgreSQL cluster and checked Core readiness, the registry, audit/job/event history and the research claim. Synthetic RPO was 0.548 s and synthetic RTO was 1.525 s. The test object, temporary clusters and local scratch were removed. The [credential design checkpoint](https://github.com/bellevik/project_empire/actions/runs/49089162017) passed CI at `6764019`.
 
 - [P01-03](P01-03.md) resolved the NAS over Bonjour, observed guest authentication denial, and found no mounted shares. The owner requires scripted scheduled backups. The [runbook](../docs/runbooks/recovery.md#credential-setup-for-unattended-nas-backups) records a scoped NAS account and private credential-file design. The previous NAS discovery checkpoint passed [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/49031275346) at `9253031`.

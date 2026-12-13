@@ -134,15 +134,17 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def drill(transfer):
+def drill(transfer, *, recipient_cert=None, recovery_key=None):
     os.umask(0o077)
     with tempfile.TemporaryDirectory(prefix="empire-nas-local-") as local:
         work = Path(local)
-        key, cert = work / "drill.key", work / "drill.crt"
-        run([OPENSSL, "req", "-new", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
-             "-subj", "/CN=Empire disposable NAS drill", "-keyout", key, "-out", cert])
+        cert = recipient_cert
+        key = recovery_key
+        if cert is None:
+            key, cert = work / "drill.key", work / "drill.crt"
+            run([OPENSSL, "req", "-new", "-x509", "-newkey", "rsa:2048", "-noenc", "-days", "1",
+                 "-subj", "/CN=Empire disposable NAS drill", "-keyout", key, "-out", cert])
         encrypt = [OPENSSL, "cms", "-encrypt", "-aes-256-gcm", "-binary", "-outform", "DER", cert]
-        decrypt = [OPENSSL, "cms", "-decrypt", "-binary", "-inform", "DER", "-recip", cert, "-inkey", key]
         claim = seed_research(work)
 
         with cluster(work / "source", 55433) as source:
@@ -185,7 +187,23 @@ def drill(transfer):
             transfer(f"del {remote}", directory=work)
         blob = (work / "incoming.cms").read_bytes()
         assert digest(blob) == identity
-        bundle = run(decrypt, data=blob)
+        if recovery_key is not None:
+            input("Retrieve the encrypted private key from its separate store, then press Return. ")
+            info = key.lstat()
+            if not key.is_file() or key.is_symlink() or info.st_uid != os.getuid() or info.st_mode & 0o077:
+                raise ValueError("The retrieved key must be an owner-only regular file.")
+            with key.open("rb") as file:
+                if file.readline(64).strip() != b"-----BEGIN ENCRYPTED PRIVATE KEY-----":
+                    raise ValueError("The retrieved key must be an encrypted PEM private key.")
+            subprocess.run(
+                [OPENSSL, "cms", "-decrypt", "-binary", "-inform", "DER", "-recip", cert, "-inkey", key,
+                 "-in", work / "incoming.cms", "-out", work / "recovered.zip"],
+                check=True,
+            )
+            bundle = (work / "recovered.zip").read_bytes()
+        else:
+            bundle = run([OPENSSL, "cms", "-decrypt", "-binary", "-inform", "DER", "-recip", cert,
+                          "-inkey", key], data=blob)
         readback_seconds = time.monotonic() - recovery_started
         with ZipFile(io.BytesIO(bundle)) as archive:
             assert tuple(archive.namelist()) == ARCHIVE_FILES
@@ -229,16 +247,30 @@ def main():
     smb = runpy.run_path("scripts/nas-smb.py")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--password-file", default=str(smb["DEFAULT_PASSWORD_FILE"]))
+    parser.add_argument("--recipient-cert", type=Path, help="public certificate available to the backup job")
+    parser.add_argument("--recovery-key", type=Path, help="path for the private key retrieved during recovery")
     parser.add_argument("host")
     parser.add_argument("share")
     parser.add_argument("account")
     args = parser.parse_args()
+    if bool(args.recipient_cert) != bool(args.recovery_key):
+        parser.error("--recipient-cert and --recovery-key must be given together.")
+    if args.recovery_key is not None and not sys.stdin.isatty():
+        parser.error("Use a local terminal for the independent key retrieval drill.")
+    recovery_key = args.recovery_key
+    if recovery_key is not None:
+        recovery_key = recovery_key.expanduser().absolute()
+        if recovery_key.resolve().is_relative_to(Path.cwd().resolve()):
+            parser.error("Retrieve the private key outside the repository.")
+        if recovery_key.exists() or recovery_key.is_symlink():
+            parser.error("Start with an unused path and retrieve the key when prompted.")
+    recipient_cert = args.recipient_cert.expanduser().absolute() if args.recipient_cert else None
     password_file = smb["private_path"](args.password_file)
 
     def transfer(command, *, directory):
         return smb["smb_command"](args.host, args.share, args.account, password_file, command, directory=directory)
 
-    print(json.dumps(drill(transfer)))
+    print(json.dumps(drill(transfer, recipient_cert=recipient_cert, recovery_key=recovery_key)))
 
 
 if __name__ == "__main__":
