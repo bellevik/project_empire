@@ -124,8 +124,8 @@ tasks:
     status: "blocked"
     spec: "docs/plan/p01-infrastructure.md"
     acceptance: ["Use approved encrypted destination and restore into a separate environment. Record timings and gaps."]
-    evidence: ["tasks/P01-03.md", "docs/runbooks/recovery.md"]
-    commit_ref: "7c0d2e065f518e6d1bb639aa8be8584e5f2ec29b"
+    evidence: ["tasks/P01-03.md", "docs/runbooks/recovery.md", "tasks/verification/p01-03-nas.py"]
+    commit_ref: "66c6c5c5fe0a7bbfdc00060ecc95748ee2bdf20c"
   - id: P02-01
     epic: "P02"
     title: "Scaffold Core, migrations and CI"
@@ -620,7 +620,7 @@ tasks:
     spec: "docs/plan/p20-sentinel.md"
     acceptance: ["Exercise restore, reboot and lost-device recovery; record observed RPO/RTO and gaps."]
     evidence: ["tasks/P20-03.md", "docs/runbooks/recovery.md", "tasks/verification/p20-03-loopback.ts"]
-    commit_ref: "7c0d2e065f518e6d1bb639aa8be8584e5f2ec29b"
+    commit_ref: "66c6c5c5fe0a7bbfdc00060ecc95748ee2bdf20c"
   - id: P21-01
     epic: "P21"
     title: "Review G1 platform evidence"
@@ -631,7 +631,7 @@ tasks:
     spec: "docs/plan/p21-delivery.md"
     acceptance: ["Link observed evidence to every G1 criterion and record exceptions or blocked checks."]
     evidence: ["tasks/P21-01.md"]
-    commit_ref: "a1412d84259f0df358c0fb43be8b3a5ced720d01"
+    commit_ref: "66c6c5c5fe0a7bbfdc00060ecc95748ee2bdf20c"
   - id: P21-02
     epic: "P21"
     title: "Record first eligible revenue"

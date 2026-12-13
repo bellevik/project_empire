@@ -4,11 +4,13 @@ The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the so
 
 ## G1 and first experiment decisions
 
-IG04 and IG05 verified rules and defer and the three routine call sites. Both IG03 candidates remain ineligible. The owner approved the private drill categories, designated the current remote-access phone for cellular testing, confirmed Tailscale is new, and can handle the reboot once preflight passes. The second test device, Tailscale sign-in and bounded WAN scope are outstanding. The owner designated an existing NAS for the synthetic backup. The Mac found one SMB advertisement and awaits a signed-in writable share. [P21-01](P21-01.md) keeps G1 open on private access/reboot and encrypted off-host restore. The Foundation private desk test met its stop rule and P14-01 remains blocked.
+IG04 and IG05 verified rules and defer and the three routine call sites. Both IG03 candidates remain ineligible. The owner approved the private drill categories, designated the current remote-access phone for cellular testing, confirmed Tailscale is new, and can handle the reboot once preflight passes. The second test device, Tailscale sign-in and bounded WAN scope are outstanding. The owner designated an existing NAS and entered an SMB password locally. Direct SMB upload, readback and isolated synthetic restore passed. [P21-01](P21-01.md) keeps G1 open on private access/reboot and independently available recovery credentials. The Foundation private desk test met its stop rule and P14-01 remains blocked.
 
 Core, the worker, the mock scheduler and development PostgreSQL are stopped. Homebrew installed the Tailscale CLI/daemon and native PostgreSQL 17 tools without starting services. The temporary native cluster was stopped and removed. The development volume retains thirteen migrations. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets. The separate synthetic preview was left visible in the ChatGPT browser on the Mac at `http://127.0.0.1:4311/`.
 
 ## Last verified
+
+- [P01-03](P01-03.md) verified terminal-only SMB and encrypted NAS readback after the synthetic source cluster was removed. It restored the data into a separate native PostgreSQL cluster and checked Core readiness, the registry, audit/job/event history and the research claim. Synthetic RPO was 0.548 s and synthetic RTO was 1.525 s. The test object, temporary clusters and local scratch were removed. The [credential design checkpoint](https://github.com/bellevik/project_empire/actions/runs/49089162017) passed CI at `6764019`.
 
 - [P01-03](P01-03.md) resolved the NAS over Bonjour, observed guest authentication denial, and found no mounted shares. The owner requires scripted scheduled backups. The [runbook](../docs/runbooks/recovery.md#credential-setup-for-unattended-nas-backups) records a scoped NAS account and private credential-file design. The previous NAS discovery checkpoint passed [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/49031275346) at `9253031`.
 
@@ -20,7 +22,7 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. Hom
 
 - [P13-02](P13-02.md) recorded the owner's exact scope. The [desk test](P13-02-desk-test.md) found eight of ten states covered in a fixed sample of free patterns and stopped. The previous checkpoint passed [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48999084327) at `fa820da`.
 
-- [P20-03](P20-03.md) prepared the restore, reboot and lost-device runbook. The encrypted local restore remains the only timed restore. Operational RPO and RTO are unverified.
+- [P20-03](P20-03.md) prepared the restore, reboot and lost-device runbook. Operational RPO and RTO are unverified.
 
 - [P16-02](P16-02.md) verified CLI version 0.177.1 and help, reviewed the official documentation, and passed mock quota deferral, durable pause and unknown-usage checks. The full local suite passed with 35 Node, eight worker and 15 research tests. [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48996694430) passed at the opening tip `e845aba`.
 
@@ -67,6 +69,6 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. Hom
 
 ## Open items
 
-- Resume with [P01-02](P01-02.md) when owner sign-in and the test device are available. Refresh the installed packages, set up and verify private access and the startup chain, and signal the owner to reboot only after authenticated access and local recovery preflight pass. Resume [P01-03](P01-03.md) when the off-host storage is identified. Capture overlapping [P20-03](P20-03.md) observations once, then review [P21-01](P21-01.md) against all G1 criteria. P04-01 depends on P01-02, with P05-02 and P19-02 following P04-01.
+- Resume with [P01-02](P01-02.md) when owner sign-in and the test device are available. Refresh the installed packages, set up and verify private access and the startup chain, and signal the owner to reboot after authenticated access and local recovery preflight pass. For [P01-03](P01-03.md), establish and exercise recovery-key and NAS credential retrieval independent of the source Mac. Capture overlapping [P20-03](P20-03.md) observations once, then review [P21-01](P21-01.md) against all G1 criteria. P04-01 depends on P01-02, with P05-02 and P19-02 following P04-01.
 - The Foundation desk test is stopped. P14-01 needs a passing approved experiment and separate prototype approval.
 - P16-02 needs explicit real dispatch approval, authorized subscription access and a verified usage and reset snapshot. P07-01 needs the owner-designated existing repository or redacted contract.
