@@ -2,6 +2,7 @@
 
 import argparse
 from contextlib import closing, contextmanager
+import getpass
 import hashlib
 import io
 import json
@@ -16,6 +17,7 @@ import sys
 import tempfile
 import time
 from uuid import uuid4
+import warnings
 from zipfile import ZipFile
 
 POSTGRES = Path("/opt/homebrew/opt/postgresql@17/bin")
@@ -134,6 +136,20 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def hidden_input(prompt):
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", getpass.GetPassWarning)
+        return getpass.getpass(prompt)
+
+
+def clipboard_field(field):
+    prompt = f"In Apple Passwords, copy {field}. Return to Terminal and press Return without pasting. "
+    while hidden_input(prompt):
+        print("Terminal discarded the pasted text. Copy it in Passwords, then press Return only.",
+              file=sys.stderr)
+    return run(["/usr/bin/pbpaste", "-Prefer", "txt"])
+
+
 def drill(transfer, *, recipient_cert=None, recovery_key=None, key_from_clipboard=False):
     os.umask(0o077)
     with tempfile.TemporaryDirectory(prefix="empire-nas-local-") as local:
@@ -201,10 +217,7 @@ def drill(transfer, *, recipient_cert=None, recovery_key=None, key_from_clipboar
         assert digest(blob) == identity
         if recipient_cert is not None:
             if key_from_clipboard:
-                print("Copy the full encrypted key from Apple Passwords Notes, then press Return.",
-                      file=sys.stderr, flush=True)
-                input()
-                pem = run(["/usr/bin/pbpaste", "-Prefer", "txt"]).strip().splitlines()
+                pem = clipboard_field("the full encrypted key from Notes").strip().splitlines()
                 if (pem[:1] != [b"-----BEGIN ENCRYPTED PRIVATE KEY-----"] or
                         pem[-1:] != [b"-----END ENCRYPTED PRIVATE KEY-----"]):
                     raise ValueError("The clipboard must contain the complete encrypted PEM from Notes.")
@@ -221,12 +234,20 @@ def drill(transfer, *, recipient_cert=None, recovery_key=None, key_from_clipboar
             with key.open("rb") as file:
                 if file.readline(64).strip() != b"-----BEGIN ENCRYPTED PRIVATE KEY-----":
                     raise ValueError("The retrieved key must be an encrypted PEM private key.")
-            subprocess.run(
-                [OPENSSL, "cms", "-decrypt", "-binary", "-inform", "DER", "-recip", cert, "-inkey", key,
-                 "-in", work / "incoming.cms", "-out", work / "recovered.zip"],
-                check=True,
-            )
-            bundle = (work / "recovered.zip").read_bytes()
+            if key_from_clipboard:
+                passphrase = clipboard_field("the Password field").rstrip(b"\r\n")
+            else:
+                passphrase = hidden_input("Recovery passphrase: ").encode()
+            if len(passphrase) < 16 or any(char in passphrase for char in (b"\x00", b"\r", b"\n")):
+                raise ValueError("Copy the single-line passphrase from the Password field.")
+            try:
+                bundle = run([OPENSSL, "cms", "-decrypt", "-binary", "-inform", "DER", "-recip", cert,
+                              "-inkey", key, "-in", work / "incoming.cms", "-passin", "stdin"],
+                             data=passphrase + b"\n")
+            except RuntimeError as error:
+                raise ValueError("The recovery key or passphrase could not unlock the archive. Check that both came from the same entry.") from error
+            finally:
+                del passphrase
         else:
             bundle = run([OPENSSL, "cms", "-decrypt", "-binary", "-inform", "DER", "-recip", cert,
                           "-inkey", key], data=blob)
@@ -277,7 +298,7 @@ def main():
     key_source = parser.add_mutually_exclusive_group()
     key_source.add_argument("--recovery-key", type=Path, help="path for the private key retrieved during recovery")
     key_source.add_argument("--recovery-key-from-clipboard", action="store_true",
-                            help="read the encrypted key from the clipboard during recovery")
+                            help="read the encrypted key and passphrase from the clipboard at separate prompts")
     parser.add_argument("host")
     parser.add_argument("share")
     parser.add_argument("account")
@@ -305,6 +326,8 @@ def main():
                                key_from_clipboard=args.recovery_key_from_clipboard)))
     except ConnectionError as error:
         parser.exit(1, f"{error}\nCheck the NAS connection from this Terminal before retrying.\n")
+    except (ValueError, getpass.GetPassWarning) as error:
+        parser.exit(1, f"{error}\n")
 
 
 if __name__ == "__main__":
