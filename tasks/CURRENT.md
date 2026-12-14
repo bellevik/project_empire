@@ -10,6 +10,8 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Last verified
 
+- [P01-02](P01-02.md#wan-scope-preflight) identified the ASUS ZenWiFi XT8 from the owner's photo and confirmed the Mac mini's local gateway. Router sign-in and the WAN target and port scope remain pending.
+
 - [P01-02](P01-02.md#live-private-access-drill) verified iPhone HTTPS 401 and 200 through Serve and recorded the owner's MacBook port-443 timeout. The isolated loopback preflight verified thirteen migrations, authentication and a synthetic audited job. The drill was closed and cleanup verified.
 
 - [P01-02](P01-02.md#tailnet-enrollment-preflight) verified the three drill devices, saved the owner-approved iPhone-only HTTPS rule and four policy assertions, and confirmed HTTPS certificates enabled after the owner accepted the public hostname disclosure.
