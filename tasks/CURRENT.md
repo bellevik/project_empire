@@ -10,7 +10,7 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Last verified
 
-- [P01-02](P01-02.md#wan-scope-preflight) identified the ASUS ZenWiFi XT8 from the owner's photo and confirmed the Mac mini's local gateway. Router sign-in and the WAN target and port scope remain pending.
+- [P01-02](P01-02.md#wan-scope-preflight) reviewed the ASUS XT8 in read-only mode. The router uses shared WAN IPv4 space with IPv6 disabled. Its WAN web admin setting is enabled on 8443. There is no identified owner-assigned public test target, and the external reachability check remains unverified.
 
 - [P01-02](P01-02.md#live-private-access-drill) verified iPhone HTTPS 401 and 200 through Serve and recorded the owner's MacBook port-443 timeout. The isolated loopback preflight verified thirteen migrations, authentication and a synthetic audited job. The drill was closed and cleanup verified.
 
@@ -81,7 +81,7 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Open items
 
-- Resume with [P01-02](P01-02.md#live-private-access-drill) by confirming the bounded WAN scope and staging the isolated startup chain. Preserve the existing remote desktop session independently of the drill. Signal the owner to reboot after authenticated access and local recovery preflight pass. Capture overlapping [P20-03](P20-03.md) observations once, then review [P21-01](P21-01.md) against all G1 criteria. P04-01 depends on P01-02, with P05-02 and P19-02 following P04-01.
+- Resume with [P01-02](P01-02.md#wan-scope-preflight) by reviewing the WAN finding with the owner and staging the isolated startup chain. Keep the public reachability check unverified until there is an authorized target or a gate decision on how to handle the shared WAN address. Preserve the existing remote desktop session independently of the drill. Signal the owner to reboot after authenticated access and local recovery preflight pass. Capture overlapping [P20-03](P20-03.md) observations once, then review [P21-01](P21-01.md) against all G1 criteria. P04-01 depends on P01-02, with P05-02 and P19-02 following P04-01.
 - Scheduled backups remain pending exact scope, verification of the long-lived job account's restricted permissions, archive retention, and a client check under the intended job identity with the graphical session closed. [Recovery runbook](../docs/runbooks/recovery.md#credential-setup-for-unattended-nas-backups).
 - The Foundation desk test is stopped. P14-01 needs a passing approved experiment and separate prototype approval.
 - P16-02 needs explicit real dispatch approval, authorized subscription access and a verified usage and reset snapshot. P07-01 needs the owner-designated existing repository or redacted contract.
