@@ -264,11 +264,11 @@ tasks:
     depends_on: ["P01-02", "P03-02", "P05-01", "P06-02", "P06A-02"]
     risk: "security"
     estimated_hours: 14
-    status: "ready"
+    status: "running"
     spec: "docs/plan/p04-ios.md"
     acceptance: ["Verify private TestFlight on owner device, cellular access, stale state, authentication and accessible layout."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/P04-01.md"]
+    commit_ref: "dce2afe953a81c080f05c7d4eff2b0169008090c"
   - id: P05-01
     epic: "P05"
     title: "Implement action and decision workflow"
