@@ -113,7 +113,7 @@ tasks:
     status: "blocked"
     spec: "docs/plan/p01-infrastructure.md"
     acceptance: ["Verify cellular access, denied unauthorized device, reboot recovery and private management scope."]
-    evidence: ["tasks/P01-02.md"]
+    evidence: ["tasks/P01-02.md", "tasks/verification/p01-02-startup.ts"]
     commit_ref: "7c0d2e065f518e6d1bb639aa8be8584e5f2ec29b"
   - id: P01-03
     epic: "P01"
