@@ -54,6 +54,7 @@ if (mode === 'stage') {
       ProgramArguments: args,
       WorkingDirectory: repo,
       UserName: userInfo().username,
+      EnvironmentVariables: { LC_ALL: 'en_US.UTF-8' },
       RunAtLoad: true,
       KeepAlive: true,
       ThrottleInterval: 5,
