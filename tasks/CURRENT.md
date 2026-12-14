@@ -10,6 +10,8 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Last verified
 
+- [P04-01](P04-01.md#owner-runnable-build-and-release) added documented npm commands for the unsigned Expo Simulator build, TestFlight plan, signed archive and internal-only upload at `fb6481f`. The real unsigned script and local release stubs passed. Live Apple signing and upload remain pending owner approval. [AGENTS.md](../AGENTS.md) now records the rule to keep operational workflows runnable by the owner from Git.
+
 - [P04-01](P04-01.md#owner-only-iphone-duo-scope) now targets one owner through private TestFlight, on the iPhone Duo outer and inner displays. The layout uses window size and safe-area insets. App checks, an unsigned iOS rebuild and compact-to-expanded browser navigation passed at `e401665`. The app rendered on the Duo simulator’s folded outer display. The native inner-display and fold transition checks remain pending.
 
 - [P04-01](P04-01.md#native-simulator-verification) built and launched the unsigned synthetic app on iPhone 17 and iPad Air simulators with Xcode 27.2 on macOS 27.2.1. Verified the one- and two-column layouts, dark mode and larger Dynamic Type on iPhone. The app tests and type check passed. Both simulators are shut down. New spend was 0 SEK.
