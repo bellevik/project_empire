@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { appendFile, lstat, mkdtemp, readFile, realpath, writeFile } from 'node:fs/promises';
-import { hostname, userInfo } from 'node:os';
+import { userInfo } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -168,17 +168,21 @@ async function run(mode: string, state: string) {
 
       assert.equal((await health(false)).status, 401);
       const marker = join(state, 'pre-reboot.json');
+      const { rows: [databaseIdentity] } = await pool.query<{ id: string }>(
+        'SELECT system_identifier::text AS id FROM pg_control_system()',
+      );
+      assert.match(databaseIdentity.id, /^\d+$/);
       if (mode === 'before') {
         await register('synthetic-pre-reboot');
         await verifyAudit('synthetic-pre-reboot');
         await writeFile(marker, JSON.stringify({
-          boot: bootId(), host: hostname(), utc: new Date().toISOString(),
+          boot: bootId(), databaseInstance: databaseIdentity.id, utc: new Date().toISOString(),
         }) + '\n', { mode: 0o600, flag: 'wx' });
         console.log('PRE-REBOOT authenticated readiness, sentinel and audited job verified');
       } else if (mode === 'after' || mode === 'rehearsal-after') {
         const before = JSON.parse(await readFile(marker, 'utf8'));
-        assert.equal(!!before.boot, true);
-        assert.equal(before.host, hostname());
+        assert.ok(typeof before.boot === 'string' && before.boot.length > 0);
+        if (before.databaseInstance !== undefined) assert.equal(databaseIdentity.id, before.databaseInstance);
         if (mode === 'after') assert.notEqual(bootId(), before.boot, 'Mac boot identity did not change');
         const sentinel = await fetch(base + '/v1/projects/synthetic-pre-reboot', {
           headers: { authorization }, signal: AbortSignal.timeout(3_000),
