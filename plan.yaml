@@ -268,7 +268,7 @@ tasks:
     spec: "docs/plan/p04-ios.md"
     acceptance: ["Verify private TestFlight on owner device, cellular access, stale state, authentication and accessible layout."]
     evidence: ["tasks/P04-01.md"]
-    commit_ref: "dce2afe953a81c080f05c7d4eff2b0169008090c"
+    commit_ref: "6f05b0415e6ea09ce858f5b89cc066598548b864"
   - id: P05-01
     epic: "P05"
     title: "Implement action and decision workflow"
