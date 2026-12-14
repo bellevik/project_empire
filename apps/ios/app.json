@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "Empire",
+    "slug": "empire-ios",
+    "version": "0.1.0",
+    "platforms": ["ios", "web"],
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}
