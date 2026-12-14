@@ -10,7 +10,7 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Last verified
 
-- [P01-02](P01-02.md#tailnet-enrollment-preflight) verified the approved deny-all baseline was saved in the empty Free tailnet. The console confirmed the save and displayed empty grants and SSH rules.
+- [P01-02](P01-02.md#tailnet-enrollment-preflight) verified the approved deny-all baseline. The owner approved Mac mini enrollment under that policy. Startup awaits the local administrator prompt and enrollment awaits owner sign-in. The system job was absent at the last check.
 
 - [P01-02](P01-02.md#tailnet-enrollment-preflight) refreshed Tailscale and PostgreSQL at 0 SEK and passed the isolated loopback rehearsal with a 53 ms operator-token rotation, including the audit, job and event checks. The [preflight checkpoint](https://github.com/bellevik/project_empire/actions/runs/49134062067) passed CI at `3c0d245`.
 
