@@ -10,6 +10,8 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Last verified
 
+- [P04-01](P04-01.md#native-simulator-verification) built and launched the unsigned synthetic app on iPhone 17 and iPad Air simulators with Xcode 27.2 on macOS 27.2.1. Verified the one- and two-column layouts, dark mode and larger Dynamic Type on iPhone. The app tests and type check passed. Both simulators are shut down. New spend was 0 SEK.
+
 - [P04-01](P04-01.md#xcode-availability-follow-up) recorded the owner-reported Xcode 26.4.1 download blocker and a local unsigned build attempt that stopped at simulator destination selection on Xcode 26.3. The Mac is on macOS 26.3.1. Stable Xcode 26.6 supports that version if available to the owner. Xcode 27.2 and 27.3 beta require macOS 26.6 or later.
 
 - [P04-01](P04-01.md#synthetic-persistence-and-native-preparation) persisted the offline fixture selection at `6f05b04`. Local tests, type checking and Metro exports passed. The loopback preview restored the original timestamp and disabled approval after reload. The iOS 26.2 runtime and CocoaPods dependencies are installed. The dedicated iPhone 17 simulator booted and is shut down. Xcode 26.4 or newer is pending before the unsigned native build. New spend was 0 SEK.
@@ -91,7 +93,7 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Open items
 
-- Continue [P04-01](P04-01.md) in `apps/ios`. After the owner installs a supported stable Xcode, use the [unsigned simulator runbook](../apps/ios/README.md#unsigned-ios-simulator-build) and verify native layout and accessibility. Then continue mobile sessions and live-data caching. Owner approval is required for Apple signing, private TestFlight, spending and any external exposure. P05-02 and P19-02 still follow P04-01. [P20-03](P20-03.md) still needs lost-device evidence.
+- Continue [P04-01](P04-01.md) in `apps/ios`. The unsigned Simulator build succeeded. Exercise native navigation, offline restoration and VoiceOver, then continue mobile sessions and live-data caching. Owner approval is required for Apple signing, private TestFlight, spending and any external exposure. P05-02 and P19-02 still follow P04-01. [P20-03](P20-03.md) still needs lost-device evidence.
 - Scheduled backups remain pending exact scope, verification of the long-lived job account's restricted permissions, archive retention, and a client check under the intended job identity with the graphical session closed. [Recovery runbook](../docs/runbooks/recovery.md#credential-setup-for-unattended-nas-backups).
 - The Foundation desk test is stopped. P14-01 needs a passing approved experiment and separate prototype approval.
 - P16-02 needs explicit real dispatch approval, authorized subscription access and a verified usage and reset snapshot. P07-01 needs the owner-designated existing repository or redacted contract.
