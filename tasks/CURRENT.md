@@ -10,7 +10,7 @@ The mock scheduler and development PostgreSQL are stopped. A bounded private-acc
 
 ## Last verified
 
-- [P01-02](P01-02.md#live-private-access-drill) verified isolated Core loopback authentication, thirteen migrations, a synthetic audited job and foreground Tailscale Serve without Funnel. The owner was asked to test HTTPS from the iPhone on cellular and the MacBook with Tailscale connected.
+- [P01-02](P01-02.md#live-private-access-drill) matched the iPhone's HTTPS 401 to the Core log and recorded the owner's MacBook port-443 timeout. The isolated loopback preflight had already verified thirteen migrations, authentication and a synthetic audited job. The iPhone's authenticated 200 is pending.
 
 - [P01-02](P01-02.md#tailnet-enrollment-preflight) verified the three drill devices, saved the owner-approved iPhone-only HTTPS rule and four policy assertions, and confirmed HTTPS certificates enabled after the owner accepted the public hostname disclosure.
 
@@ -79,7 +79,7 @@ The mock scheduler and development PostgreSQL are stopped. A bounded private-acc
 
 ## Open items
 
-- Resume with [P01-02](P01-02.md#live-private-access-drill) by verifying the phone and MacBook observations, then close the foreground drill and confirm cleanup. Preserve the existing remote desktop session independently of the drill. Confirm the bounded WAN scope, set up and verify the startup chain, and signal the owner to reboot after authenticated access and local recovery preflight pass. Capture overlapping [P20-03](P20-03.md) observations once, then review [P21-01](P21-01.md) against all G1 criteria. P04-01 depends on P01-02, with P05-02 and P19-02 following P04-01.
+- Resume with [P01-02](P01-02.md#live-private-access-drill) by verifying the authenticated iPhone health response from the owner's GET with the disposable bearer token. Then close the foreground drill and confirm cleanup. Preserve the existing remote desktop session independently of the drill. Confirm the bounded WAN scope, set up and verify the startup chain, and signal the owner to reboot after authenticated access and local recovery preflight pass. Capture overlapping [P20-03](P20-03.md) observations once, then review [P21-01](P21-01.md) against all G1 criteria. P04-01 depends on P01-02, with P05-02 and P19-02 following P04-01.
 - Scheduled backups remain pending exact scope, verification of the long-lived job account's restricted permissions, archive retention, and a client check under the intended job identity with the graphical session closed. [Recovery runbook](../docs/runbooks/recovery.md#credential-setup-for-unattended-nas-backups).
 - The Foundation desk test is stopped. P14-01 needs a passing approved experiment and separate prototype approval.
 - P16-02 needs explicit real dispatch approval, authorized subscription access and a verified usage and reset snapshot. P07-01 needs the owner-designated existing repository or redacted contract.
