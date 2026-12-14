@@ -5,3 +5,5 @@ At the start of an implementation session, read [the constitution](docs/plan/con
 The split specifications in [docs/plan](docs/plan/README.md) govern day-to-day work. The original `Empire_v1.2.md` is the historical source for the split. Complete the selected task within its approval scope.
 
 Before ending a step, update the [current handoff](tasks/CURRENT.md) with the latest verified change, next task, blockers, and relevant local service state. Record partial progress when stopping mid-task. Follow the [checkpoint instructions](tasks/README.md#at-each-checkpoint) so another session can resume from Git.
+
+Keep recurring operational workflows, especially builds, releases, and recovery, runnable by the owner from checked-in scripts and a short runbook. Document the required inputs, tool versions, artifacts, and approval boundaries. Keep credentials outside Git.

@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+app_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+repo_root="$(cd "$app_root/../.." && pwd)"
+export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
+export CI=1 EXPO_NO_TELEMETRY=1 EXPO_NO_GIT_STATUS=1 COCOAPODS_DISABLE_STATS=true
+
+usage() {
+  cat <<'HELP'
+simulator
+  Generate the native project and build the unsigned iOS Simulator app.
+testflight-plan BUNDLE_ID TEAM_ID BUILD_NUMBER
+  Print the source revision, target and internal-only upload options.
+testflight-archive BUNDLE_ID TEAM_ID BUILD_NUMBER
+  Sign and archive the committed app locally using the configured Xcode team.
+  Only run after signing and provisioning are authorized.
+testflight-upload /absolute/path/to/release-directory
+  Upload the signed archive as a TestFlight Internal Only build.
+  Requires APPLE_API_KEY_PATH, APPLE_API_KEY_ID and APPLE_API_ISSUER_ID.
+  Only run after upload is authorized.
+HELP
+}
+
+fail() {
+  printf '%s\n' "$*" >&2
+  exit 1
+}
+
+prepare_ios() {
+  ./node_modules/.bin/expo prebuild --platform ios --no-install
+  (cd ios && pod install)
+}
+
+check_release_inputs() {
+  [[ "$1" =~ ^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$ && "$1" != local.projectempire.* ]] ||
+    fail "Use the registered distribution bundle ID."
+  [[ "$2" =~ ^[A-Z0-9]{10}$ ]] || fail "Use the 10-character Apple Developer Team ID."
+  [[ "$3" =~ ^[1-9][0-9]*$ ]] || fail "Use a positive integer build number."
+}
+
+export_options() {
+  cat <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>destination</key><string>upload</string>
+  <key>method</key><string>app-store-connect</string>
+  <key>signingStyle</key><string>automatic</string>
+  <key>teamID</key><string>$1</string>
+  <key>manageAppVersionAndBuildNumber</key><false/>
+  <key>testFlightInternalTestingOnly</key><true/>
+</dict>
+</plist>
+PLIST
+}
+
+case "${1:-}" in
+  -h|--help)
+    usage
+    ;;
+  simulator)
+    [[ "$#" == 1 ]] || fail "simulator takes no arguments."
+    cd "$app_root"
+    prepare_ios
+    EXPO_OFFLINE=1 xcodebuild -workspace ios/Empire.xcworkspace -scheme Empire \
+      -configuration Release -destination 'generic/platform=iOS Simulator' \
+      -derivedDataPath dist/simulator -disableAutomaticPackageResolution \
+      CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+    printf '\nApp: %s/dist/simulator/Build/Products/Release-iphonesimulator/Empire.app\n' "$app_root"
+    ;;
+  testflight-plan|testflight-archive)
+    [[ "$#" == 4 ]] || fail "Provide BUNDLE_ID TEAM_ID BUILD_NUMBER. See --help."
+    check_release_inputs "$2" "$3" "$4"
+    bundle_id="$2"
+    team_id="$3"
+    build_number="$4"
+    revision="$(git -C "$repo_root" rev-parse HEAD)"
+
+    if [[ "$1" == testflight-plan ]]; then
+      printf 'Source commit: %s\nBundle ID: %s\nApple Team ID: %s\nBuild number: %s\n\n' \
+        "$revision" "$bundle_id" "$team_id" "$build_number"
+      export_options "$team_id"
+      exit 0
+    fi
+
+    [[ -z "$(git -C "$repo_root" status --porcelain -- apps/ios)" ]] ||
+      fail "Commit the iOS app changes before archiving."
+    mkdir -p "$app_root/dist/testflight"
+    release="$(mktemp -d "$app_root/dist/testflight/build-$build_number.XXXXXXXX")"
+    work="$(mktemp -d "${TMPDIR:-/tmp}/empire-ios.XXXXXXXX")"
+    trap 'rm -rf -- "$work"' EXIT
+    printf 'Release directory: %s\n' "$release"
+
+    (
+      git -C "$repo_root" archive "$revision" apps/ios | tar -xf - -C "$work"
+      cd "$work/apps/ios"
+      node - "$bundle_id" "$team_id" "$build_number" <<'JS'
+const fs = require('node:fs');
+const [bundleIdentifier, appleTeamId, buildNumber] = process.argv.slice(2);
+const config = JSON.parse(fs.readFileSync('app.json', 'utf8'));
+Object.assign(config.expo.ios, { bundleIdentifier, appleTeamId, buildNumber });
+fs.writeFileSync('app.json', JSON.stringify(config, null, 2) + '\n');
+JS
+      npm ci --ignore-scripts --no-audit --no-fund
+      prepare_ios
+      EXPO_OFFLINE=1 xcodebuild -workspace ios/Empire.xcworkspace -scheme Empire \
+        -configuration Release -destination 'generic/platform=iOS' \
+        -derivedDataPath "$work/DerivedData" -disableAutomaticPackageResolution \
+        -archivePath "$release/Empire.xcarchive" -allowProvisioningUpdates archive
+    ) 2>&1 | tee "$release/archive.log"
+
+    printf '%s\n' "$revision" > "$release/source-commit"
+    printf '%s\n' "$team_id" > "$release/apple-team"
+    printf 'Archive: %s/Empire.xcarchive\n' "$release"
+    ;;
+  testflight-upload)
+    [[ "$#" == 2 && "$2" == /* ]] || fail "Provide the absolute release directory printed during archiving."
+    release="$2"
+    archive="$release/Empire.xcarchive"
+    [[ -f "$archive/Info.plist" && -f "$release/apple-team" && -f "$release/source-commit" ]] ||
+      fail "An Empire release archive and its metadata are required."
+    app_plist="$archive/Products/Applications/Empire.app/Info.plist"
+    [[ -f "$app_plist" ]] || fail "The archive does not contain Empire.app."
+    bundle_id="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app_plist")"
+    build_number="$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app_plist")"
+    team_id="$(<"$release/apple-team")"
+    check_release_inputs "$bundle_id" "$team_id" "$build_number"
+    [[ "${APPLE_API_KEY_PATH:-}" == /* && -f "$APPLE_API_KEY_PATH" &&
+      "${APPLE_API_KEY_ID:-}" =~ ^[A-Z0-9]{10}$ &&
+      "${APPLE_API_ISSUER_ID:-}" =~ ^[A-Fa-f0-9]{8}(-[A-Fa-f0-9]{4}){3}-[A-Fa-f0-9]{12}$ ]] ||
+      fail "Provide an absolute API key file path, key ID and App Store Connect issuer ID."
+
+    delivery="$(mktemp -d "$release/delivery.XXXXXXXX")"
+    export_options "$team_id" > "$delivery/ExportOptions.plist"
+    printf 'Uploading %s build %s for internal TestFlight. Log: %s/upload.log\n' \
+      "$bundle_id" "$build_number" "$delivery"
+    xcodebuild -exportArchive -archivePath "$archive" -exportPath "$delivery/export" \
+      -exportOptionsPlist "$delivery/ExportOptions.plist" -allowProvisioningUpdates \
+      -authenticationKeyPath "$APPLE_API_KEY_PATH" -authenticationKeyID "$APPLE_API_KEY_ID" \
+      -authenticationKeyIssuerID "$APPLE_API_ISSUER_ID" 2>&1 | tee "$delivery/upload.log"
+    ;;
+  *)
+    usage >&2
+    exit 1
+    ;;
+esac

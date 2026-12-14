@@ -7,7 +7,11 @@
     "bundle:ios": "EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1 expo export --platform ios --output-dir dist/ios",
     "bundle:web": "EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1 expo export --platform web --output-dir dist/web",
     "check": "tsc --noEmit",
-    "test": "node --test snapshot-cache.test.mjs"
+    "test": "node --test snapshot-cache.test.mjs",
+    "build:simulator": "bash scripts/ios.sh simulator",
+    "testflight:plan": "bash scripts/ios.sh testflight-plan",
+    "testflight:archive": "bash scripts/ios.sh testflight-archive",
+    "testflight:upload": "bash scripts/ios.sh testflight-upload"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.19",

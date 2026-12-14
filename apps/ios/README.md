@@ -19,16 +19,44 @@ Open [the loopback web preview](http://127.0.0.1:4312/). In Settings, show the o
 
 Use Xcode 27.1 or later, the iPhone Duo Simulator runtime, and CocoaPods. Select Xcode for the commands by setting `DEVELOPER_DIR` to that installation's `Contents/Developer` directory. On Xcode 27.2, select the Duo-specific runtime in Settings → Components or download build `24B91016s` with `xcodebuild -downloadPlatform iOS -buildVersion 24B91016s -architectureVariant arm64`. Confirm that `xcrun simctl list runtimes` lists the identifier ending in `iOS-27-2-iPhone19-4`. [Apple iPhone Duo preparation](https://developer.apple.com/iphone-duo/prepare/)
 
-From `apps/ios` after installing the npm dependencies:
+From the repository root after installing the npm dependencies:
 
 ```sh
-CI=1 EXPO_NO_TELEMETRY=1 ./node_modules/.bin/expo prebuild --platform ios --no-install
-(cd ios && COCOAPODS_DISABLE_STATS=true pod install)
-EXPO_NO_TELEMETRY=1 xcodebuild -workspace ios/Empire.xcworkspace -scheme Empire \
-  -configuration Release -destination 'generic/platform=iOS Simulator' \
-  -derivedDataPath dist/simulator CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+npm --prefix apps/ios run build:simulator
 ```
 
 Install `dist/simulator/Build/Products/Release-iphonesimulator/Empire.app` on a booted iPhone Duo simulator. Use the pose controls in Xcode Device Hub to check the folded outer display and unfolded inner display. Open an action or Treasury before switching displays and confirm the same screen remains open. [Apple iPhone Duo simulator guidance](https://developer.apple.com/iphone-duo/prepare/) The Release configuration embeds the synthetic bundle for testing without a Metro server. `local.projectempire.preview` identifies this simulator prototype. Confirm the distribution identifier during the Apple signing approval step.
 
-The owner is the sole intended user and private TestFlight is the distribution channel. The app currently has no Core transport, tokens, cache of live data, push delivery or action submissions. Apple signing, TestFlight upload, spending and external exposure require separate owner approval.
+## Owner-only TestFlight release
+
+The release uses Expo prebuild and the installed Xcode on the Mac mini. The scripts do not need an Expo account or EAS. They archive the committed iOS source with its npm lockfile, then upload an explicitly selected archive as a **TestFlight Internal Only** build. The upload step does not manage testers or submit for App Review. [Expo local release builds](https://docs.expo.dev/guides/local-app-production/) · [Apple distribution options](https://developer.apple.com/documentation/Xcode/distributing-your-app-for-beta-testing-and-releases)
+
+### One-time Apple setup
+
+With owner approval for Apple credentials and signing, register the release bundle ID and an App Store Connect app record for the same team. Configure the team in Xcode's Accounts settings so automatic signing can provision the app. In App Store Connect create a private internal TestFlight group with the owner as its sole tester. You can enable automatic distribution for that group once its membership is verified. For scripted upload, provide a team App Store Connect API key with upload access, its key ID and issuer ID. Keep the `.p8` file outside Git. [Apple build uploads](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds) · [Apple internal tester setup](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers)
+
+### Plan, archive and upload
+
+Run from the repository root. Replace the sample bundle ID and team ID with the registered values, and use a build number that is higher than the last uploaded build for this version. Xcode preserves the build number specified here.
+
+```sh
+npm --prefix apps/ios run testflight:plan -- com.example.empire ABCD123456 42
+```
+
+The plan prints the Git revision and Xcode upload options without building or contacting Apple. After approving signing and provisioning, run the same inputs through the archive command:
+
+```sh
+npm --prefix apps/ios run testflight:archive -- com.example.empire ABCD123456 42
+```
+
+The archive command requires the iOS app changes to be committed. It keeps `Empire.xcarchive`, its source commit, team ID and `archive.log` in the printed directory under `apps/ios/dist/testflight`. Its working copy and derived data are temporary. The simulator project retains its preview bundle ID.
+
+After reviewing the archive and approving the upload, provide `APPLE_API_KEY_PATH` (absolute path to the `.p8`), `APPLE_API_KEY_ID` and `APPLE_API_ISSUER_ID` in your shell environment. Pass the absolute release directory printed during archiving:
+
+```sh
+npm --prefix apps/ios run testflight:upload -- /absolute/path/to/the/release-directory
+```
+
+The upload keeps its Xcode options and log in a new `delivery.*` directory under that release. Check App Store Connect for processing and confirm the build is in the owner-only group. After an interrupted upload, check whether Apple received the build before retrying.
+
+The app currently has no Core transport, tokens, cache of live data, push delivery or action submissions. Build targets use synthetic data until those features are integrated. Apple signing, TestFlight upload, spending and external exposure require separate owner approval.
