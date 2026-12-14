@@ -1,12 +1,14 @@
-import { useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
   Pressable, ScrollView, StatusBar, StyleSheet, Text, View, useColorScheme, useWindowDimensions,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import {
-  formatCapture, health, ledger, opportunities, pendingAction, projects, sek, snapshots, treasury,
+  formatCapture, health, ledger, opportunities, pendingAction, projects, sek, syntheticSnapshot, treasury,
 } from './snapshot';
+import { restorePreview, setPreviewOffline } from './snapshot-cache';
 
 const tabs = ['Overview', 'Projects', 'Actions', 'Discover', 'Life'] as const;
 type Tab = typeof tabs[number];
@@ -33,14 +35,46 @@ export default function App() {
 
 function Dashboard() {
   const [trail, setTrail] = useState<Screen[]>(['Overview']);
-  const [offline, setOffline] = useState(false);
+  const [preview, setPreview] = useState<Awaited<ReturnType<typeof restorePreview>>>();
+  const [saving, setSaving] = useState(false);
+  const writeInProgress = useRef(false);
   const dark = useColorScheme() === 'dark';
   const colors = palettes[dark ? 'dark' : 'light'];
   const { width, fontScale } = useWindowDimensions();
   const wide = width >= 760 && fontScale <= 1.3;
-  const snapshot = snapshots[offline ? 'offline' : 'current'];
   const tab = trail[0];
   const screen = trail[trail.length - 1];
+
+  useEffect(() => {
+    let mounted = true;
+    void restorePreview(AsyncStorage).then((restored) => {
+      if (mounted) setPreview(restored);
+    });
+    return () => { mounted = false; };
+  }, []);
+
+  if (preview === undefined) {
+    return (
+      <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]}>
+        <Text accessibilityLiveRegion="polite" style={[styles.content, styles.body, { color: colors.text }]}>
+          Loading dashboard
+        </Text>
+      </SafeAreaView>
+    );
+  }
+  const { offline, storageUnavailable } = preview;
+
+  async function toggleOffline() {
+    if (writeInProgress.current) return;
+    writeInProgress.current = true;
+    setSaving(true);
+    try {
+      setPreview(await setPreviewOffline(AsyncStorage, !offline));
+    } finally {
+      writeInProgress.current = false;
+      setSaving(false);
+    }
+  }
 
   function open(next: Screen) {
     if (next === 'Projects') {
@@ -69,11 +103,11 @@ function Dashboard() {
         {trail.length > 1 && <Button title={`Back to ${trail[trail.length - 2]}`} colors={colors} onPress={back} />}
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{screen}</Text>
         <View style={[styles.notice, { borderColor: colors.border }]}>
-          <Text accessibilityLiveRegion="polite" style={[styles.label, { color: snapshot.stale ? colors.warning : colors.accent }]}>
-            {snapshot.stale ? 'Synthetic data · Offline example · Read only' : 'Synthetic data · Read only'}
+          <Text accessibilityLiveRegion="polite" style={[styles.label, { color: offline ? colors.warning : colors.accent }]}>
+            {offline ? 'Synthetic data · Offline example · Read only' : 'Synthetic data · Read only'}
           </Text>
           <Text style={[styles.body, { color: colors.muted }]}>
-            {snapshot.stale ? 'Last known' : 'Example snapshot'} · {formatCapture(snapshot.capturedAt)} (Stockholm)
+            {offline ? 'Last known' : 'Example snapshot'} · {formatCapture(syntheticSnapshot.capturedAt)} (Stockholm)
           </Text>
         </View>
         {screen === 'Overview' && <Overview {...ui} wide={wide} />}
@@ -96,7 +130,7 @@ function Dashboard() {
             <Row colors={colors} label="Proposed spend" value={sek(pendingAction.budgetMinor)} />
             <Button title="Approve" colors={colors} disabled />
             <Text style={[styles.body, { color: colors.muted }]}>
-              {snapshot.stale ? 'Approval is unavailable offline.' : 'Approval is disabled for synthetic data.'}
+              {offline ? 'Approval is unavailable offline.' : 'Approval is disabled for synthetic data.'}
             </Text>
           </Panel>
         )}
@@ -132,9 +166,16 @@ function Dashboard() {
         )}
         {screen === 'Settings' && (
           <Panel title="Offline preview" colors={colors}>
-            <Text style={[styles.body, { color: colors.muted }]}>Switch between the two bundled snapshot states.</Text>
+            <Text style={[styles.body, { color: colors.muted }]}>
+              Simulate an interruption and keep reading the last synthetic snapshot.
+            </Text>
             <Button title={offline ? 'Show current example' : 'Show offline example'}
-              colors={colors} onPress={() => setOffline(!offline)} />
+              colors={colors} disabled={saving} onPress={() => { void toggleOffline(); }} />
+            {storageUnavailable && (
+              <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.warning }]}>
+                Local storage is unavailable. This setting may reset when you reopen the app.
+              </Text>
+            )}
           </Panel>
         )}
       </ScrollView>

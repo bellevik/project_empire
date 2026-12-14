@@ -6,10 +6,12 @@
   "scripts": {
     "bundle:ios": "EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1 expo export --platform ios --output-dir dist/ios",
     "bundle:web": "EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1 expo export --platform web --output-dir dist/web",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "test": "node --test snapshot-cache.test.mjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.19",
+    "@react-native-async-storage/async-storage": "2.2.0",
     "expo": "~58.1.3",
     "expo-dev-client": "~58.0.23",
     "react": "19.3.0",

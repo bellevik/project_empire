@@ -1,6 +1,6 @@
-export const snapshots = {
-  current: { capturedAt: '2026-12-14T09:00:00+01:00', stale: false },
-  offline: { capturedAt: '2026-12-13T16:30:00+01:00', stale: true },
+export const syntheticSnapshot = {
+  revision: 'dashboard-2026-12-14',
+  capturedAt: '2026-12-14T09:00:00+01:00',
 } as const;
 
 export const ledger = {

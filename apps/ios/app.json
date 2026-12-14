@@ -6,6 +6,7 @@
     "platforms": ["ios", "web"],
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "local.projectempire.preview",
       "supportsTablet": true
     },
     "web": {
