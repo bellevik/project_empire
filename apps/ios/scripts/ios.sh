@@ -10,6 +10,9 @@ usage() {
   cat <<'HELP'
 simulator
   Generate the native project and build the unsigned iOS Simulator app.
+register-id BUNDLE_ID [TEAM_ID]
+  Register the explicit App ID in the Apple Developer portal via Fastlane.
+  Sign in to Apple in your terminal if prompted.
 testflight-plan BUNDLE_ID TEAM_ID BUILD_NUMBER
   Print the source revision, target and internal-only upload options.
 testflight-archive [BUNDLE_ID TEAM_ID BUILD_NUMBER]
@@ -34,10 +37,18 @@ prepare_ios() {
   (cd ios && pod install)
 }
 
-check_release_inputs() {
+check_bundle_id() {
   [[ "$1" =~ ^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$ && "$1" != local.projectempire.* ]] ||
-    fail "Use the registered distribution bundle ID."
-  [[ "$2" =~ ^[A-Z0-9]{10}$ ]] || fail "Use the 10-character Apple Developer Team ID."
+    fail "Use a distribution bundle ID, such as com.bellevik.projectempire."
+}
+
+check_team_id() {
+  [[ "$1" =~ ^[A-Z0-9]{10}$ ]] || fail "Use the 10-character Apple Developer Team ID."
+}
+
+check_release_inputs() {
+  check_bundle_id "$1"
+  check_team_id "$2"
   [[ "$3" =~ ^[1-9][0-9]*$ ]] || fail "Use a positive integer build number."
 }
 
@@ -71,6 +82,27 @@ case "${1:-}" in
       -derivedDataPath dist/simulator -disableAutomaticPackageResolution \
       CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
     printf '\nApp: %s/dist/simulator/Build/Products/Release-iphonesimulator/Empire.app\n' "$app_root"
+    ;;
+  register-id)
+    [[ "$#" == 2 || "$#" == 3 ]] || fail "Provide BUNDLE_ID and optionally TEAM_ID. See --help."
+    check_bundle_id "$2"
+    bundle_id="$2"
+    if [[ "$#" == 3 ]]; then
+      check_team_id "$3"
+      set -- --team_id "$3"
+    else
+      set --
+    fi
+
+    if [[ -x "$repo_root/.dev/fastlane/bin/fastlane" ]]; then
+      export GEM_HOME="$repo_root/.dev/fastlane"
+      export PATH="/opt/homebrew/opt/ruby/bin:$GEM_HOME/bin:$PATH"
+    fi
+    command -v fastlane >/dev/null || fail "Install Fastlane using the iOS runbook first."
+    unset CI
+    export FASTLANE_SKIP_UPDATE_CHECK=1 FASTLANE_OPT_OUT_USAGE=1
+    exec fastlane produce --app_identifier "$bundle_id" --app_name 'Project Empire' \
+      --platform ios --skip_itc true "$@"
     ;;
   testflight-plan|testflight-archive)
     if [[ "$1" == testflight-archive && "$#" == 1 && -t 0 ]]; then

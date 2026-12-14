@@ -9,6 +9,7 @@
     "check": "tsc --noEmit",
     "test": "node --test snapshot-cache.test.mjs",
     "build:simulator": "bash scripts/ios.sh simulator",
+    "testflight:register-id": "bash scripts/ios.sh register-id",
     "testflight:plan": "bash scripts/ios.sh testflight-plan",
     "testflight:archive": "bash scripts/ios.sh testflight-archive",
     "testflight:upload": "bash scripts/ios.sh testflight-upload"

@@ -10,6 +10,8 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Last verified
 
+- [P04-01](P04-01.md#terminal-based-app-id-registration) added the owner-requested Fastlane command for first-time App ID registration and verified the portal-only arguments with a stub. The local Fastlane install is ready. Apple authentication and registration remain pending.
+
 - [P04-01](P04-01.md#owner-runnable-build-and-release) added documented npm commands for the unsigned Expo Simulator build, TestFlight plan, signed archive and internal-only upload at `fb6481f`. The real unsigned script and local release stubs passed. Guided local archive prompts and both stubbed Xcode upload authentication modes passed at `f7766b9`. Live Apple signing and upload remain pending owner approval. [AGENTS.md](../AGENTS.md) now records the rule to keep operational workflows runnable by the owner from Git.
 
 - [P04-01](P04-01.md#owner-only-iphone-duo-scope) now targets one owner through private TestFlight, on the iPhone Duo outer and inner displays. The layout uses window size and safe-area insets. App checks, an unsigned iOS rebuild and compact-to-expanded browser navigation passed at `e401665`. The app rendered on the Duo simulator’s folded outer display. The native inner-display and fold transition checks remain pending.

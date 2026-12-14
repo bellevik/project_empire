@@ -35,6 +35,23 @@ The release uses Expo prebuild and the installed Xcode on the Mac mini. The scri
 
 With owner approval for Apple credentials and signing, register the release bundle ID and an App Store Connect app record for the same team. Configure the team in Xcode's Accounts settings so automatic signing can provision the app. In App Store Connect create a private internal TestFlight group with the owner as its sole tester. You can enable automatic distribution for that group once its membership is verified. The scripts can use the Apple account already configured in Xcode. For unattended upload, a team App Store Connect API key with upload access is an option. Keep the `.p8` file outside Git. [Apple build uploads](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds) · [Apple internal tester setup](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers)
 
+### Register the bundle ID from Terminal
+
+If Fastlane is not on your path, install it in the ignored local tool directory. These commands use the Mac mini's Homebrew Ruby:
+
+```sh
+export PATH="/opt/homebrew/opt/ruby/bin:$PATH"
+GEM_HOME="$PWD/.dev/fastlane" gem install fastlane --version 2.243.0 --no-document --install-dir "$PWD/.dev/fastlane"
+```
+
+From the repository root, register the explicit ID. Fastlane can prompt for your Apple Account, team and two-factor verification in Terminal:
+
+```sh
+npm --prefix apps/ios run testflight:register-id -- com.bellevik.projectempire
+```
+
+Pass the 10-character Apple Developer Team ID after the bundle ID to select the team explicitly. This command registers the ID in Apple Developer. Create the iOS app record with that ID in App Store Connect before uploading. [Fastlane produce](https://docs.fastlane.tools/actions/produce/) · [Apple app records](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app/)
+
 ### Plan, archive and upload
 
 Run from the repository root. Replace the sample bundle ID and team ID with the registered values, and use a build number that is higher than the last uploaded build for this version. Xcode preserves the build number specified here.
