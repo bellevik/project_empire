@@ -10,7 +10,7 @@ The mock scheduler and development PostgreSQL are stopped. The three corrected t
 
 ## Last verified
 
-- [P01-02](P01-02.md#reboot-startup-preflight) verified the system startup chain and committed a synthetic sentinel with a successful audited job. With the owner at the Mac, background phone-only Serve is configured for one reboot and awaits the authenticated cellular preflight before reboot.
+- [P01-02](P01-02.md#reboot-startup-preflight) verified the three system jobs, committed a synthetic sentinel with a successful audited job and recorded the owner's successful authenticated cellular preflight. The Mac is ready for one owner-initiated reboot under the approved temporary HTTPS settings.
 
 - [P01-02](P01-02.md#wan-scope-preflight) reviewed the ASUS XT8 in read-only mode. The router uses shared WAN IPv4 space with IPv6 disabled. Its WAN web admin setting is enabled on 8443. There is no identified owner-assigned public test target, and the external reachability check remains unverified.
 
@@ -83,7 +83,7 @@ The mock scheduler and development PostgreSQL are stopped. The three corrected t
 
 ## Open items
 
-- Resume with [P01-02](P01-02.md#reboot-startup-preflight) at the verified pre-reboot baseline. Preserve the existing remote desktop session independently of the drill. Coordinate private HTTPS availability across the reboot and an owner window, then verify authenticated cellular access before requesting reboot. Keep the public reachability check unverified until there is an authorized target or a gate decision on the shared WAN address. Capture overlapping [P20-03](P20-03.md) observations once, then review [P21-01](P21-01.md) against all G1 criteria. P04-01 depends on P01-02, with P05-02 and P19-02 following P04-01.
+- Resume with [P01-02](P01-02.md#reboot-startup-preflight) after the owner initiates the restart and tries the iPhone Shortcut before login. The UTC restart request will be in `.dev/p01-02-reboot-I2Ubw2/restart-requested-utc`. Verify the changed boot identity, surviving sentinel and new audited job with the startup fixture's `after` mode, then close the drill. Keep the public reachability check unverified until there is an authorized target or a gate decision on the shared WAN address. Capture overlapping [P20-03](P20-03.md) observations once, then review [P21-01](P21-01.md) against all G1 criteria. P04-01 depends on P01-02, with P05-02 and P19-02 following P04-01.
 - Scheduled backups remain pending exact scope, verification of the long-lived job account's restricted permissions, archive retention, and a client check under the intended job identity with the graphical session closed. [Recovery runbook](../docs/runbooks/recovery.md#credential-setup-for-unattended-nas-backups).
 - The Foundation desk test is stopped. P14-01 needs a passing approved experiment and separate prototype approval.
 - P16-02 needs explicit real dispatch approval, authorized subscription access and a verified usage and reset snapshot. P07-01 needs the owner-designated existing repository or redacted contract.
