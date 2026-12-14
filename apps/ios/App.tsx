@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import {
   Pressable, ScrollView, StatusBar, StyleSheet, Text, View, useColorScheme, useWindowDimensions,
 } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   formatCapture, health, ledger, opportunities, pendingAction, projects, sek, syntheticSnapshot, treasury,
 } from './snapshot';
@@ -41,7 +41,8 @@ function Dashboard() {
   const dark = useColorScheme() === 'dark';
   const colors = palettes[dark ? 'dark' : 'light'];
   const { width, fontScale } = useWindowDimensions();
-  const wide = width >= 760 && fontScale <= 1.3;
+  const { left, right } = useSafeAreaInsets();
+  const wide = width - left - right >= 600 && fontScale <= 1.3;
   const tab = trail[0];
   const screen = trail[trail.length - 1];
 
