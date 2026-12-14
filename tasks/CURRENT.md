@@ -10,6 +10,8 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Last verified
 
+- [P21-01](P21-01.md#proposed-g1-decision-for-the-current-wan) reviewed the external check against the P01 and delivery specifications and recorded a 0 SEK proposal. The public check remains unverified.
+
 - [P01-02](P01-02.md#reboot-observation) verified the changed boot identity, restored startup jobs, surviving sentinel and a new audited job. The owner confirmed authenticated cellular health after automatic login. The temporary launchd jobs, database and credentials were removed, Shields Up restored and background Serve removed.
 
 - [P01-02](P01-02.md#wan-scope-preflight) reviewed the ASUS XT8 in read-only mode. The router uses shared WAN IPv4 space with IPv6 disabled. Its WAN web admin setting is enabled on 8443. There is no identified owner-assigned public test target, and the external reachability check remains unverified.
@@ -83,7 +85,7 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Open items
 
-- Keep public reachability unverified until there is an authorized target or an owner decision on how the [shared WAN address](P01-02.md#wan-scope-preflight) is handled at [G1](P21-01.md). [P20-03](P20-03.md) still needs lost-device evidence. P04-01 depends on P01-02, with P05-02 and P19-02 following P04-01.
+- Next, obtain the owner's approval to disable only the XT8's WAN web administration setting and verify it locally. Then bring the redacted configuration evidence back for an owner decision on the [scoped G1 exception](P21-01.md#proposed-g1-decision-for-the-current-wan). G1 stays open, and P01-02 and P21-01 stay blocked, pending an approved exception or authorized external evidence. [P20-03](P20-03.md) still needs lost-device evidence. P04-01 depends on P01-02, with P05-02 and P19-02 following P04-01.
 - Scheduled backups remain pending exact scope, verification of the long-lived job account's restricted permissions, archive retention, and a client check under the intended job identity with the graphical session closed. [Recovery runbook](../docs/runbooks/recovery.md#credential-setup-for-unattended-nas-backups).
 - The Foundation desk test is stopped. P14-01 needs a passing approved experiment and separate prototype approval.
 - P16-02 needs explicit real dispatch approval, authorized subscription access and a verified usage and reset snapshot. P07-01 needs the owner-designated existing repository or redacted contract.
