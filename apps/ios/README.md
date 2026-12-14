@@ -33,7 +33,7 @@ The release uses Expo prebuild and the installed Xcode on the Mac mini. The scri
 
 ### One-time Apple setup
 
-With owner approval for Apple credentials and signing, register the release bundle ID and an App Store Connect app record for the same team. Configure the team in Xcode's Accounts settings so automatic signing can provision the app. In App Store Connect create a private internal TestFlight group with the owner as its sole tester. You can enable automatic distribution for that group once its membership is verified. For scripted upload, provide a team App Store Connect API key with upload access, its key ID and issuer ID. Keep the `.p8` file outside Git. [Apple build uploads](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds) · [Apple internal tester setup](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers)
+With owner approval for Apple credentials and signing, register the release bundle ID and an App Store Connect app record for the same team. Configure the team in Xcode's Accounts settings so automatic signing can provision the app. In App Store Connect create a private internal TestFlight group with the owner as its sole tester. You can enable automatic distribution for that group once its membership is verified. The scripts can use the Apple account already configured in Xcode. For unattended upload, a team App Store Connect API key with upload access is an option. Keep the `.p8` file outside Git. [Apple build uploads](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds) · [Apple internal tester setup](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers)
 
 ### Plan, archive and upload
 
@@ -43,15 +43,15 @@ Run from the repository root. Replace the sample bundle ID and team ID with the 
 npm --prefix apps/ios run testflight:plan -- com.example.empire ABCD123456 42
 ```
 
-The plan prints the Git revision and Xcode upload options without building or contacting Apple. After approving signing and provisioning, run the same inputs through the archive command:
+The plan prints the Git revision and Xcode upload options without building or contacting Apple. After approving signing and provisioning, run the guided local archive command. It asks for the registered bundle ID, Apple Team ID and build number. Xcode uses automatic signing for the selected team and handles any local account or Keychain prompts. Pass the same three values as positional arguments for a repeatable, prompt-free command.
 
 ```sh
-npm --prefix apps/ios run testflight:archive -- com.example.empire ABCD123456 42
+npm --prefix apps/ios run testflight:archive
 ```
 
 The archive command requires the iOS app changes to be committed. It keeps `Empire.xcarchive`, its source commit, team ID and `archive.log` in the printed directory under `apps/ios/dist/testflight`. Its working copy and derived data are temporary. The simulator project retains its preview bundle ID.
 
-After reviewing the archive and approving the upload, provide `APPLE_API_KEY_PATH` (absolute path to the `.p8`), `APPLE_API_KEY_ID` and `APPLE_API_ISSUER_ID` in your shell environment. Pass the absolute release directory printed during archiving:
+After reviewing the archive and approving the upload, pass the absolute release directory printed during archiving. By default Xcode uses its configured Apple account. To use a team API key instead, provide all three environment variables `APPLE_API_KEY_PATH` (absolute path to the `.p8`), `APPLE_API_KEY_ID` and `APPLE_API_ISSUER_ID`.
 
 ```sh
 npm --prefix apps/ios run testflight:upload -- /absolute/path/to/the/release-directory

@@ -12,12 +12,14 @@ simulator
   Generate the native project and build the unsigned iOS Simulator app.
 testflight-plan BUNDLE_ID TEAM_ID BUILD_NUMBER
   Print the source revision, target and internal-only upload options.
-testflight-archive BUNDLE_ID TEAM_ID BUILD_NUMBER
+testflight-archive [BUNDLE_ID TEAM_ID BUILD_NUMBER]
   Sign and archive the committed app locally using the configured Xcode team.
+  Run without arguments in a terminal to enter the three values at prompts.
   Only run after signing and provisioning are authorized.
 testflight-upload /absolute/path/to/release-directory
   Upload the signed archive as a TestFlight Internal Only build.
-  Requires APPLE_API_KEY_PATH, APPLE_API_KEY_ID and APPLE_API_ISSUER_ID.
+  Uses the Apple account configured in Xcode. For unattended authentication,
+  supply APPLE_API_KEY_PATH, APPLE_API_KEY_ID and APPLE_API_ISSUER_ID together.
   Only run after upload is authorized.
 HELP
 }
@@ -71,6 +73,12 @@ case "${1:-}" in
     printf '\nApp: %s/dist/simulator/Build/Products/Release-iphonesimulator/Empire.app\n' "$app_root"
     ;;
   testflight-plan|testflight-archive)
+    if [[ "$1" == testflight-archive && "$#" == 1 && -t 0 ]]; then
+      read -r -p 'Registered bundle ID: ' entered_bundle || fail "No bundle ID entered."
+      read -r -p 'Apple Developer Team ID: ' entered_team || fail "No team ID entered."
+      read -r -p 'Build number: ' entered_build || fail "No build number entered."
+      set -- "$1" "$entered_bundle" "$entered_team" "$entered_build"
+    fi
     [[ "$#" == 4 ]] || fail "Provide BUNDLE_ID TEAM_ID BUILD_NUMBER. See --help."
     check_release_inputs "$2" "$3" "$4"
     bundle_id="$2"
@@ -127,19 +135,24 @@ JS
     build_number="$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app_plist")"
     team_id="$(<"$release/apple-team")"
     check_release_inputs "$bundle_id" "$team_id" "$build_number"
-    [[ "${APPLE_API_KEY_PATH:-}" == /* && -f "$APPLE_API_KEY_PATH" &&
-      "${APPLE_API_KEY_ID:-}" =~ ^[A-Z0-9]{10}$ &&
-      "${APPLE_API_ISSUER_ID:-}" =~ ^[A-Fa-f0-9]{8}(-[A-Fa-f0-9]{4}){3}-[A-Fa-f0-9]{12}$ ]] ||
-      fail "Provide an absolute API key file path, key ID and App Store Connect issuer ID."
+    if [[ -n "${APPLE_API_KEY_PATH:-}${APPLE_API_KEY_ID:-}${APPLE_API_ISSUER_ID:-}" ]]; then
+      [[ "${APPLE_API_KEY_PATH:-}" == /* && -f "$APPLE_API_KEY_PATH" &&
+        "${APPLE_API_KEY_ID:-}" =~ ^[A-Z0-9]{10}$ &&
+        "${APPLE_API_ISSUER_ID:-}" =~ ^[A-Fa-f0-9]{8}(-[A-Fa-f0-9]{4}){3}-[A-Fa-f0-9]{12}$ ]] ||
+        fail "Provide an absolute API key file path, key ID and App Store Connect issuer ID together."
+      set -- -authenticationKeyPath "$APPLE_API_KEY_PATH" -authenticationKeyID "$APPLE_API_KEY_ID" \
+        -authenticationKeyIssuerID "$APPLE_API_ISSUER_ID"
+    else
+      set --
+    fi
 
     delivery="$(mktemp -d "$release/delivery.XXXXXXXX")"
     export_options "$team_id" > "$delivery/ExportOptions.plist"
     printf 'Uploading %s build %s for internal TestFlight. Log: %s/upload.log\n' \
       "$bundle_id" "$build_number" "$delivery"
     xcodebuild -exportArchive -archivePath "$archive" -exportPath "$delivery/export" \
-      -exportOptionsPlist "$delivery/ExportOptions.plist" -allowProvisioningUpdates \
-      -authenticationKeyPath "$APPLE_API_KEY_PATH" -authenticationKeyID "$APPLE_API_KEY_ID" \
-      -authenticationKeyIssuerID "$APPLE_API_ISSUER_ID" 2>&1 | tee "$delivery/upload.log"
+      -exportOptionsPlist "$delivery/ExportOptions.plist" -allowProvisioningUpdates "$@" \
+      2>&1 | tee "$delivery/upload.log"
     ;;
   *)
     usage >&2
