@@ -10,7 +10,7 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Last verified
 
-- [P01-02](P01-02.md#tailnet-enrollment-preflight) verified Mac mini enrollment under the saved deny-all baseline. The daemon was running and the console listed the Mac. The phone and MacBook remain to be enrolled.
+- [P01-02](P01-02.md#tailnet-enrollment-preflight) verified the Mac mini and iPhone in the drill tailnet under the saved deny-all baseline. The MacBook remains to be enrolled.
 
 - [P01-02](P01-02.md#tailnet-enrollment-preflight) refreshed Tailscale and PostgreSQL at 0 SEK and passed the isolated loopback rehearsal with a 53 ms operator-token rotation, including the audit, job and event checks. The [preflight checkpoint](https://github.com/bellevik/project_empire/actions/runs/49134062067) passed CI at `3c0d245`.
 
@@ -77,7 +77,7 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Open items
 
-- Resume with [P01-02](P01-02.md#tailnet-enrollment-preflight) by enrolling the phone and MacBook and verifying their separate device identities. Preserve the existing remote desktop session independently of the drill. Confirm the bounded WAN scope, set up and verify private access and the startup chain, and signal the owner to reboot after authenticated access and local recovery preflight pass. Capture overlapping [P20-03](P20-03.md) observations once, then review [P21-01](P21-01.md) against all G1 criteria. P04-01 depends on P01-02, with P05-02 and P19-02 following P04-01.
+- Resume with [P01-02](P01-02.md#tailnet-enrollment-preflight) by enrolling the MacBook and verifying its separate device identity. Preserve the existing remote desktop session independently of the drill. Confirm the bounded WAN scope, set up and verify private access and the startup chain, and signal the owner to reboot after authenticated access and local recovery preflight pass. Capture overlapping [P20-03](P20-03.md) observations once, then review [P21-01](P21-01.md) against all G1 criteria. P04-01 depends on P01-02, with P05-02 and P19-02 following P04-01.
 - Scheduled backups remain pending exact scope, verification of the long-lived job account's restricted permissions, archive retention, and a client check under the intended job identity with the graphical session closed. [Recovery runbook](../docs/runbooks/recovery.md#credential-setup-for-unattended-nas-backups).
 - The Foundation desk test is stopped. P14-01 needs a passing approved experiment and separate prototype approval.
 - P16-02 needs explicit real dispatch approval, authorized subscription access and a verified usage and reset snapshot. P07-01 needs the owner-designated existing repository or redacted contract.
