@@ -2,19 +2,19 @@
 
 The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the source of truth for task status, dependencies, and commit references.
 
-## G1 and first experiment decisions
+## G2 and first experiment decisions
 
-IG04 and IG05 verified rules and defer and the three routine call sites. Both IG03 candidates remain ineligible. The live iPhone and MacBook tests passed, and the Mac recovered after an approved reboot with automatic login. The iPhone-only HTTPS grant is saved. The public WAN criterion remains open because the router's shared IPv4 address provides no identified owner-assigned public test target. [P01-03](P01-03.md) is complete after the encrypted NAS restore and independent credential checks. [P21-01](P21-01.md) keeps G1 open pending a decision on the WAN criterion. The Foundation private desk test met its stop rule and P14-01 remains blocked.
+IG04 and IG05 verified rules and defer and the three routine call sites. Both IG03 candidates remain ineligible. The iPhone and MacBook access tests passed, and the Mac recovered after an approved reboot with automatic login. The iPhone-only HTTPS grant is saved. The [external WAN check](P01-02.md#external-wan-check) on the newly assigned public IPv4 address passed on all nine scoped TCP ports. [P01-03](P01-03.md) is complete after the encrypted NAS restore and independent credential checks. [P21-01](P21-01.md) closed G1 and advanced the plan to G2. The Foundation private desk test met its stop rule and P14-01 remains blocked.
 
 Core, the worker, the mock scheduler and development PostgreSQL are stopped. The three temporary reboot jobs, isolated database and credentials were removed. Tailscale 1.106.5 is running with Shields Up restored, background Serve empty and the iPhone-only policy retained. Native PostgreSQL is 17.12. The development volume retains thirteen migrations. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets. The separate synthetic preview was left visible in the ChatGPT browser on the Mac at `http://127.0.0.1:4311/`.
 
 ## Last verified
 
-- [P21-01](P21-01.md#proposed-g1-decision-for-the-current-wan) reviewed the external check against the P01 and delivery specifications and recorded a 0 SEK proposal. The public check remains unverified.
+- [P01-02](P01-02.md#external-wan-check) confirmed a public WAN IPv4 on the ASUS router after Bahnhof activation. The owner disabled WAN web administration and then reported nine TCP timeouts from the MacBook over the iPhone's cellular hotspot. [P21-01](P21-01.md) used the scoped WAN result to close G1.
 
 - [P01-02](P01-02.md#reboot-observation) verified the changed boot identity, restored startup jobs, surviving sentinel and a new audited job. The owner confirmed authenticated cellular health after automatic login. The temporary launchd jobs, database and credentials were removed, Shields Up restored and background Serve removed.
 
-- [P01-02](P01-02.md#wan-scope-preflight) reviewed the ASUS XT8 in read-only mode. The router uses shared WAN IPv4 space with IPv6 disabled. Its WAN web admin setting is enabled on 8443. There is no identified owner-assigned public test target, and the external reachability check remains unverified.
+- The [initial ASUS XT8 review](P01-02.md#wan-scope-preflight) identified the earlier shared IPv4 configuration and enabled WAN administration before the owner changed them.
 
 - [P01-02](P01-02.md#live-private-access-drill) verified iPhone HTTPS 401 and 200 through Serve and recorded the owner's MacBook port-443 timeout. The isolated loopback preflight verified thirteen migrations, authentication and a synthetic audited job. The drill was closed and cleanup verified.
 
@@ -85,7 +85,7 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Open items
 
-- Next, obtain the owner's approval to disable only the XT8's WAN web administration setting and verify it locally. Then bring the redacted configuration evidence back for an owner decision on the [scoped G1 exception](P21-01.md#proposed-g1-decision-for-the-current-wan). G1 stays open, and P01-02 and P21-01 stay blocked, pending an approved exception or authorized external evidence. [P20-03](P20-03.md) still needs lost-device evidence. P04-01 depends on P01-02, with P05-02 and P19-02 following P04-01.
+- Next, start P04-01 using the [private iOS MVP specification](../docs/plan/p04-ios.md), the existing Core contract, and the [synthetic dashboard preview](P04-PREVIEW.md). Preserve the distinction between local development and owner-authorized Apple signing and private TestFlight. P05-02 and P19-02 follow P04-01. [P20-03](P20-03.md) still needs lost-device evidence.
 - Scheduled backups remain pending exact scope, verification of the long-lived job account's restricted permissions, archive retention, and a client check under the intended job identity with the graphical session closed. [Recovery runbook](../docs/runbooks/recovery.md#credential-setup-for-unattended-nas-backups).
 - The Foundation desk test is stopped. P14-01 needs a passing approved experiment and separate prototype approval.
 - P16-02 needs explicit real dispatch approval, authorized subscription access and a verified usage and reset snapshot. P07-01 needs the owner-designated existing repository or redacted contract.
