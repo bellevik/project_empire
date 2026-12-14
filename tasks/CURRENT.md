@@ -6,11 +6,11 @@ The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the so
 
 IG04 and IG05 verified rules and defer and the three routine call sites. Both IG03 candidates remain ineligible. The owner approved the private drill categories, and the live iPhone and MacBook tests passed. The iPhone-only HTTPS grant is saved. Reboot recovery and resolution of the public WAN criterion are outstanding. [P01-03](P01-03.md) is complete after the encrypted NAS restore and independent credential checks. [P21-01](P21-01.md) keeps G1 open on the remaining P01-02 evidence. The Foundation private desk test met its stop rule and P14-01 remains blocked.
 
-The mock scheduler and development PostgreSQL are stopped. The three corrected temporary reboot jobs are running from `.dev/p01-02-reboot-I2Ubw2`. Core and the isolated cluster listen on IPv4 loopback ports 4310 and 55433. The Mac has Tailscale 1.106.5 and native PostgreSQL 17.12. The reboot drill temporarily uses background private Serve on 443 with Shields Up lowered under the iPhone-only grant. Restore Shields Up and remove Serve when the drill ends. The development volume retains thirteen migrations. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets. The separate synthetic preview was left visible in the ChatGPT browser on the Mac at `http://127.0.0.1:4311/`.
+The mock scheduler and development PostgreSQL are stopped. The three temporary reboot jobs await owner-assisted unload from `.dev/p01-02-reboot-I2Ubw2`. Core and the isolated cluster use IPv4 loopback ports 4310 and 55433. Tailscale 1.106.5 is running with Shields Up restored, background Serve empty and the iPhone-only policy retained. Native PostgreSQL is 17.12. The development volume retains thirteen migrations. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets. The separate synthetic preview was left visible in the ChatGPT browser on the Mac at `http://127.0.0.1:4311/`.
 
 ## Last verified
 
-- [P01-02](P01-02.md#reboot-observation) verified the changed boot identity, restored startup jobs, the surviving synthetic sentinel and a new audited job. The Mac signed in automatically. The owner was asked to repeat authenticated cellular health after reboot before drill cleanup.
+- [P01-02](P01-02.md#reboot-observation) verified the changed boot identity, restored startup jobs, surviving sentinel and a new audited job. The owner confirmed authenticated cellular health after automatic login. Shields Up was restored and background Serve removed.
 
 - [P01-02](P01-02.md#wan-scope-preflight) reviewed the ASUS XT8 in read-only mode. The router uses shared WAN IPv4 space with IPv6 disabled. Its WAN web admin setting is enabled on 8443. There is no identified owner-assigned public test target, and the external reachability check remains unverified.
 
@@ -83,7 +83,7 @@ The mock scheduler and development PostgreSQL are stopped. The three corrected t
 
 ## Open items
 
-- Resume with [P01-02](P01-02.md#reboot-observation) at the owner's post-reboot iPhone result. Then restore Shields Up, remove background Serve, unload the temporary jobs and verify cleanup. Keep the public reachability check unverified until there is an authorized target or a gate decision on the shared WAN address. Capture overlapping [P20-03](P20-03.md) observations once, then review [P21-01](P21-01.md) against all G1 criteria. P04-01 depends on P01-02, with P05-02 and P19-02 following P04-01.
+- Resume with [P01-02](P01-02.md#reboot-observation) by verifying the owner's `launchd.zsh unload`, then remove the isolated data and credentials. Keep public reachability unverified until there is an authorized test target or an owner decision on the shared WAN address under [P21-01](P21-01.md). [P20-03](P20-03.md) still needs lost-device evidence. P04-01 depends on P01-02, with P05-02 and P19-02 following P04-01.
 - Scheduled backups remain pending exact scope, verification of the long-lived job account's restricted permissions, archive retention, and a client check under the intended job identity with the graphical session closed. [Recovery runbook](../docs/runbooks/recovery.md#credential-setup-for-unattended-nas-backups).
 - The Foundation desk test is stopped. P14-01 needs a passing approved experiment and separate prototype approval.
 - P16-02 needs explicit real dispatch approval, authorized subscription access and a verified usage and reset snapshot. P07-01 needs the owner-designated existing repository or redacted contract.
