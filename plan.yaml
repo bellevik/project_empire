@@ -266,9 +266,9 @@ tasks:
     estimated_hours: 14
     status: "running"
     spec: "docs/plan/p04-ios.md"
-    acceptance: ["Verify private TestFlight on owner device, cellular access, stale state, authentication and accessible layout."]
+    acceptance: ["Verify owner-only private TestFlight on iPhone Duo, layout and navigation on both displays, continuity when folding or unfolding, cellular access, stale state and authentication."]
     evidence: ["tasks/P04-01.md"]
-    commit_ref: "6f05b0415e6ea09ce858f5b89cc066598548b864"
+    commit_ref: "e401665992d71cf70ecc0d0821e0852215c1a961"
   - id: P05-01
     epic: "P05"
     title: "Implement action and decision workflow"

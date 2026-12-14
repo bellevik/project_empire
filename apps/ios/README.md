@@ -17,7 +17,7 @@ Open [the loopback web preview](http://127.0.0.1:4312/). In Settings, show the o
 
 ## Unsigned iOS Simulator build
 
-Expo SDK 58 requires Xcode 26.4 or newer. Use a compatible Xcode, an installed iOS Simulator runtime, and CocoaPods. Select Xcode for the commands by setting `DEVELOPER_DIR` to that installation's `Contents/Developer` directory. [Expo SDK compatibility](https://docs.expo.dev/versions/)
+Use Xcode 27.1 or later, the iPhone Duo Simulator runtime, and CocoaPods. Select Xcode for the commands by setting `DEVELOPER_DIR` to that installation's `Contents/Developer` directory. On Xcode 27.2, select the Duo-specific runtime in Settings → Components or download build `24B91016s` with `xcodebuild -downloadPlatform iOS -buildVersion 24B91016s -architectureVariant arm64`. Confirm that `xcrun simctl list runtimes` lists the identifier ending in `iOS-27-2-iPhone19-4`. [Apple iPhone Duo preparation](https://developer.apple.com/iphone-duo/prepare/)
 
 From `apps/ios` after installing the npm dependencies:
 
@@ -29,6 +29,6 @@ EXPO_NO_TELEMETRY=1 xcodebuild -workspace ios/Empire.xcworkspace -scheme Empire 
   -derivedDataPath dist/simulator CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
 ```
 
-Install `dist/simulator/Build/Products/Release-iphonesimulator/Empire.app` on a booted iPhone Duo simulator. Check the folded outer display and unfolded inner display. Open an action or Treasury before switching displays and confirm the same screen remains open. [Apple iPhone Duo simulator guidance](https://developer.apple.com/iphone-duo/prepare/) The Release configuration embeds the synthetic bundle for testing without a Metro server. `local.projectempire.preview` identifies this simulator prototype. Confirm the distribution identifier during the Apple signing approval step.
+Install `dist/simulator/Build/Products/Release-iphonesimulator/Empire.app` on a booted iPhone Duo simulator. Use the pose controls in Xcode Device Hub to check the folded outer display and unfolded inner display. Open an action or Treasury before switching displays and confirm the same screen remains open. [Apple iPhone Duo simulator guidance](https://developer.apple.com/iphone-duo/prepare/) The Release configuration embeds the synthetic bundle for testing without a Metro server. `local.projectempire.preview` identifies this simulator prototype. Confirm the distribution identifier during the Apple signing approval step.
 
 The owner is the sole intended user and private TestFlight is the distribution channel. The app currently has no Core transport, tokens, cache of live data, push delivery or action submissions. Apple signing, TestFlight upload, spending and external exposure require separate owner approval.
