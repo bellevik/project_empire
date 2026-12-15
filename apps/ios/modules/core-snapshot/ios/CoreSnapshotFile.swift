@@ -8,6 +8,8 @@ struct CoreSnapshotFile {
     directory = root.appendingPathComponent("EmpireCore", isDirectory: true)
   }
 
+  var exists: Bool { FileManager.default.fileExists(atPath: file.path) }
+
   func read() throws -> String? {
     do {
       return try String(contentsOf: file, encoding: .utf8)

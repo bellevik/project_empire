@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import {
   Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View, useColorScheme, useWindowDimensions,
 } from 'react-native';
@@ -15,22 +15,40 @@ import { inset, palettes, raised } from './theme';
 import type { Colors } from './theme';
 import { useMobileCore } from './mobile-core';
 import { formatCoreCapture } from './core-snapshot';
+import { useCoreUnlock } from './core-unlock';
 
 type Screen = Tab | 'Treasury' | 'Intelligence' | 'Settings' | 'Action details';
+type Navigation = { tab: Tab; details: Screen[] };
+type DashboardProps = {
+  navigation: Navigation;
+  setNavigation: Dispatch<SetStateAction<Navigation>>;
+  lock: ReturnType<typeof useCoreUnlock>;
+  core?: ReturnType<typeof useMobileCore>;
+};
 
 export default function App() {
   return (
     <SafeAreaProvider style={styles.root}>
-      <Dashboard />
+      <CoreDashboard />
     </SafeAreaProvider>
   );
 }
 
-function Dashboard() {
-  const [navigation, setNavigation] = useState<{ tab: Tab; details: Screen[] }>({ tab: 'Overview', details: [] });
+function CoreDashboard() {
+  const [navigation, setNavigation] = useState<Navigation>({ tab: 'Overview', details: [] });
+  const lock = useCoreUnlock();
+  const props = { navigation, setNavigation, lock };
+  return lock.unlocked ? <UnlockedDashboard {...props} /> : <Dashboard {...props} />;
+}
+
+function UnlockedDashboard(props: DashboardProps) {
+  const core = useMobileCore();
+  return <Dashboard {...props} core={core} />;
+}
+
+function Dashboard({ navigation, setNavigation, lock, core }: DashboardProps) {
   const [preview, setPreview] = useState<Awaited<ReturnType<typeof restorePreview>>>();
   const [saving, setSaving] = useState(false);
-  const core = useMobileCore();
   const writeInProgress = useRef(false);
   const dark = useColorScheme() === 'dark';
   const colors = palettes[dark ? 'dark' : 'light'];
@@ -96,7 +114,7 @@ function Dashboard() {
   const ui = { colors, open };
   const corePanelTitle = {
     live: 'Live Core · Read only', offline: 'Offline Core · Read only', saved: 'Saved Core · Read only',
-  }[core.status];
+  }[core?.status ?? 'saved'];
 
   return (
     <SafeAreaView edges={['top', 'left', 'bottom']} style={[styles.root, { backgroundColor: colors.background }]}>
@@ -109,7 +127,10 @@ function Dashboard() {
               <Text style={[styles.wordmark, { color: colors.accent }]}>Empire</Text>
               <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{screen}</Text>
             </View>
-            {(screen === 'Overview' || screen === 'Projects') && (core.expiresAt || core.dashboard) && (
+            {(screen === 'Overview' || screen === 'Projects') && !core && lock.hasSnapshot && (
+              <CoreLocked colors={colors} lock={lock} />
+            )}
+            {(screen === 'Overview' || screen === 'Projects') && core && (core.expiresAt || core.dashboard) && (
               <Panel title={corePanelTitle} colors={colors}>
                 {core.dashboard ? (
                   <>
@@ -193,7 +214,8 @@ function Dashboard() {
             )}
             {screen === 'Settings' && (
               <>
-                {core.supported && <CoreConnection colors={colors} core={core} />}
+                {core ? <CoreConnection colors={colors} core={core} /> :
+                  lock.supported && <CoreLocked colors={colors} lock={lock} />}
                 <Panel title="Offline preview" colors={colors}>
                 <Text style={[styles.body, { color: colors.muted }]}>
                   Simulate an interruption and keep reading the last synthetic snapshot.
@@ -215,6 +237,17 @@ function Dashboard() {
           onTab={switchTab} onSettings={() => open('Settings')} onBack={back} />
       </View>
     </SafeAreaView>
+  );
+}
+
+function CoreLocked({ colors, lock }: { colors: Colors; lock: DashboardProps['lock'] }) {
+  return (
+    <Panel title="Core locked" colors={colors}>
+      <Button title="Unlock with Touch ID" colors={colors} disabled={lock.prompting} onPress={lock.unlock} />
+      {!!lock.message && (
+        <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.muted }]}>{lock.message}</Text>
+      )}
+    </Panel>
   );
 }
 
