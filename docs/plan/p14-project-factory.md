@@ -1,0 +1,4 @@
+## 14. Project Factory (P14)
+Approved proposals become scoped project manifests and implementation plans. Scaffold isolated repository/service, tests, CI, SDK adapter, telemetry, budgets, documentation and rollback. Use local prototypes and synthetic data first. Agents may implement, test and review in separate branches/worktrees; deterministic orchestrator handles dependencies and gates. Independent reviewer checks security, licensing, accessibility and correctness. Public deployment and monetization require approval with exact cost and scope. No automatic purchase of domains or paid accounts. Preserve source, reproducible build and deployment manifest.
+
+Acceptance: mock approved idea becomes functioning local prototype with tests, integration events and rollback; unauthorized publishing blocked.

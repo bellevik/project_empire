@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { test } from 'node:test';
+import { Pool } from 'pg';
+import { buildApp } from './app.ts';
+import { buildMobileApp } from './mobile.ts';
+
+test('mobile pairing and read-only sessions enforce both listener boundaries', async (t) => {
+  const project = { id: 'fixture', name: 'Synthetic mobile fixture', status: 'active' };
+  const pool = new Pool();
+  const query = t.mock.method(pool, 'query', async () => ({ rows: [project] }));
+  const operatorToken = randomBytes(32).toString('hex');
+  const core = buildApp(pool, operatorToken);
+  let now = Date.now();
+  const mobile = buildMobileApp(core, pool, () => now);
+  t.after(async () => { await mobile.close(); await core.close(); });
+  const operator = { authorization: `Bearer ${operatorToken}` };
+  const dashboard = '/v1/mobile/dashboard';
+  const pairing = '/v1/mobile/pairing';
+  const session = '/v1/mobile/session';
+  const issue = async () => {
+    const response = await core.inject({ method: 'POST', url: pairing, headers: operator });
+    assert.equal(response.statusCode, 201);
+    assert.equal(response.headers['cache-control'], 'no-store');
+    return response.json().token as string;
+  };
+  const pair = (code: string) => mobile.inject({ method: 'POST', url: session, payload: { code } });
+  const headers = (response: Awaited<ReturnType<typeof pair>>) => ({ authorization: `Bearer ${response.json().token}` });
+
+  assert.equal((await core.inject({ method: 'POST', url: pairing })).statusCode, 401);
+  assert.equal((await mobile.inject({ method: 'POST', url: pairing, headers: operator })).statusCode, 404);
+  assert.equal((await mobile.inject({ url: dashboard, headers: operator })).statusCode, 401);
+  const expiredCode = await issue();
+  now += 5 * 60_000;
+  assert.equal((await pair(expiredCode)).statusCode, 401);
+  const code = await issue();
+  const attempts = await Promise.all([pair(code), pair(code)]);
+  assert.deepEqual(attempts.map(({ statusCode }) => statusCode).sort(), [201, 401]);
+  const active = headers(attempts.find(({ statusCode }) => statusCode === 201)!);
+  assert.equal((await core.inject({ url: '/v1/projects', headers: active })).statusCode, 401);
+  assert.equal((await mobile.inject({ method: 'POST', url: '/v1/projects/register', headers: active })).statusCode, 404);
+  assert.equal((await mobile.inject({ url: '/v1/projects', headers: active })).statusCode, 404);
+  const fetched = await mobile.inject({ url: dashboard, headers: active });
+  assert.equal(fetched.statusCode, 200);
+  assert.equal(fetched.headers['cache-control'], 'no-store');
+  assert.deepEqual(fetched.json(), { core_status: 'reachable', captured_at: new Date(now).toISOString(), projects: [project] });
+  assert.equal(query.mock.callCount(), 1);
+  now += 15 * 60_000;
+  assert.equal((await mobile.inject({ url: dashboard, headers: active })).statusCode, 401);
+
+  const first = headers(await pair(await issue()));
+  const next = headers(await pair(await issue()));
+  assert.equal((await mobile.inject({ method: 'DELETE', url: session, headers: first })).statusCode, 401);
+  assert.equal((await mobile.inject({ url: dashboard, headers: next })).statusCode, 200);
+  assert.equal((await mobile.inject({ method: 'DELETE', url: session, headers: next })).statusCode, 204);
+  assert.equal((await mobile.inject({ url: dashboard, headers: next })).statusCode, 401);
+  const revoked = headers(await pair(await issue()));
+  const unusedCode = await issue();
+  const queryStarted = Promise.withResolvers<void>();
+  const releaseQuery = Promise.withResolvers<{ rows: typeof project[] }>();
+  query.mock.mockImplementationOnce(async () => {
+    queryStarted.resolve();
+    return releaseQuery.promise;
+  });
+  const pendingRead = mobile.inject({ url: dashboard, headers: revoked }).then((response) => response);
+  await queryStarted.promise;
+  const revocation = await core.inject({ method: 'DELETE', url: pairing, headers: operator });
+  releaseQuery.resolve({ rows: [project] });
+  assert.equal(revocation.statusCode, 204);
+  assert.equal((await pendingRead).statusCode, 401);
+  assert.equal((await mobile.inject({ url: dashboard, headers: revoked })).statusCode, 401);
+  assert.equal((await pair(unusedCode)).statusCode, 401);
+});

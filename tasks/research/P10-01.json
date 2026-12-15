@@ -1,0 +1,471 @@
+{
+  "retrieved_on": "2026-12-12",
+  "evidence": [
+    {
+      "key": "etsy-fees",
+      "source": {
+        "url": "https://help.etsy.com/hc/en-us/articles/115014483627-What-are-the-Fees-and-Taxes-for-Selling-on-Etsy",
+        "title": "Etsy seller fees",
+        "text": "Etsy charges USD 0.20 to list even without sales, a 6.5% transaction fee, and a location-dependent setup charge where applicable. Advertising, currency and tax charges can apply."
+      },
+      "claim": "Etsy charges USD 0.20 to list even without sales, a 6.5% transaction fee, and a location-dependent setup charge where applicable. Advertising, currency and tax charges can apply.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "etsy-se-payment",
+      "source": {
+        "url": "https://www.etsy.com/legal/etsy-payments",
+        "title": "Etsy Payments Policy",
+        "text": "Swedish processing is 4% plus SEK 3 per order. The policy describes adjustments to applicable fees after eligible refunds and deposit terms."
+      },
+      "claim": "Swedish processing is 4% plus SEK 3 per order. The policy describes adjustments to applicable fees after eligible refunds and deposit terms.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "etsy-payout",
+      "source": {
+        "url": "https://help.etsy.com/hc/en-us/articles/360002080688-Why-Hasn-t-My-Money-Been-Deposited-Yet",
+        "title": "Etsy payout delays",
+        "text": "New seller funds generally become eligible 14 days after sale, potentially later."
+      },
+      "claim": "New seller funds generally become eligible 14 days after sale, potentially later.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "etsy-vendor",
+      "source": {
+        "url": "https://www.etsy.com/listing/4441387776/2026-craft-fair-sales-inventory-planner",
+        "title": "Craft Fair Sales & Inventory Planner",
+        "text": "An Etsy seller lists a digital planner for craft-fair inventory and sales. It establishes a competing offer."
+      },
+      "claim": "An Etsy seller lists a digital planner for craft-fair inventory and sales. It establishes a competing offer.",
+      "stance": "supports",
+      "confidence": "medium"
+    },
+    {
+      "key": "etsy-competing",
+      "source": {
+        "url": "https://www.etsy.com/listing/4594996379/craft-fair-inventory-sales-tracker",
+        "title": "Craft Fair Inventory & Sales Tracker",
+        "text": "A competing tracker already covers event profit, provides Excel and Sheets versions, and includes a sample and documentation."
+      },
+      "claim": "A competing tracker already covers event profit, provides Excel and Sheets versions, and includes a sample and documentation.",
+      "stance": "supports",
+      "confidence": "medium"
+    },
+    {
+      "key": "obsidian-problem",
+      "source": {
+        "url": "https://github.com/Ar9av/obsidian-wiki/issues/176",
+        "title": "Obsidian Wiki issue 176",
+        "text": "A public bug report documents misclassified Markdown attachment references including PDFs and images. It identifies a portability-audit edge case."
+      },
+      "claim": "A public bug report documents misclassified Markdown attachment references including PDFs and images. It identifies a portability-audit edge case.",
+      "stance": "supports",
+      "confidence": "medium"
+    },
+    {
+      "key": "obsidian-free",
+      "source": {
+        "url": "https://forum.obsidian.md/t/vault-link-check-find-broken-links-likely-renames-and-forgotten-planned-notes/117363",
+        "title": "Obsidian Forum Vault Link Check",
+        "text": "An MIT-licensed HTML and community-plugin alternative reports broken links and exports a Markdown checklist."
+      },
+      "claim": "Paid vault migration audits face an established free alternative.",
+      "stance": "supports",
+      "confidence": "medium"
+    },
+    {
+      "key": "gumroad-fees",
+      "source": {
+        "url": "https://gumroad.com/help/article/66-gumroads-fees",
+        "title": "Gumroad fees",
+        "text": "Direct sales incur 10% plus USD 0.50 before 2.9% plus USD 0.30 card processing. Discover charges 30% including processing; there is no monthly fee."
+      },
+      "claim": "Direct sales incur 10% plus USD 0.50 before 2.9% plus USD 0.30 card processing. Discover charges 30% including processing; there is no monthly fee.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "gumroad-discover",
+      "source": {
+        "url": "https://gumroad.com/help/article/79-gumroad-discover",
+        "title": "Gumroad Discover",
+        "text": "Discover requires USD 100 in genuine balance, payout settings, and risk review, so it cannot be assumed to provide launch traffic."
+      },
+      "claim": "Discover requires USD 100 in genuine balance, payout settings, and risk review, so it cannot be assumed to provide launch traffic.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "gumroad-payout",
+      "source": {
+        "url": "https://gumroad.com/help/article/269-balance-page",
+        "title": "Gumroad payouts dashboard",
+        "text": "Ordinary sales are held at least seven days before normal payouts. Refunds or chargebacks can create a negative balance and a processor debit."
+      },
+      "claim": "Ordinary sales are held at least seven days before normal payouts. Refunds or chargebacks can create a negative balance and a processor debit.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "itch-pay",
+      "source": {
+        "url": "https://itch.io/docs/creators/payments",
+        "title": "itch.io creator payments",
+        "text": "Creator sets marketplace share. Typical payment processor costs are 2.9% plus USD 0.30. In collected mode transactions wait seven days before payout eligibility and refunds can reduce payouts."
+      },
+      "claim": "Creator sets marketplace share. Typical payment processor costs are 2.9% plus USD 0.30. In collected mode transactions wait seven days before payout eligibility and refunds can reduce payouts.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "itch-index",
+      "source": {
+        "url": "https://itch.io/docs/creators/getting-indexed",
+        "title": "itch.io search and browse indexing",
+        "text": "Indexing is a separate step from publication and provides a path to discovery subject to eligibility and quality guidelines."
+      },
+      "claim": "Indexing is a separate step from publication and provides a path to discovery subject to eligibility and quality guidelines.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "kenney",
+      "source": {
+        "url": "https://kenney-assets.itch.io/input-prompts",
+        "title": "Kenney Input Prompts",
+        "text": "A competing name-your-price pack provides over 1,500 input icons under CC0, with bitmap and vector formats."
+      },
+      "claim": "Generic input prompts already have an extensive free substitute.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "eu-digital",
+      "source": {
+        "url": "https://europa.eu/youreurope/citizens/consumers/shopping/returns/indexamp_en.htm",
+        "title": "Your Europe returns and withdrawal",
+        "text": "The exception for downloaded digital content requires the consumer to expressly agree to lose withdrawal rights when performance begins."
+      },
+      "claim": "The exception for downloaded digital content requires the consumer to expressly agree to lose withdrawal rights when performance begins.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "swedish-vat",
+      "source": {
+        "url": "https://www.skatteverket.se/download/18.6e8a1495181dad54084710c/1708609724945/Presentationsbilder_Moms%20-%20n%C3%A4r%20du%20s%C3%A4ljer%20varor%20och%20tj%C3%A4nster%20p%C3%A5%20en%20digital%20marknadsplats_221018.pdf",
+        "title": "Skatteverket marketplace VAT guidance",
+        "text": "The tax agency describes a reseller arrangement where the platform reports consumer VAT and provides sales reporting to the Swedish supplier. Platform role and seller obligations must be established."
+      },
+      "claim": "The tax agency describes a reseller arrangement where the platform reports consumer VAT and provides sales reporting to the Swedish supplier. Platform role and seller obligations must be established.",
+      "stance": "supports",
+      "confidence": "high"
+    }
+  ],
+  "reviews": [
+    {
+      "review": {
+        "opportunity_id": "foundation-booth",
+        "review_id": "foundation-booth-research-v2",
+        "track": "foundation",
+        "concept": {
+          "audience": "Swedish craft-market vendors",
+          "problem": "Compare booth results despite Swish, cash and booth fees",
+          "solution": "Offline single-event margin worksheet for Etsy"
+        },
+        "proposer": "Empire concept drafting (manual Codex session)",
+        "skeptic": {
+          "reviewer": "Provisional skeptic pass (same Codex session)",
+          "counterargument": "A localized single-event worksheet may be too narrow versus a competing multi-event spreadsheet.",
+          "falsification_test": "Review ten existing listings and map Swish/cash and event fee handling. Stop if four or more already cover the same offline workflow at the target price or less.",
+          "test_cost_sek_minor": 0
+        },
+        "downside_sek_minor": 200,
+        "owner_minutes_per_week": 20,
+        "uncertainty": "Seasonality, competitor sales and willingness to pay are unknown.",
+        "evidence_quality": {
+          "level": "medium",
+          "reason": "Competitors and fee schedules, with no observed conversion."
+        },
+        "gates": {
+          "lawful_compliant": {
+            "decision": "unknown",
+            "reason": "Confirm original design, consumer terms and seller treatment.",
+            "claim_ids": [
+              "eu-digital",
+              "swedish-vat"
+            ]
+          },
+          "affordable_downside": {
+            "decision": "fail",
+            "reason": "Even one listing exceeds the current spend cap. 200 minor units is an illustrative minimum at assumed exchange rate.",
+            "claim_ids": [
+              "etsy-fees"
+            ]
+          },
+          "feasible_distribution": {
+            "decision": "pass",
+            "reason": "Etsy has directly comparable discoverable listings. This shows a route, not impressions.",
+            "claim_ids": [
+              "etsy-vendor",
+              "etsy-competing"
+            ]
+          },
+          "owner_burden": {
+            "decision": "unknown",
+            "reason": "Measure spreadsheet compatibility and support.",
+            "claim_ids": []
+          },
+          "privacy_security": {
+            "decision": "unknown",
+            "reason": "Verify offline workbook and seller data handling.",
+            "claim_ids": []
+          }
+        },
+        "scores": {
+          "demand_evidence": 2,
+          "repeatability": 3,
+          "automation": 5,
+          "margin": 4,
+          "speed": 2,
+          "scalability": 4,
+          "differentiation": 2,
+          "distribution": 4,
+          "owner_time": 4,
+          "upside": 2
+        },
+        "forecast": {
+          "low": {
+            "monthly_profit_sek_minor": -200,
+            "assumptions": "Zero sales and one SEK 2 listing charge at the assumed exchange rate; possible setup fee excluded.",
+            "claim_ids": []
+          },
+          "base": {
+            "monthly_profit_sek_minor": 63600,
+            "assumptions": "12 sales at projected SEK 53 contribution per order.",
+            "claim_ids": []
+          },
+          "high": {
+            "monthly_profit_sek_minor": 159000,
+            "assumptions": "30 sales at projected SEK 53 contribution per order.",
+            "claim_ids": []
+          }
+        }
+      },
+      "expected": {
+        "screening": "rejected",
+        "score": 65.2,
+        "forecasts": [
+          "unsupported",
+          "unsupported",
+          "unsupported"
+        ]
+      }
+    },
+    {
+      "review": {
+        "opportunity_id": "foundation-vault",
+        "review_id": "foundation-vault-research-v1",
+        "track": "foundation",
+        "concept": {
+          "audience": "People preparing a portable Markdown archive",
+          "problem": "A vault can work in the original app while a copy misses linked files",
+          "solution": "Offline read-only export audit and archive manifest"
+        },
+        "proposer": "Empire concept drafting (manual Codex session)",
+        "skeptic": {
+          "reviewer": "Provisional skeptic pass (same Codex session)",
+          "counterargument": "A free local checker may already solve the migration job, and there is no initial Discover traffic.",
+          "falsification_test": "Compare ten synthetic archive failure modes against documented free behavior. Stop if free options already address eight or more, or if there is no permitted direct acquisition channel.",
+          "test_cost_sek_minor": 0
+        },
+        "downside_sek_minor": 0,
+        "owner_minutes_per_week": 15,
+        "uncertainty": "Reported edge cases show friction but paid demand and reachable traffic are unmeasured.",
+        "evidence_quality": {
+          "level": "medium",
+          "reason": "Direct reports and a free substitute support problem and competition; sales are unobserved."
+        },
+        "gates": {
+          "lawful_compliant": {
+            "decision": "unknown",
+            "reason": "Check platform terms and EU consumer duties before sale.",
+            "claim_ids": [
+              "eu-digital",
+              "swedish-vat"
+            ]
+          },
+          "affordable_downside": {
+            "decision": "pass",
+            "reason": "Read-only evidence gathering is zero cash. No checkout or public deployment.",
+            "claim_ids": [
+              "gumroad-fees"
+            ]
+          },
+          "feasible_distribution": {
+            "decision": "unknown",
+            "reason": "Direct promotion requires permission and a new seller cannot depend on Discover.",
+            "claim_ids": [
+              "gumroad-discover"
+            ]
+          },
+          "owner_burden": {
+            "decision": "unknown",
+            "reason": "Test false positives and support scope for Markdown variants.",
+            "claim_ids": [
+              "obsidian-problem"
+            ]
+          },
+          "privacy_security": {
+            "decision": "unknown",
+            "reason": "Verify file-only processing, no telemetry and no cross-directory reads.",
+            "claim_ids": []
+          }
+        },
+        "scores": {
+          "demand_evidence": 2,
+          "repeatability": 2,
+          "automation": 4,
+          "margin": 4,
+          "speed": 2,
+          "scalability": 4,
+          "differentiation": 2,
+          "distribution": 2,
+          "owner_time": 4,
+          "upside": 2
+        },
+        "forecast": {
+          "low": {
+            "monthly_profit_sek_minor": 0,
+            "assumptions": "Zero paid orders, no fixed operating cost assumed.",
+            "claim_ids": []
+          },
+          "base": {
+            "monthly_profit_sek_minor": 67000,
+            "assumptions": "10 sales at projected SEK 67 contribution per order.",
+            "claim_ids": []
+          },
+          "high": {
+            "monthly_profit_sek_minor": 167500,
+            "assumptions": "25 sales at projected SEK 67 contribution per order.",
+            "claim_ids": []
+          }
+        }
+      },
+      "expected": {
+        "screening": "needs_review",
+        "score": 55.6,
+        "forecasts": [
+          "unsupported",
+          "unsupported",
+          "unsupported"
+        ]
+      }
+    },
+    {
+      "review": {
+        "opportunity_id": "foundation-prompts",
+        "review_id": "foundation-prompts-research-v1",
+        "track": "foundation",
+        "concept": {
+          "audience": "Small browser-game teams",
+          "problem": "Generic control assets leave designers to assemble readable tutorial states",
+          "solution": "Original SVG prompt and accessible label kit with a static integration example"
+        },
+        "proposer": "Empire concept drafting (manual Codex session)",
+        "skeptic": {
+          "reviewer": "Provisional skeptic pass (same Codex session)",
+          "counterargument": "Kenney already covers control glyphs free and developers can compose their own tutorial states.",
+          "falsification_test": "Compare ten tutorial states across public pack descriptions and three open example games. Stop if free packs already cover eight states, or if accessible state labels add no distinct value.",
+          "test_cost_sek_minor": 0
+        },
+        "downside_sek_minor": 0,
+        "owner_minutes_per_week": 15,
+        "uncertainty": "A rating establishes user activity but reveals neither purchase volume nor paid demand for tutorial states.",
+        "evidence_quality": {
+          "level": "medium",
+          "reason": "Platform terms, discoverability rules and a directly comparable free product."
+        },
+        "gates": {
+          "lawful_compliant": {
+            "decision": "unknown",
+            "reason": "Confirm rights in original glyph designs, payment mode and consumer obligations.",
+            "claim_ids": [
+              "kenney",
+              "eu-digital",
+              "swedish-vat"
+            ]
+          },
+          "affordable_downside": {
+            "decision": "pass",
+            "reason": "Read-only comparison is zero cash. No checkout or paid tool.",
+            "claim_ids": [
+              "itch-pay"
+            ]
+          },
+          "feasible_distribution": {
+            "decision": "pass",
+            "reason": "Game asset discovery exists and competing packs are listed.",
+            "claim_ids": [
+              "itch-index",
+              "kenney"
+            ]
+          },
+          "owner_burden": {
+            "decision": "unknown",
+            "reason": "Test supported formats and expected support load.",
+            "claim_ids": []
+          },
+          "privacy_security": {
+            "decision": "unknown",
+            "reason": "Verify clean SVG assets and seller data handling.",
+            "claim_ids": []
+          }
+        },
+        "scores": {
+          "demand_evidence": 2,
+          "repeatability": 3,
+          "automation": 5,
+          "margin": 4,
+          "speed": 3,
+          "scalability": 4,
+          "differentiation": 2,
+          "distribution": 3,
+          "owner_time": 4,
+          "upside": 2
+        },
+        "forecast": {
+          "low": {
+            "monthly_profit_sek_minor": 0,
+            "assumptions": "Zero paid orders, no fixed operating cost assumed.",
+            "claim_ids": []
+          },
+          "base": {
+            "monthly_profit_sek_minor": 78000,
+            "assumptions": "15 sales at projected SEK 52 contribution per order.",
+            "claim_ids": []
+          },
+          "high": {
+            "monthly_profit_sek_minor": 208000,
+            "assumptions": "40 sales at projected SEK 52 contribution per order.",
+            "claim_ids": []
+          }
+        }
+      },
+      "expected": {
+        "screening": "needs_review",
+        "score": 64.8,
+        "forecasts": [
+          "unsupported",
+          "unsupported",
+          "unsupported"
+        ]
+      }
+    }
+  ]
+}

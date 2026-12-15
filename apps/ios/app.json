@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "Empire",
+    "slug": "empire-ios",
+    "version": "0.1.0",
+    "platforms": ["ios", "web"],
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "local.projectempire.preview",
+      "supportsTablet": true,
+      "config": {
+        "usesNonExemptEncryption": false
+      }
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}

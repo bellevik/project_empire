@@ -1,0 +1,5969 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Empire Core project API",
+    "version": "1.4.0",
+    "description": "Local development contract. The operator bearer token manages projects and issues commands. A scoped project credential can read its own registration, send its own reports, and poll and acknowledge its own commands. Report identity is scoped by project ID, report kind, and report ID."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:4310"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/v1/health": {
+      "get": {
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "Core is ready.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "description": "Core tables or the database are unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects": {
+      "get": {
+        "operationId": "listProjects",
+        "responses": {
+          "200": {
+            "description": "Registered projects ordered by ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/v1/projects/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getProject",
+        "responses": {
+          "200": {
+            "description": "Registered project.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/MissingProject"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          },
+          "403": {
+            "$ref": "#/components/responses/ScopeMismatch"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "projectBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/projects/register": {
+      "post": {
+        "operationId": "registerProject",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectRegistration"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Project created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "description": "The project ID already exists or an emergency hold is active.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/v1/heartbeats": {
+      "post": {
+        "operationId": "sendHeartbeat",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Heartbeat"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Identical report already stored. Its contents are unchanged.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportReceipt"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Report and its audit record were committed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/MissingProject"
+          },
+          "409": {
+            "description": "The same project and report kind already used this ID for different JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          },
+          "403": {
+            "$ref": "#/components/responses/ScopeMismatch"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "projectBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/events": {
+      "post": {
+        "operationId": "sendEvent",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Event"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Identical report already stored. Its contents are unchanged.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportReceipt"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Report and its audit record were committed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/MissingProject"
+          },
+          "409": {
+            "description": "The same project and report kind already used this ID for different JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          },
+          "403": {
+            "$ref": "#/components/responses/ScopeMismatch"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "projectBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/projects/{id}/credentials/rotate": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "rotateProjectCredential",
+        "description": "Operator only. Returns a new 24-hour credential once and immediately replaces the prior credential for requests that authenticate after rotation.",
+        "responses": {
+          "200": {
+            "description": "New credential. Store it securely.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectCredential"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/MissingProject"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/v1/projects/{id}/commands": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "pollProjectCommands",
+        "security": [
+          {
+            "projectBearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "At most one unacknowledged, unexpired, unsuperseded command for this project, oldest first among visible records.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingCommands"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "The credential belongs to a different project or is an operator credential.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      },
+      "post": {
+        "operationId": "issueProjectCommand",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommandInput"
+              }
+            }
+          }
+        },
+        "description": "Operator only. The project manifest must permit the command type. Retries reuse the same command ID, type, and TTL.",
+        "responses": {
+          "200": {
+            "description": "Existing command with its original expiry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectCommand"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Command and audit record committed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectCommand"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "The project manifest does not permit the command.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/MissingProject"
+          },
+          "409": {
+            "description": "Command ID conflict, explicit lifecycle resume required, archived project, or an emergency hold is active.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/v1/projects/{id}/commands/{commandId}/acknowledge": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          }
+        },
+        {
+          "name": "commandId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "acknowledgeProjectCommand",
+        "security": [
+          {
+            "projectBearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommandAcknowledgement"
+              }
+            }
+          }
+        },
+        "description": "A project reports the outcome of a command. An identical retry returns the original receipt even after command expiry.",
+        "responses": {
+          "200": {
+            "description": "Original receipt for an identical acknowledgement.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandReceipt"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Acknowledgement and audit record committed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "The credential belongs to a different project or is an operator credential.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Command ID is unknown for this project.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Acknowledgement conflict or the command has been superseded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The command expired before its first acknowledgement.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/v1/ledger/entries": {
+      "post": {
+        "operationId": "recordLedgerEntry",
+        "description": "Operator only. Append a signed journal entry. Use null FX for SEK and documented FX for other currencies.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerEntryInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Identical retry, returning the original journal entry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerEntry"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Journal entry and audit record committed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid journal data or amount outside the supported range.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/MissingProject"
+          },
+          "409": {
+            "description": "Entry ID or source reference conflict, or a reversal that conflicts with the journal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/v1/ledger/entries/{entryId}": {
+      "parameters": [
+        {
+          "name": "entryId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getLedgerEntry",
+        "description": "Operator only.",
+        "responses": {
+          "200": {
+            "description": "Recorded journal entry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Journal entry is unknown.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/v1/ledger/entries/{entryId}/reversals": {
+      "parameters": [
+        {
+          "name": "entryId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "reverseLedgerEntry",
+        "description": "Operator only. Append the opposite of the original entry at the original rate, with new dates and source evidence.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerReversalInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Identical retry, returning the original journal entry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerEntry"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Journal entry and audit record committed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid journal data or amount outside the supported range.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "description": "Entry ID or source reference conflict, or a reversal that conflicts with the journal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          },
+          "404": {
+            "description": "Original journal entry is unknown.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ledger/entries/{entryId}/reconciliation": {
+      "parameters": [
+        {
+          "name": "entryId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "reconcileLedgerEntry",
+        "description": "Operator only. Match an entry to a statement line by signed amount, currency and settlement date, or record supporting evidence.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerReconciliationInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Identical retry returning the existing record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerReconciliation"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Record committed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerReconciliation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "description": "Request conflicts with existing records or the reporting period.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          },
+          "404": {
+            "description": "Journal entry is unknown.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ledger/months/{month}/close": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "month",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "closeLedgerMonth",
+        "description": "Operator only. Close an elapsed Stockholm calendar month using its current reconciled entries and statement coverage evidence.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerMonthCloseInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Identical retry returning the existing record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerMonthClose"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Record committed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerMonthClose"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "description": "Request conflicts with existing records or the reporting period.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/v1/ledger/policies": {
+      "post": {
+        "operationId": "setLedgerPolicy",
+        "description": "Operator only. Record a target, subscription and shared-cost allocation for a future month.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerPolicyInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Identical retry returning the existing record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerPolicy"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Record committed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerPolicy"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "description": "Request conflicts with existing records or the reporting period.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/v1/ledger/summary": {
+      "get": {
+        "operationId": "getLedgerSummary",
+        "description": "Operator only. Defaults to the current Stockholm month. Includes up to 3, 6 and 12 months ending in the selected month.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Monthly, trailing and break-even metrics.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/v1/ledger/export": {
+      "get": {
+        "operationId": "exportLedgerMonth",
+        "description": "Operator only. CSV of entries recognized or settled in the selected month, including FX and reconciliation evidence.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "month",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Journal CSV.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/v1/treasury/availability": {
+      "get": {
+        "operationId": "getTreasuryAvailability",
+        "description": "Operator only. Calculates verified availability from eligible realized profit and reviewed liquid cash.",
+        "responses": {
+          "200": {
+            "description": "Treasury availability and any evidence blockers.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TreasuryAvailability"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/v1/treasury/evidence": {
+      "post": {
+        "operationId": "recordTreasuryEvidence",
+        "description": "Operator only. Appends reviewed cash and tax evidence against the current journal.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TreasuryEvidenceInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Identical retry returning the existing evidence.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TreasuryEvidence"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Evidence committed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TreasuryEvidence"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "description": "The evidence ID already has different data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/v1/treasury/withdrawals": {
+      "get": {
+        "operationId": "listTreasuryWithdrawals",
+        "description": "Operator only. Lists confirmed withdrawals and reversals.",
+        "responses": {
+          "200": {
+            "description": "Lists confirmed withdrawals and reversals.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TreasuryWithdrawalHistory"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      },
+      "post": {
+        "operationId": "recordTreasuryWithdrawal",
+        "description": "Operator only. Records a withdrawal already confirmed by the operator against reviewed pre-withdrawal cash.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TreasuryWithdrawalInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Identical retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TreasuryWithdrawal"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Record committed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TreasuryWithdrawal"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Referenced record was not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting record, insufficient availability or unverified evidence.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/v1/treasury/withdrawals/{withdrawalId}/reversals": {
+      "post": {
+        "operationId": "reverseTreasuryWithdrawal",
+        "description": "Operator only. Records a full correction or confirmed return of eligible cash.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TreasuryReversalInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Identical retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TreasuryWithdrawal"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Record committed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TreasuryWithdrawal"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Referenced record was not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting record, insufficient availability or unverified evidence.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        },
+        "parameters": [
+          {
+            "name": "withdrawalId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/treasury/goals": {
+      "get": {
+        "operationId": "listTreasuryGoals",
+        "description": "Operator only. Lists reward goals, verified reservations and once-only funded notices.",
+        "responses": {
+          "200": {
+            "description": "Lists reward goals, verified reservations and once-only funded notices.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TreasuryGoals"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      },
+      "post": {
+        "operationId": "saveTreasuryGoal",
+        "description": "Operator only. Creates or revises a personal reward goal.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TreasuryGoalInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Identical retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TreasuryGoalInput"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Record committed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TreasuryGoalInput"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Referenced record was not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting record, insufficient availability or unverified evidence.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/v1/actions": {
+      "get": {
+        "operationId": "listActions",
+        "description": "Operator only. Lists tasks with their current status.",
+        "responses": {
+          "200": {
+            "description": "Current record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createAction",
+        "description": "Operator only. Creates one action for an accepted project event.",
+        "responses": {
+          "200": {
+            "description": "Current record or identical replay.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Action"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          },
+          "201": {
+            "description": "Record committed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Action"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "404": {
+            "description": "Source event was not found for the project.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The source already has a different action.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The deadline has passed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActionInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/actions/{actionId}": {
+      "parameters": [
+        {
+          "name": "actionId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getAction",
+        "description": "Operator only. Reads an action with its current status.",
+        "responses": {
+          "200": {
+            "description": "Current record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Action"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          },
+          "404": {
+            "description": "Action was not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/actions/{actionId}/decisions": {
+      "parameters": [
+        {
+          "name": "actionId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "listActionDecisions",
+        "description": "Operator only. Reads the action’s decision history in order.",
+        "responses": {
+          "200": {
+            "description": "Current record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionDecisionHistory"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          },
+          "404": {
+            "description": "Action was not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "recordActionDecision",
+        "description": "Operator only. Records a decision. A manual completion needs external evidence.",
+        "responses": {
+          "200": {
+            "description": "Current record or identical replay.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionDecision"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          },
+          "201": {
+            "description": "Record committed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionDecision"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "404": {
+            "description": "Action was not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Decision conflicts with a prior decision or current state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The action deadline or approval expiry has passed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActionDecisionInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/actions/{actionId}/approval": {
+      "parameters": [
+        {
+          "name": "actionId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getCurrentActionApproval",
+        "description": "Operator only. Reads the scope and expiry of a still-active approval.",
+        "responses": {
+          "200": {
+            "description": "Current record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentActionApproval"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          },
+          "404": {
+            "description": "Action was not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "There is no active approval.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The action deadline or approval expiry has passed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/life": {
+      "get": {
+        "operationId": "getLifeProgression",
+        "description": "Operator only. Evaluates verified financial evidence and returns cosmetic progression and its audit history.",
+        "responses": {
+          "200": {
+            "description": "Current metrics, cosmetic catalog and audited achievement events.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifeProgression"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/v1/projects/{id}/lifecycle": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getProjectLifecycle",
+        "responses": {
+          "200": {
+            "description": "Core lifecycle state and latest operator notice.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectLifecycle"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          },
+          "404": {
+            "description": "Project is absent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "transitionProjectLifecycle",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectLifecycleInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Original transition on replay.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectLifecycleReceipt"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Audited Core transition and optional local command.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectLifecycleReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          },
+          "404": {
+            "description": "Project is absent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Transition or replay conflict, cap not reached, or an emergency hold is active.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{id}/archive": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getProjectArchive",
+        "responses": {
+          "200": {
+            "description": "Wind-down review and lifetime journal figures for an archived project.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectArchive"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          },
+          "404": {
+            "description": "Project or archive is absent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sentinel": {
+      "get": {
+        "operationId": "getSentinelStatus",
+        "responses": {
+          "200": {
+            "description": "Core dispatch hold and active incident ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SentinelStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          }
+        }
+      }
+    },
+    "/v1/sentinel/incidents": {
+      "post": {
+        "operationId": "activateSentinel",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentinelIncidentInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Existing incident without a repeated activation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SentinelIncident"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Incident, local dispatch hold and project targets recorded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SentinelIncident"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          },
+          "409": {
+            "description": "The input conflicts with the incident ID or a different incident is active.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sentinel/incidents/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getSentinelIncident",
+        "responses": {
+          "200": {
+            "description": "Incident and observed acknowledgement and contact per project.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SentinelIncidentDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          },
+          "404": {
+            "description": "Incident is absent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sentinel/incidents/{id}/clear": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "clearSentinelIncident",
+        "responses": {
+          "200": {
+            "description": "Incident clear receipt. Projects retain their lifecycle state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SentinelIncident"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unexpected"
+          },
+          "404": {
+            "description": "Incident is absent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Local development operator bearer token."
+      },
+      "projectBearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Expiring bearer token for one registered project."
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Request validation failed.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "A valid bearer credential accepted by this operation is required.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "headers": {
+          "WWW-Authenticate": {
+            "schema": {
+              "type": "string",
+              "const": "Bearer"
+            }
+          }
+        }
+      },
+      "MissingProject": {
+        "description": "Project is not registered.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "TooLarge": {
+        "description": "Request body exceeds 16 KiB.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "UnsupportedMediaType": {
+        "description": "Content type is unsupported.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Unexpected": {
+        "description": "Core could not complete the request.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "ScopeMismatch": {
+        "description": "The credential cannot access the requested project.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Health": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok"
+          }
+        }
+      },
+      "Unavailable": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "unavailable"
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "ProjectRegistration": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "\\u0000"
+            }
+          },
+          "manifest": {
+            "$ref": "#/components/schemas/ProjectManifest"
+          }
+        }
+      },
+      "ProjectManifest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "capabilities",
+          "permitted_controls",
+          "reporting_currency",
+          "health_interval_seconds",
+          "resource_limits",
+          "dashboard_fields"
+        ],
+        "properties": {
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[0-9A-Za-z][0-9A-Za-z.+-]*$"
+          },
+          "capabilities": {
+            "type": "array",
+            "maxItems": 2,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "heartbeats",
+                "events"
+              ]
+            }
+          },
+          "permitted_controls": {
+            "type": "array",
+            "maxItems": 2,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "pause",
+                "resume"
+              ]
+            },
+            "description": "Controls the project accepts, subject to its own local safety limits."
+          },
+          "reporting_currency": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 3,
+            "pattern": "^[A-Z]{3}$"
+          },
+          "health_interval_seconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 86400
+          },
+          "resource_limits": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "cpu_millicores",
+              "memory_bytes"
+            ],
+            "properties": {
+              "cpu_millicores": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000
+              },
+              "memory_bytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1099511627776
+              }
+            }
+          },
+          "dashboard_fields": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "key",
+                "label",
+                "view"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 63,
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80,
+                  "pattern": "\\S",
+                  "not": {
+                    "pattern": "\\u0000"
+                  }
+                },
+                "view": {
+                  "type": "string",
+                  "enum": [
+                    "card",
+                    "table",
+                    "chart"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "Project": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "created_at",
+          "updated_at",
+          "provenance",
+          "schema_version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "\\u0000"
+            }
+          },
+          "manifest": {
+            "$ref": "#/components/schemas/ProjectManifest"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "schema_version": {
+            "type": "integer",
+            "const": 1
+          }
+        }
+      },
+      "ProjectList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "projects"
+        ],
+        "properties": {
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Project"
+            }
+          }
+        }
+      },
+      "Heartbeat": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "heartbeat_id",
+          "project_id",
+          "schema_version",
+          "occurred_at",
+          "health",
+          "last_successful_job_at",
+          "next_scheduled_job_at",
+          "resource_usage",
+          "stale_data"
+        ],
+        "properties": {
+          "heartbeat_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "schema_version": {
+            "type": "integer",
+            "const": 1
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "health": {
+            "type": "string",
+            "enum": [
+              "healthy",
+              "degraded",
+              "unhealthy"
+            ]
+          },
+          "last_successful_job_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "next_scheduled_job_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "resource_usage": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "cpu_millicores",
+              "memory_bytes"
+            ],
+            "properties": {
+              "cpu_millicores": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "memory_bytes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1099511627776
+              }
+            }
+          },
+          "stale_data": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Event": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "event_id",
+          "project_id",
+          "schema_version",
+          "type",
+          "occurred_at",
+          "correlation_id",
+          "payload"
+        ],
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "schema_version": {
+            "type": "integer",
+            "const": 1
+          },
+          "type": {
+            "type": "string",
+            "const": "job.completed"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "correlation_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "job_id",
+              "result",
+              "duration_ms"
+            ],
+            "properties": {
+              "job_id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "format": "uuid"
+              },
+              "result": {
+                "type": "string",
+                "enum": [
+                  "succeeded",
+                  "failed"
+                ]
+              },
+              "duration_ms": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 86400000
+              }
+            }
+          }
+        }
+      },
+      "ReportReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "report_id",
+          "status"
+        ],
+        "properties": {
+          "report_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "duplicate"
+            ]
+          }
+        }
+      },
+      "ProjectCredential": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "token",
+          "expires_at"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CommandInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "command_id",
+          "type",
+          "ttl_seconds"
+        ],
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "pause",
+              "resume"
+            ]
+          },
+          "ttl_seconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3600
+          }
+        }
+      },
+      "ProjectCommand": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "command_id",
+          "project_id",
+          "type",
+          "created_at",
+          "expires_at"
+        ],
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "pause",
+              "resume"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PendingCommands": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "commands"
+        ],
+        "properties": {
+          "commands": {
+            "type": "array",
+            "maxItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/ProjectCommand"
+            }
+          }
+        }
+      },
+      "CommandAcknowledgement": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "outcome"
+        ],
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "applied",
+              "rejected"
+            ]
+          }
+        }
+      },
+      "CommandReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "command_id",
+          "outcome",
+          "acknowledged_at"
+        ],
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "applied",
+              "rejected"
+            ]
+          },
+          "acknowledged_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "LedgerEntryInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "entry_id",
+          "project_id",
+          "category",
+          "amount_minor",
+          "currency",
+          "recognized_on",
+          "settled_on",
+          "source_system",
+          "source_reference",
+          "fx"
+        ],
+        "properties": {
+          "entry_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 63,
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "revenue",
+              "refund",
+              "fee",
+              "direct_cost",
+              "shared_infrastructure",
+              "ai_subscription",
+              "api_spend",
+              "capital_contribution",
+              "withdrawal",
+              "transfer",
+              "realized_investment_pl",
+              "unrealized_investment_pl",
+              "gambling_pl",
+              "tax",
+              "reserve"
+            ]
+          },
+          "amount_minor": {
+            "type": "string",
+            "pattern": "^-?[1-9][0-9]{0,18}$",
+            "description": "Signed, nonzero count of original currency minor units. Magnitude up to 9223372036854775807."
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "recognized_on": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "settled_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_system": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$",
+            "description": "Stable source namespace. Include the account scope if the provider reuses IDs across accounts."
+          },
+          "source_reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            }
+          },
+          "fx": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "rate",
+                  "rate_date",
+                  "source_reference"
+                ],
+                "properties": {
+                  "rate": {
+                    "type": "string",
+                    "pattern": "^(?:[1-9][0-9]{0,14}(?:\\.[0-9]{0,14}[1-9])?|0\\.[0-9]{0,14}[1-9])$",
+                    "description": "Exact SEK minor units per unit of original minor currency. Use a canonical positive decimal without trailing fractional zeroes."
+                  },
+                  "rate_date": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  },
+                  "source_reference": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "pattern": "\\S",
+                    "not": {
+                      "pattern": "[\\u0000-\\u001f\\u007f]"
+                    }
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "simulated": {
+            "type": "boolean",
+            "description": "Marks a test, projection, or backtest. The journal stores it for inspection and excludes it from financial and cosmetic reporting."
+          }
+        }
+      },
+      "LedgerReversalInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "entry_id",
+          "recognized_on",
+          "settled_on",
+          "source_system",
+          "source_reference"
+        ],
+        "properties": {
+          "entry_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "recognized_on": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "settled_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_system": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$",
+            "description": "Stable source namespace. Include the account scope if the provider reuses IDs across accounts."
+          },
+          "source_reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            }
+          }
+        }
+      },
+      "LedgerEntry": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "entry_id",
+          "project_id",
+          "category",
+          "amount_minor",
+          "currency",
+          "recognized_on",
+          "settled_on",
+          "source_system",
+          "source_reference",
+          "fx",
+          "amount_sek_minor",
+          "reverses_entry_id",
+          "recorded_at"
+        ],
+        "properties": {
+          "entry_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 63,
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "revenue",
+              "refund",
+              "fee",
+              "direct_cost",
+              "shared_infrastructure",
+              "ai_subscription",
+              "api_spend",
+              "capital_contribution",
+              "withdrawal",
+              "transfer",
+              "realized_investment_pl",
+              "unrealized_investment_pl",
+              "gambling_pl",
+              "tax",
+              "reserve"
+            ]
+          },
+          "amount_minor": {
+            "type": "string",
+            "pattern": "^-?[1-9][0-9]{0,18}$",
+            "description": "Signed, nonzero count of original currency minor units. Magnitude up to 9223372036854775807."
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "recognized_on": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "settled_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_system": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$",
+            "description": "Stable source namespace. Include the account scope if the provider reuses IDs across accounts."
+          },
+          "source_reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            }
+          },
+          "fx": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "rate",
+                  "rate_date",
+                  "source_reference"
+                ],
+                "properties": {
+                  "rate": {
+                    "type": "string",
+                    "pattern": "^(?:[1-9][0-9]{0,14}(?:\\.[0-9]{0,14}[1-9])?|0\\.[0-9]{0,14}[1-9])$",
+                    "description": "Exact SEK minor units per unit of original minor currency. Use a canonical positive decimal without trailing fractional zeroes."
+                  },
+                  "rate_date": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  },
+                  "source_reference": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "pattern": "\\S",
+                    "not": {
+                      "pattern": "[\\u0000-\\u001f\\u007f]"
+                    }
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "amount_sek_minor": {
+            "type": "string",
+            "pattern": "^(?:0|-?[1-9][0-9]{0,18})$"
+          },
+          "reverses_entry_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "simulated": {
+            "type": "boolean",
+            "description": "Marks a test, projection, or backtest. The journal stores it for inspection and excludes it from financial and cosmetic reporting."
+          }
+        }
+      },
+      "LedgerReconciliationInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "evidence_system",
+          "evidence_reference",
+          "qualifying_revenue",
+          "statement"
+        ],
+        "properties": {
+          "evidence_system": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$",
+            "description": "Stable source namespace. Include the account scope if the provider reuses IDs across accounts."
+          },
+          "evidence_reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            }
+          },
+          "qualifying_revenue": {
+            "type": "boolean"
+          },
+          "statement": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "amount_minor",
+                  "currency",
+                  "settled_on"
+                ],
+                "properties": {
+                  "amount_minor": {
+                    "type": "string",
+                    "pattern": "^-?[1-9][0-9]{0,18}$",
+                    "description": "Signed, nonzero count of original currency minor units. Magnitude up to 9223372036854775807."
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  },
+                  "settled_on": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "LedgerReconciliation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "entry_id",
+          "evidence_system",
+          "evidence_reference",
+          "qualifying_revenue",
+          "statement",
+          "actor",
+          "recorded_at"
+        ],
+        "properties": {
+          "entry_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "evidence_system": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$",
+            "description": "Stable source namespace. Include the account scope if the provider reuses IDs across accounts."
+          },
+          "evidence_reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            }
+          },
+          "qualifying_revenue": {
+            "type": "boolean"
+          },
+          "statement": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "amount_minor",
+                  "currency",
+                  "settled_on"
+                ],
+                "properties": {
+                  "amount_minor": {
+                    "type": "string",
+                    "pattern": "^-?[1-9][0-9]{0,18}$",
+                    "description": "Signed, nonzero count of original currency minor units. Magnitude up to 9223372036854775807."
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  },
+                  "settled_on": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "actor": {
+            "type": "string",
+            "const": "local-operator"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "LedgerMonthCloseInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "evidence_reference",
+          "tax"
+        ],
+        "properties": {
+          "evidence_reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            }
+          },
+          "tax": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "status",
+                  "total_sek_minor",
+                  "evidence_reference"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "estimated",
+                      "confirmed"
+                    ]
+                  },
+                  "total_sek_minor": {
+                    "type": "string",
+                    "pattern": "^(?:0|-?[1-9][0-9]{0,18})$"
+                  },
+                  "evidence_reference": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "pattern": "\\S",
+                    "not": {
+                      "pattern": "[\\u0000-\\u001f\\u007f]"
+                    }
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "LedgerMonthClose": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "month",
+          "entry_count",
+          "evidence_reference",
+          "tax",
+          "actor",
+          "closed_at"
+        ],
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "entry_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "evidence_reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            }
+          },
+          "tax": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "status",
+                  "total_sek_minor",
+                  "evidence_reference"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "estimated",
+                      "confirmed"
+                    ]
+                  },
+                  "total_sek_minor": {
+                    "type": "string",
+                    "pattern": "^(?:0|-?[1-9][0-9]{0,18})$"
+                  },
+                  "evidence_reference": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "pattern": "\\S",
+                    "not": {
+                      "pattern": "[\\u0000-\\u001f\\u007f]"
+                    }
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "actor": {
+            "type": "string",
+            "const": "local-operator"
+          },
+          "closed_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "LedgerPolicyInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "effective_month",
+          "target_sek_minor",
+          "subscription_sek_minor",
+          "qualifying_shared_cost_bps"
+        ],
+        "properties": {
+          "effective_month": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "target_sek_minor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "subscription_sek_minor": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9][0-9]{0,18})$"
+          },
+          "qualifying_shared_cost_bps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          }
+        }
+      },
+      "LedgerPolicy": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "effective_month",
+          "target_sek_minor",
+          "subscription_sek_minor",
+          "qualifying_shared_cost_bps",
+          "actor",
+          "recorded_at"
+        ],
+        "properties": {
+          "effective_month": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "target_sek_minor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "subscription_sek_minor": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9][0-9]{0,18})$"
+          },
+          "qualifying_shared_cost_bps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "actor": {
+            "type": "string",
+            "const": "local-operator"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "LedgerMonthSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "month",
+          "reconciliation_status",
+          "journal_entries",
+          "unreconciled_entries",
+          "settled_without_statement",
+          "close",
+          "target_sek_minor",
+          "qualifying_profit_sek_minor",
+          "meets_target",
+          "qualifying_shared_cost_bps",
+          "qualifying_revenue_concentration_bps",
+          "profit_before_subscription_sek_minor",
+          "subscription_sek_minor",
+          "subscription_basis",
+          "profit_after_subscription_sek_minor",
+          "booked_tax_sek_minor",
+          "after_tax_profit_sek_minor",
+          "unrealized_investment_sek_minor",
+          "reconciled_cash_received_sek_minor",
+          "reconciled_net_cash_sek_minor"
+        ],
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "reconciliation_status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "pending",
+              "reopened",
+              "closed"
+            ]
+          },
+          "journal_entries": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unreconciled_entries": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "settled_without_statement": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "close": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerMonthClose"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_sek_minor": {
+            "type": "string",
+            "pattern": "^(?:0|-?[1-9][0-9]*)$"
+          },
+          "qualifying_profit_sek_minor": {
+            "type": "string",
+            "pattern": "^(?:0|-?[1-9][0-9]*)$"
+          },
+          "meets_target": {
+            "type": "boolean"
+          },
+          "qualifying_shared_cost_bps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "qualifying_revenue_concentration_bps": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "profit_before_subscription_sek_minor": {
+            "type": "string",
+            "pattern": "^(?:0|-?[1-9][0-9]*)$"
+          },
+          "subscription_sek_minor": {
+            "type": "string",
+            "pattern": "^(?:0|-?[1-9][0-9]*)$"
+          },
+          "subscription_basis": {
+            "type": "string",
+            "enum": [
+              "journal",
+              "configured"
+            ]
+          },
+          "profit_after_subscription_sek_minor": {
+            "type": "string",
+            "pattern": "^(?:0|-?[1-9][0-9]*)$"
+          },
+          "booked_tax_sek_minor": {
+            "type": "string",
+            "pattern": "^(?:0|-?[1-9][0-9]*)$"
+          },
+          "after_tax_profit_sek_minor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?:0|-?[1-9][0-9]*)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unrealized_investment_sek_minor": {
+            "type": "string",
+            "pattern": "^(?:0|-?[1-9][0-9]*)$"
+          },
+          "reconciled_cash_received_sek_minor": {
+            "type": "string",
+            "pattern": "^(?:0|-?[1-9][0-9]*)$"
+          },
+          "reconciled_net_cash_sek_minor": {
+            "type": "string",
+            "pattern": "^(?:0|-?[1-9][0-9]*)$"
+          }
+        }
+      },
+      "LedgerTrailingSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "months",
+          "months_reported",
+          "closed_months",
+          "qualifying_profit_sek_minor",
+          "profit_after_subscription_sek_minor",
+          "reconciled_cash_received_sek_minor"
+        ],
+        "properties": {
+          "months": {
+            "type": "integer",
+            "enum": [
+              3,
+              6,
+              12
+            ]
+          },
+          "months_reported": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "closed_months": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "qualifying_profit_sek_minor": {
+            "type": "string",
+            "pattern": "^(?:0|-?[1-9][0-9]*)$"
+          },
+          "profit_after_subscription_sek_minor": {
+            "type": "string",
+            "pattern": "^(?:0|-?[1-9][0-9]*)$"
+          },
+          "reconciled_cash_received_sek_minor": {
+            "type": "string",
+            "pattern": "^(?:0|-?[1-9][0-9]*)$"
+          }
+        }
+      },
+      "LedgerSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "month",
+          "trailing",
+          "current_streak",
+          "historical_best_streak",
+          "stable_break_even",
+          "historical_achievement"
+        ],
+        "properties": {
+          "month": {
+            "$ref": "#/components/schemas/LedgerMonthSummary"
+          },
+          "trailing": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "$ref": "#/components/schemas/LedgerTrailingSummary"
+            }
+          },
+          "current_streak": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "historical_best_streak": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "stable_break_even": {
+            "type": "boolean"
+          },
+          "historical_achievement": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TreasuryEvidenceInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "evidence_id",
+          "cash",
+          "tax"
+        ],
+        "properties": {
+          "evidence_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "cash": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "eligible_liquid_cash_sek_minor",
+                  "outstanding_obligations_sek_minor",
+                  "protected_operating_reserves_sek_minor",
+                  "evidence_reference"
+                ],
+                "properties": {
+                  "eligible_liquid_cash_sek_minor": {
+                    "type": "string",
+                    "pattern": "^(?:0|[1-9][0-9]{0,18})$",
+                    "description": "Reviewed cleared and unrestricted eligible funds after posted payments and withdrawals, before protected reserves and unpaid obligations."
+                  },
+                  "outstanding_obligations_sek_minor": {
+                    "type": "string",
+                    "pattern": "^(?:0|[1-9][0-9]{0,18})$",
+                    "description": "Additional unpaid obligations. Excludes posted payments, unpaid tax and protected operating reserves."
+                  },
+                  "protected_operating_reserves_sek_minor": {
+                    "type": "string",
+                    "pattern": "^(?:0|[1-9][0-9]{0,18})$"
+                  },
+                  "evidence_reference": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "pattern": "\\S",
+                    "not": {
+                      "pattern": "[\\u0000-\\u001f\\u007f]"
+                    }
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tax": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "status",
+                  "total_tax_sek_minor",
+                  "evidence_reference"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "estimated",
+                      "confirmed"
+                    ]
+                  },
+                  "total_tax_sek_minor": {
+                    "type": "string",
+                    "pattern": "^(?:0|[1-9][0-9]{0,18})$",
+                    "description": "Reviewed cumulative tax on Treasury profit, including tax already paid."
+                  },
+                  "evidence_reference": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "pattern": "\\S",
+                    "not": {
+                      "pattern": "[\\u0000-\\u001f\\u007f]"
+                    }
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "TreasuryEvidence": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "evidence_id",
+          "cash",
+          "tax",
+          "recorded_at",
+          "actor"
+        ],
+        "properties": {
+          "evidence_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "cash": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "eligible_liquid_cash_sek_minor",
+                  "outstanding_obligations_sek_minor",
+                  "protected_operating_reserves_sek_minor",
+                  "evidence_reference"
+                ],
+                "properties": {
+                  "eligible_liquid_cash_sek_minor": {
+                    "type": "string",
+                    "pattern": "^(?:0|[1-9][0-9]{0,18})$",
+                    "description": "Reviewed cleared and unrestricted eligible funds after posted payments and withdrawals, before protected reserves and unpaid obligations."
+                  },
+                  "outstanding_obligations_sek_minor": {
+                    "type": "string",
+                    "pattern": "^(?:0|[1-9][0-9]{0,18})$",
+                    "description": "Additional unpaid obligations. Excludes posted payments, unpaid tax and protected operating reserves."
+                  },
+                  "protected_operating_reserves_sek_minor": {
+                    "type": "string",
+                    "pattern": "^(?:0|[1-9][0-9]{0,18})$"
+                  },
+                  "evidence_reference": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "pattern": "\\S",
+                    "not": {
+                      "pattern": "[\\u0000-\\u001f\\u007f]"
+                    }
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tax": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "status",
+                  "total_tax_sek_minor",
+                  "evidence_reference"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "estimated",
+                      "confirmed"
+                    ]
+                  },
+                  "total_tax_sek_minor": {
+                    "type": "string",
+                    "pattern": "^(?:0|[1-9][0-9]{0,18})$",
+                    "description": "Reviewed cumulative tax on Treasury profit, including tax already paid."
+                  },
+                  "evidence_reference": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "pattern": "\\S",
+                    "not": {
+                      "pattern": "[\\u0000-\\u001f\\u007f]"
+                    }
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actor": {
+            "type": "string",
+            "const": "local-operator"
+          }
+        }
+      },
+      "TreasuryAvailability": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "as_of",
+          "evidence",
+          "cash_evidence_status",
+          "tax_evidence_status",
+          "blockers",
+          "unreconciled_journal_entries",
+          "gross_revenue_sek_minor",
+          "realized_profit_before_subscription_sek_minor",
+          "subscription_sek_minor",
+          "realized_profit_after_subscription_sek_minor",
+          "eligible_realized_profit_sek_minor",
+          "tax_paid_sek_minor",
+          "tax_provision_sek_minor",
+          "unpaid_tax_sek_minor",
+          "eligible_after_tax_profit_sek_minor",
+          "cumulative_withdrawals_sek_minor",
+          "profit_headroom_sek_minor",
+          "cash_headroom_sek_minor",
+          "available_for_withdrawal_sek_minor"
+        ],
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TreasuryEvidence"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cash_evidence_status": {
+            "type": "string",
+            "enum": [
+              "current",
+              "stale",
+              "missing"
+            ]
+          },
+          "tax_evidence_status": {
+            "type": "string",
+            "enum": [
+              "current",
+              "stale",
+              "missing"
+            ]
+          },
+          "blockers": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "cash_evidence_missing",
+                "tax_evidence_missing",
+                "evidence_stale",
+                "journal_reconciliation_incomplete"
+              ]
+            }
+          },
+          "unreconciled_journal_entries": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "gross_revenue_sek_minor": {
+            "type": "string",
+            "pattern": "^(?:0|-?[1-9][0-9]*)$"
+          },
+          "realized_profit_before_subscription_sek_minor": {
+            "type": "string",
+            "pattern": "^(?:0|-?[1-9][0-9]*)$"
+          },
+          "subscription_sek_minor": {
+            "type": "string",
+            "pattern": "^(?:0|-?[1-9][0-9]*)$"
+          },
+          "realized_profit_after_subscription_sek_minor": {
+            "type": "string",
+            "pattern": "^(?:0|-?[1-9][0-9]*)$"
+          },
+          "eligible_realized_profit_sek_minor": {
+            "type": "string",
+            "pattern": "^(?:0|-?[1-9][0-9]*)$"
+          },
+          "tax_paid_sek_minor": {
+            "type": "string",
+            "pattern": "^(?:0|-?[1-9][0-9]*)$"
+          },
+          "tax_provision_sek_minor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?:0|-?[1-9][0-9]*)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unpaid_tax_sek_minor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?:0|-?[1-9][0-9]*)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "eligible_after_tax_profit_sek_minor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?:0|-?[1-9][0-9]*)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cumulative_withdrawals_sek_minor": {
+            "type": "string",
+            "pattern": "^(?:0|-?[1-9][0-9]*)$"
+          },
+          "profit_headroom_sek_minor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?:0|-?[1-9][0-9]*)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cash_headroom_sek_minor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?:0|-?[1-9][0-9]*)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "available_for_withdrawal_sek_minor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?:0|-?[1-9][0-9]*)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "TreasuryWithdrawalInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "withdrawal_id",
+          "occurred_on",
+          "evidence_reference",
+          "amount_sek_minor",
+          "source_account_reference",
+          "availability_evidence_id",
+          "owner_confirmed"
+        ],
+        "properties": {
+          "withdrawal_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "occurred_on": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "evidence_reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            }
+          },
+          "amount_sek_minor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "source_account_reference": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$",
+            "description": "A local account alias. Use the same alias for the source system of imported journal records."
+          },
+          "goal_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "availability_evidence_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "owner_confirmed": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "The operator confirms the external movement or correction already occurred."
+          }
+        }
+      },
+      "TreasuryReversalInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "withdrawal_id",
+          "occurred_on",
+          "evidence_reference",
+          "owner_confirmed"
+        ],
+        "properties": {
+          "withdrawal_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "occurred_on": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "evidence_reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            }
+          },
+          "owner_confirmed": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "The operator confirms the external movement or correction already occurred."
+          }
+        }
+      },
+      "TreasuryWithdrawal": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "withdrawal_id",
+          "occurred_on",
+          "evidence_reference",
+          "amount_sek_minor",
+          "source_account_reference",
+          "goal_id",
+          "availability_evidence_id",
+          "reverses_withdrawal_id",
+          "reconciliation_status",
+          "actor",
+          "recorded_at"
+        ],
+        "properties": {
+          "withdrawal_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "occurred_on": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "evidence_reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            }
+          },
+          "amount_sek_minor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "source_account_reference": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$",
+            "description": "A local account alias. Use the same alias for the source system of imported journal records."
+          },
+          "goal_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "availability_evidence_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reverses_withdrawal_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reconciliation_status": {
+            "type": "string",
+            "enum": [
+              "owner_confirmed"
+            ]
+          },
+          "actor": {
+            "type": "string"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TreasuryWithdrawalHistory": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "withdrawals"
+        ],
+        "properties": {
+          "withdrawals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TreasuryWithdrawal"
+            }
+          }
+        }
+      },
+      "TreasuryGoalInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "goal_id",
+          "revision_id",
+          "name",
+          "target_sek_minor"
+        ],
+        "properties": {
+          "goal_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "revision_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            }
+          },
+          "target_sek_minor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          }
+        }
+      },
+      "TreasuryGoal": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "goal_id",
+          "revision_id",
+          "name",
+          "target_sek_minor",
+          "withdrawn_sek_minor",
+          "reserved_sek_minor",
+          "remaining_sek_minor",
+          "state",
+          "funded_notice_at"
+        ],
+        "properties": {
+          "goal_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "revision_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            }
+          },
+          "target_sek_minor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "withdrawn_sek_minor": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9][0-9]*)$"
+          },
+          "reserved_sek_minor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?:0|[1-9][0-9]*)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "remaining_sek_minor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?:0|[1-9][0-9]*)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "saving",
+              "funded",
+              "withdrawn",
+              "completed"
+            ]
+          },
+          "funded_notice_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "TreasuryGoals": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "goals"
+        ],
+        "properties": {
+          "goals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TreasuryGoal"
+            }
+          }
+        }
+      },
+      "ActionInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "project_id",
+          "source_event_id",
+          "title",
+          "reason",
+          "evidence_references",
+          "estimated_minutes",
+          "deadline_at",
+          "risk",
+          "instructions"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "source_event_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            }
+          },
+          "evidence_references": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256,
+              "pattern": "\\S",
+              "not": {
+                "pattern": "[\\u0000-\\u001f\\u007f]"
+              }
+            }
+          },
+          "estimated_minutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1440
+          },
+          "deadline_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "risk": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ]
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "amount_minor",
+                  "currency"
+                ],
+                "properties": {
+                  "amount_minor": {
+                    "type": "string",
+                    "pattern": "^(?:0|[1-9][0-9]{0,18})$"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "external_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 512,
+                "description": "Exact configured HTTPS link. Core accepts bare hostnames and simple paths."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "instructions": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            }
+          },
+          "approval": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "scope",
+                  "expires_at"
+                ],
+                "properties": {
+                  "scope": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "pattern": "\\S",
+                    "not": {
+                      "pattern": "[\\u0000-\\u001f\\u007f]"
+                    }
+                  },
+                  "expires_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "ActionDecisionInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "decision_id",
+          "decision"
+        ],
+        "properties": {
+          "decision_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject",
+              "defer",
+              "complete_manually",
+              "request_research"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            }
+          },
+          "defer_until": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "completion_evidence_reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            }
+          },
+          "actual_minutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1440
+          }
+        }
+      },
+      "ActionDecision": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "decision_id",
+          "decision",
+          "action_id",
+          "decided_at",
+          "actor"
+        ],
+        "properties": {
+          "decision_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject",
+              "defer",
+              "complete_manually",
+              "request_research"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            }
+          },
+          "defer_until": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "completion_evidence_reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            }
+          },
+          "actual_minutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1440
+          },
+          "action_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "actor": {
+            "type": "string",
+            "enum": [
+              "local-operator"
+            ]
+          }
+        }
+      },
+      "Action": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "project_id",
+          "source_event_id",
+          "title",
+          "reason",
+          "evidence_references",
+          "estimated_minutes",
+          "deadline_at",
+          "risk",
+          "instructions",
+          "action_id",
+          "created_at",
+          "external_host",
+          "status",
+          "latest_decision"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "source_event_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            }
+          },
+          "evidence_references": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256,
+              "pattern": "\\S",
+              "not": {
+                "pattern": "[\\u0000-\\u001f\\u007f]"
+              }
+            }
+          },
+          "estimated_minutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1440
+          },
+          "deadline_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "risk": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ]
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "amount_minor",
+                  "currency"
+                ],
+                "properties": {
+                  "amount_minor": {
+                    "type": "string",
+                    "pattern": "^(?:0|[1-9][0-9]{0,18})$"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "external_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 512,
+                "description": "Exact configured HTTPS link. Core accepts bare hostnames and simple paths."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "instructions": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            }
+          },
+          "approval": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "scope",
+                  "expires_at"
+                ],
+                "properties": {
+                  "scope": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "pattern": "\\S",
+                    "not": {
+                      "pattern": "[\\u0000-\\u001f\\u007f]"
+                    }
+                  },
+                  "expires_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "action_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "external_host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "deferred",
+              "research_requested",
+              "approved",
+              "approval_expired",
+              "rejected",
+              "completed",
+              "expired"
+            ]
+          },
+          "latest_decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActionDecision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "ActionList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "actions"
+        ],
+        "properties": {
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Action"
+            }
+          }
+        }
+      },
+      "ActionDecisionHistory": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "decisions"
+        ],
+        "properties": {
+          "decisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActionDecision"
+            }
+          }
+        }
+      },
+      "CurrentActionApproval": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action_id",
+          "decision_id",
+          "project_id",
+          "scope",
+          "expires_at",
+          "amount"
+        ],
+        "properties": {
+          "action_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "decision_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "scope": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            }
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "amount_minor",
+                  "currency"
+                ],
+                "properties": {
+                  "amount_minor": {
+                    "type": "string",
+                    "pattern": "^(?:0|[1-9][0-9]{0,18})$"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "LifeRule": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "version",
+          "track",
+          "metric",
+          "threshold",
+          "monthly_profit_sek_minor",
+          "consecutive_months",
+          "asset",
+          "earned_at",
+          "progress",
+          "qualifying_streak"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "track": {
+            "type": "string",
+            "enum": [
+              "lifestyle",
+              "wealth",
+              "withdrawals",
+              "operations"
+            ]
+          },
+          "metric": {
+            "type": "string",
+            "enum": [
+              "wealth",
+              "sustained_income",
+              "withdrawals",
+              "completed_goal",
+              "profitable_projects"
+            ]
+          },
+          "threshold": {
+            "type": "string",
+            "pattern": "^-?(?:0|[1-9][0-9]*)$"
+          },
+          "monthly_profit_sek_minor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?(?:0|[1-9][0-9]*)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "consecutive_months": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "asset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "earned_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "progress": {
+            "type": "string",
+            "pattern": "^-?(?:0|[1-9][0-9]*)$"
+          },
+          "qualifying_streak": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "LifeAwardBasis": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "as_of",
+          "evaluated_at",
+          "through_month",
+          "observed",
+          "goal_id",
+          "goal_target_sek_minor",
+          "qualifying_streak"
+        ],
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "evaluated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "through_month": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "observed": {
+            "type": "string",
+            "pattern": "^-?(?:0|[1-9][0-9]*)$"
+          },
+          "goal_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "goal_target_sek_minor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?(?:0|[1-9][0-9]*)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "qualifying_streak": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "LifeAwardEvent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "event_id",
+          "achievement_id",
+          "rule_version",
+          "transition",
+          "previous_event_id",
+          "recorded_at",
+          "basis"
+        ],
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "achievement_id": {
+            "type": "string"
+          },
+          "rule_version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "transition": {
+            "type": "string",
+            "enum": [
+              "earned",
+              "revoked"
+            ]
+          },
+          "previous_event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "basis": {
+            "$ref": "#/components/schemas/LifeAwardBasis"
+          }
+        }
+      },
+      "LifeProgression": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "as_of",
+          "wealth_sek_minor",
+          "confirmed_withdrawals_sek_minor",
+          "latest_elapsed_month",
+          "latest_month_qualifying_profit_sek_minor",
+          "qualifying_streak",
+          "lifestyle_id",
+          "lifestyle_asset",
+          "next_lifestyle_id",
+          "rules",
+          "history"
+        ],
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "wealth_sek_minor": {
+            "type": "string",
+            "pattern": "^-?(?:0|[1-9][0-9]*)$"
+          },
+          "confirmed_withdrawals_sek_minor": {
+            "type": "string",
+            "pattern": "^-?(?:0|[1-9][0-9]*)$"
+          },
+          "latest_elapsed_month": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "latest_month_qualifying_profit_sek_minor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?(?:0|[1-9][0-9]*)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "qualifying_streak": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lifestyle_id": {
+            "type": "string"
+          },
+          "lifestyle_asset": {
+            "type": "string"
+          },
+          "next_lifestyle_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifeRule"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifeAwardEvent"
+            }
+          }
+        }
+      },
+      "ProjectLifecycleState": {
+        "type": "string",
+        "enum": [
+          "active",
+          "paused",
+          "quarantined",
+          "winding_down",
+          "archived"
+        ]
+      },
+      "ProjectLifecycleInput": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "transition_id",
+              "action"
+            ],
+            "properties": {
+              "transition_id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "format": "uuid"
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "pause",
+                  "quarantine",
+                  "wind_down",
+                  "return_to_paused",
+                  "resume"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "transition_id",
+              "action",
+              "cap_minor",
+              "observed_minor"
+            ],
+            "properties": {
+              "transition_id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "format": "uuid"
+              },
+              "action": {
+                "type": "string",
+                "const": "simulate_budget_breach"
+              },
+              "cap_minor": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000000000
+              },
+              "observed_minor": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000000
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "transition_id",
+              "action",
+              "review"
+            ],
+            "properties": {
+              "transition_id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "format": "uuid"
+              },
+              "action": {
+                "type": "string",
+                "const": "archive"
+              },
+              "review": {
+                "$ref": "#/components/schemas/ProjectArchiveReview"
+              }
+            }
+          }
+        ]
+      },
+      "ProjectLifecycleReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "project_id",
+          "transition_id",
+          "action",
+          "previous_state",
+          "state",
+          "command_id",
+          "recorded_at"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "transition_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "pause",
+              "simulate_budget_breach",
+              "quarantine",
+              "wind_down",
+              "return_to_paused",
+              "resume",
+              "archive",
+              "emergency_pause"
+            ]
+          },
+          "previous_state": {
+            "$ref": "#/components/schemas/ProjectLifecycleState"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ProjectLifecycleState"
+          },
+          "command_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ProjectLifecycle": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "project_id",
+          "state",
+          "latest_transition"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ProjectLifecycleState"
+          },
+          "latest_transition": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ProjectLifecycleReceipt"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "WindDownObligation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "disposition",
+          "evidence_ref"
+        ],
+        "properties": {
+          "disposition": {
+            "type": "string",
+            "enum": [
+              "resolved",
+              "retained",
+              "not_applicable"
+            ],
+            "description": "Retained obligations have an assigned owner and follow-up in the referenced evidence."
+          },
+          "evidence_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            },
+            "description": "Operator-reviewed reference in an approved store. Core stores the reference as text."
+          }
+        }
+      },
+      "ProjectArchiveReview": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "obligations",
+          "retention_policy_ref",
+          "shutdown_ref",
+          "code_ref",
+          "results_ref",
+          "lessons_ref"
+        ],
+        "properties": {
+          "obligations": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "refunds",
+              "support",
+              "contracts",
+              "subscriptions",
+              "dns",
+              "credentials",
+              "backups"
+            ],
+            "properties": {
+              "refunds": {
+                "$ref": "#/components/schemas/WindDownObligation"
+              },
+              "support": {
+                "$ref": "#/components/schemas/WindDownObligation"
+              },
+              "contracts": {
+                "$ref": "#/components/schemas/WindDownObligation"
+              },
+              "subscriptions": {
+                "$ref": "#/components/schemas/WindDownObligation"
+              },
+              "dns": {
+                "$ref": "#/components/schemas/WindDownObligation"
+              },
+              "credentials": {
+                "$ref": "#/components/schemas/WindDownObligation"
+              },
+              "backups": {
+                "$ref": "#/components/schemas/WindDownObligation"
+              }
+            }
+          },
+          "retention_policy_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            },
+            "description": "Operator-reviewed reference in an approved store. Core stores the reference as text."
+          },
+          "shutdown_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            },
+            "description": "Evidence that local execution has stopped."
+          },
+          "code_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            },
+            "description": "Operator-reviewed reference in an approved store. Core stores the reference as text."
+          },
+          "results_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            },
+            "description": "Operator-reviewed reference in an approved store. Core stores the reference as text."
+          },
+          "lessons_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "\\S",
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f]"
+            },
+            "description": "Operator-reviewed reference in an approved store. Core stores the reference as text."
+          }
+        }
+      },
+      "ProjectArchive": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "project_id",
+          "transition_id",
+          "archived_at",
+          "review",
+          "lifetime_ledger"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "transition_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "archived_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "review": {
+            "$ref": "#/components/schemas/ProjectArchiveReview"
+          },
+          "lifetime_ledger": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "entry_count",
+              "profit_before_subscription_sek_minor"
+            ],
+            "properties": {
+              "entry_count": {
+                "type": "string",
+                "pattern": "^[0-9]+$"
+              },
+              "profit_before_subscription_sek_minor": {
+                "type": "string",
+                "pattern": "^-?[0-9]+$"
+              }
+            }
+          }
+        }
+      },
+      "SentinelStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "active_incident_id",
+          "dispatch_held"
+        ],
+        "properties": {
+          "active_incident_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "dispatch_held": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SentinelIncidentInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "incident_id",
+          "reason"
+        ],
+        "properties": {
+          "incident_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "operator_drill",
+              "security_incident",
+              "resource_limit"
+            ]
+          }
+        }
+      },
+      "SentinelIncident": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "incident_id",
+          "reason",
+          "opened_at",
+          "opened_by",
+          "cleared_at",
+          "cleared_by"
+        ],
+        "properties": {
+          "incident_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "operator_drill",
+              "security_incident",
+              "resource_limit"
+            ]
+          },
+          "opened_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "opened_by": {
+            "type": "string",
+            "const": "local-operator"
+          },
+          "cleared_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "cleared_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "local-operator",
+              null
+            ]
+          }
+        }
+      },
+      "SentinelIncidentDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "incident_id",
+          "reason",
+          "opened_at",
+          "opened_by",
+          "cleared_at",
+          "cleared_by",
+          "projects"
+        ],
+        "properties": {
+          "incident_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "operator_drill",
+              "security_incident",
+              "resource_limit"
+            ]
+          },
+          "opened_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "opened_by": {
+            "type": "string",
+            "const": "local-operator"
+          },
+          "cleared_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "cleared_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "local-operator",
+              null
+            ]
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SentinelTarget"
+            }
+          }
+        }
+      },
+      "SentinelTarget": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "project_id",
+          "state_at_activation",
+          "command_id",
+          "contact",
+          "last_heartbeat_received_at",
+          "acknowledgement",
+          "acknowledged_at"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "state_at_activation": {
+            "$ref": "#/components/schemas/ProjectLifecycleState"
+          },
+          "command_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "format": "uuid"
+          },
+          "contact": {
+            "type": "string",
+            "enum": [
+              "recent_heartbeat",
+              "offline"
+            ]
+          },
+          "last_heartbeat_received_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "acknowledgement": {
+            "type": "string",
+            "enum": [
+              "archived",
+              "unsupported",
+              "applied",
+              "rejected",
+              "superseded",
+              "expired",
+              "pending"
+            ]
+          },
+          "acknowledged_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  }
+}

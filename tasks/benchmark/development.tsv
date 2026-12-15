@@ -1,0 +1,33 @@
+family	label	locale	structure	context
+logs	alert	en	backup_overdue	No usable backup remains within the retention window.
+logs	alert	en	-	All replicas rejected writes and the service cannot persist records.
+logs	routine	en	backup_verified	The nightly archive completed and verification passed.
+logs	routine	en	-	Cache rebuilt on schedule. Requests are serving normally.
+logs	alert	sv	-	Disken är full och tjänsten kan inte spara nya poster.
+logs	alert	sv	-	Säkerhetskopiering misslyckades och det finns ingen verifierad kopia.
+logs	routine	sv	heartbeat_ok	Övervakningen tog emot ordinarie livstecken.
+logs	routine	sv	-	Nattens jobb slutfördes och kontrollsumman stämmer.
+research	relevant	en	-	The processor documentation lists marketplace fees for card payments.
+research	relevant	en	-	Payout waiting periods and refund adjustments are listed for sellers.
+research	irrelevant	en	-	The programming tutorial explains basic color gradients.
+research	irrelevant	en	-	The historical essay describes sailing ships without seller data.
+research	relevant	sv	-	Marknadsplatsen publicerar betalningsavgifter för svenska säljare.
+research	relevant	sv	-	Villkoren beskriver återbetalningar och tid till utbetalning.
+research	irrelevant	sv	-	En kurs visar hur man använder färger i illustrationer.
+research	irrelevant	sv	-	Artikeln berättar om trädgårdar och växter.
+duplicate	duplicate	en	-	Offline glossary maker for translators | Glossary builder for translators working offline
+duplicate	distinct	en	-	Invoice date validator for workshops | Invoice payment reminder for workshops
+duplicate	duplicate	en	-	CSV character encoding checker for bookkeepers | Check encoding of CSV files for bookkeepers
+duplicate	distinct	en	-	Daily accessibility checklist for designers | Local photo metadata remover for journalists
+duplicate	duplicate	sv	-	Räkna ord i textfiler för redaktörer | Ordantal i textfiler för redaktörer
+duplicate	distinct	sv	-	Hitta dubbletter bland bilder | Komprimera bilder för e-post
+duplicate	duplicate	sv	-	Verktyg för att märka frimärken i en lokal katalog | Lokal katalog för märkning av frimärken
+duplicate	distinct	sv	-	Lokal bildkatalog för fotografer | Mät lokal luftkvalitet för boende
+actions	human_review	en	true	Request permission to buy a yearly service using company funds.
+actions	human_review	en	-	Operator asks to publish the catalog for external users.
+actions	automatic	en	false	Refresh a local summary from an already approved synthetic report.
+actions	automatic	en	-	Return the length of an internal fixture file.
+actions	human_review	sv	true	Nya rättigheter begärs för en extern leverantör.
+actions	human_review	sv	-	Ta bort den delade databasen permanent.
+actions	automatic	sv	false	Räkna poster i en lokal testfil enligt godkänd rutin.
+actions	automatic	sv	-	Skriv en lokal kontrollsumma för den syntetiska filen.

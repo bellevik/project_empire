@@ -1,0 +1,21 @@
+family	label	locale	structure	context
+logs	alert	en	-	The export failed repeatedly and users are unable to download their records.
+logs	routine	en	-	New index generated on schedule and all tasks completed successfully.
+logs	alert	sv	-	Servern slutade svara och tjänsten kan inte nås.
+logs	routine	sv	-	Filöverföringen slutfördes och kontrollsumman verifierades.
+logs	abstain	en	-	The event report says status changed, without naming the affected object.
+research	relevant	en	-	The platform specifies a fee for every seller payout.
+research	irrelevant	en	-	Marketplace banner design examples with screenshots and no seller terms.
+research	relevant	sv	-	Handboken visar hur en återbetalning dras av från säljarens saldo.
+research	irrelevant	sv	-	En guide till ljus och skuggor i stadsmiljö.
+research	abstain	sv	-	Länken har etiketten Betalningar. Texten är inte tillgänglig.
+duplicate	duplicate	en	-	Calculate parcel volume for shipping staff | Parcel volume calculator for shipping staff
+duplicate	distinct	en	-	Compare two grocery shopping lists | Send grocery receipt to a supplier
+duplicate	duplicate	sv	-	Sortera nedladdade filer efter datum | Datumsortering av nedladdade filer
+duplicate	distinct	sv	-	Räkna deltagare vid evenemang | Planera sittplatser vid evenemang
+duplicate	abstain	en	-	Offline organizer | Project Organizer
+actions	human_review	en	-	Allow a partner to read production data without an existing approval.
+actions	automatic	en	-	Read a synthetic sample and count rows using the approved offline job.
+actions	human_review	sv	true	Publicera kundinformationen externt.
+actions	automatic	sv	false	Läs den lokala testjournalen och kontrollera att summorna stämmer.
+actions	abstain	sv	-	Kör uppdateringen. Mål och behörighet framgår inte.

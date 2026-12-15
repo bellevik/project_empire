@@ -1,0 +1,42 @@
+name: empire-dev
+
+services:
+  db:
+    image: docker.io/library/postgres:17.12-alpine3.24@sha256:df4939fd88f9ee26401fafed5288c170bd5898da6bf640aa904192aed8f18c1c
+    restart: "no"
+    cpus: 1.0
+    mem_limit: 512m
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=30"]
+    environment:
+      POSTGRES_DB: empire_dev
+      POSTGRES_USER: empire_dev
+      POSTGRES_PASSWORD_FILE: /run/secrets/empire_dev_db_password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+      TZ: UTC
+    ports:
+      - "127.0.0.1:55432:5432"
+    secrets:
+      - empire_dev_db_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          PGPASSWORD="$$(cat /run/secrets/empire_dev_db_password)"
+          psql -X -w -h 127.0.0.1 -U empire_dev -d empire_dev -Atqc 'SELECT 1' > /dev/null
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+secrets:
+  empire_dev_db_password:
+    file: ./.dev/postgres-password
+
+volumes:
+  postgres_data:

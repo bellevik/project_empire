@@ -1,0 +1,4 @@
+## 8. Existing investment bots (P07)
+Inspect existing repositories, data contracts, broker integrations and risk controls. Add read-only adapter first; preserve existing strategy and execution. Report realized/unrealized results, deposits, drawdown, exposure, data freshness, model version, fees and operational health. Do not grant Empire trading credentials. Any later control integration requires explicit authorization, local risk enforcement and paper testing. No automatic capital increases or strategy changes. Keep research, paper and live results separate; backtests use chronological splits, realistic fees/slippage and leakage checks. Broker/data terms and applicable rules must be verified before live use.
+
+Acceptance: reconcile sample account data, no order placement from read-only adapter, stale prices visible, Core outage does not stop independent safe operation.

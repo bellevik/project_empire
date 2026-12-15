@@ -1,0 +1,6 @@
+## 3. Empire Core (P02)
+Create API, migrations, typed validation, authentication, structured logs, health checks, audit trail and background jobs. Suggested modules: registry, ledger, actions, discovery, experiments, orchestration, notifications, sentinel, progression. Use versioned REST endpoints and WebSocket/SSE updates with polling fallback. Generate OpenAPI and client types. Persist authoritative state in PostgreSQL; projects retain own stores. Use transactional outbox, idempotency keys, bounded retries and dead-letter queue. No arbitrary remote shell endpoint.
+
+Core entities: Project, ProjectCredential, Heartbeat, Event, Metric, LedgerEntry, Reconciliation, TreasuryGoal, Withdrawal, Reserve, Budget, Action, Approval, Opportunity, Evidence, Experiment, Job, TaskRun, UsageSnapshot, Achievement, CharacterState, Notification, AuditEvent. All records have stable IDs, timestamps, provenance and schema version where applicable. Money uses integer öre, original currency and documented FX conversion; never float arithmetic. Secrets never appear in event payloads.
+
+Acceptance: migrations from clean database; authenticated CRUD; duplicate events do not duplicate money or actions; crash recovery; audit entries for all mutations; contract tests.

@@ -1,0 +1,4 @@
+## 15. Experiment deployment and analytics (P15)
+Use isolated public hosting or reverse proxy only after security review. Separate public traffic from financial/private services. Configure rate limits, abuse protection, backups, privacy notice, consent where required, data minimization and retention. Use privacy-respecting analytics. Measure real unique visits, activation, retention, conversion, revenue, refunds, costs and owner minutes. Exclude bots and test traffic. Define minimum sample and duration before conclusions; low traffic is inconclusive, not proof of failure. Test one meaningful hypothesis at a time; no deceptive landing pages or charging for nonexistent products. Enforce spend/time caps and stop criteria. Scale only after review of verified evidence and operational capacity.
+
+Acceptance: synthetic analytics excluded from revenue; cap stops experiment; rollback removes public endpoint without deleting ledger; traffic cannot access private API.

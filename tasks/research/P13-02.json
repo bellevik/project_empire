@@ -1,0 +1,339 @@
+{
+  "retrieved_on": "2026-12-12",
+  "evidence": [
+    {
+      "key": "itch-pay",
+      "source": {
+        "url": "https://itch.io/docs/creators/payments",
+        "title": "itch.io creator payments",
+        "text": "Creator sets marketplace share. Typical payment processor costs are 2.9% plus USD 0.30. In collected mode transactions wait seven days before payout eligibility and refunds can reduce payouts."
+      },
+      "claim": "Creator sets marketplace share. Typical payment processor costs are 2.9% plus USD 0.30. In collected mode transactions wait seven days before payout eligibility and refunds can reduce payouts.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "itch-index",
+      "source": {
+        "url": "https://itch.io/docs/creators/getting-indexed",
+        "title": "itch.io search and browse indexing",
+        "text": "Indexing is a separate step from publication and provides a path to discovery subject to eligibility and quality guidelines."
+      },
+      "claim": "Indexing is a separate step from publication and provides a path to discovery subject to eligibility and quality guidelines.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "kenney",
+      "source": {
+        "url": "https://kenney-assets.itch.io/input-prompts",
+        "title": "Kenney Input Prompts",
+        "text": "A competing name-your-price pack provides over 1,500 input icons under CC0, with bitmap and vector formats."
+      },
+      "claim": "Generic input prompts already have an extensive free substitute.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "eu-digital",
+      "source": {
+        "url": "https://europa.eu/youreurope/citizens/consumers/shopping/returns/indexamp_en.htm",
+        "title": "Your Europe returns and withdrawal",
+        "text": "The exception for downloaded digital content requires the consumer to expressly agree to lose withdrawal rights when performance begins."
+      },
+      "claim": "The exception for downloaded digital content requires the consumer to expressly agree to lose withdrawal rights when performance begins.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "swedish-vat",
+      "source": {
+        "url": "https://www.skatteverket.se/download/18.6e8a1495181dad54084710c/1708609724945/Presentationsbilder_Moms%20-%20n%C3%A4r%20du%20s%C3%A4ljer%20varor%20och%20tj%C3%A4nster%20p%C3%A5%20en%20digital%20marknadsplats_221018.pdf",
+        "title": "Skatteverket marketplace VAT guidance",
+        "text": "The tax agency describes a reseller arrangement where the platform reports consumer VAT and provides sales reporting to the Swedish supplier. Platform role and seller obligations must be established."
+      },
+      "claim": "The tax agency describes a reseller arrangement where the platform reports consumer VAT and provides sales reporting to the Swedish supplier. Platform role and seller obligations must be established.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "signal-state",
+      "source": {
+        "url": "https://store.steampowered.com/app/1577620/The_Signal_State/",
+        "title": "The Signal State official listing",
+        "text": "The published modular-synthesis puzzle uses patch cables and modules, includes a sandbox and supports shared levels. It establishes a close analogue for signal-logic games."
+      },
+      "claim": "The published modular-synthesis puzzle uses patch cables and modules, includes a sandbox and supports shared levels. It establishes a close analogue for signal-logic games.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "qlab",
+      "source": {
+        "url": "https://qlab.app/shop/",
+        "title": "QLab pricing and capabilities",
+        "text": "QLab offers free operational cue lists with audio, video and lighting, and sells optional advanced features. An existing real cue tool sets the bar for practical use."
+      },
+      "claim": "QLab offers free operational cue lists with audio, video and lighting, and sells optional advanced features. An existing real cue tool sets the bar for practical use.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "cue-player",
+      "source": {
+        "url": "https://theatrecueplayer.app/",
+        "title": "Theatre Cue Player",
+        "text": "The publisher offers free rehearsal and performance cue playback and printable cue sheets, including student rehearsal use."
+      },
+      "claim": "The publisher offers free rehearsal and performance cue playback and printable cue sheets, including student rehearsal use.",
+      "stance": "supports",
+      "confidence": "medium"
+    },
+    {
+      "key": "audio-channel",
+      "source": {
+        "url": "https://itch.io/games/tag-audio-based",
+        "title": "itch.io audio-based games catalogue",
+        "text": "itch.io lists playable browser audio games with genre and accessibility discovery. Visibility and audience fit are unknown."
+      },
+      "claim": "itch.io lists playable browser audio games with genre and accessibility discovery. Visibility and audience fit are unknown.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "itch-discovery",
+      "source": {
+        "url": "https://itch.io/docs/creators/getting-indexed",
+        "title": "itch.io creator indexing",
+        "text": "Published projects require indexing to appear in search and browse. Creator eligibility and quality constraints apply."
+      },
+      "claim": "Published projects require indexing to appear in search and browse. Creator eligibility and quality constraints apply.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "name-screen",
+      "source": {
+        "url": "https://www.euipo.europa.eu/en/trade-marks/before-applying/availability",
+        "title": "EUIPO trade mark availability",
+        "text": "EUIPO recommends searching TMview and evaluating sign, goods or services and territory. A preliminary product comparison does not clear a name."
+      },
+      "claim": "EUIPO recommends searching TMview and evaluating sign, goods or services and territory. A preliminary product comparison does not clear a name.",
+      "stance": "supports",
+      "confidence": "high"
+    },
+    {
+      "key": "itch-payout-review",
+      "claim": "In Collected by itch.io, transactions normally become eligible after seven days. The payout review takes at least seven days and typically takes 10–14 days from request. Initial payouts may take longer.",
+      "stance": "supports",
+      "confidence": "high",
+      "source": {
+        "url": "https://itch.io/docs/creators/payments#requesting-payouts",
+        "title": "itch.io payout eligibility and review",
+        "text": "The creator documentation specifies a seven-day transaction wait, a minimum seven-day payout review and a typical 10–14 day review. First-time sellers may have extended review."
+      }
+    }
+  ],
+  "reviews": [
+    {
+      "review": {
+        "opportunity_id": "foundation-prompts",
+        "review_id": "foundation-prompts-decision-v1",
+        "track": "foundation",
+        "concept": {
+          "audience": "Small browser-game teams",
+          "problem": "Generic control assets leave designers to assemble readable tutorial states",
+          "solution": "Original SVG prompt and accessible label kit with a static integration example"
+        },
+        "proposer": "Empire concept drafting (manual Codex session)",
+        "skeptic": {
+          "reviewer": "Separate Codex reviewer (owner-authorized manual batch)",
+          "counterargument": "Free glyphs, native HTML labels and public examples may already solve the workflow. An uncovered state alone does not establish willingness to pay.",
+          "falsification_test": "Compare ten fixed states and three examples against free alternatives. Stop at eight covered states, no meaningful improvement or 120 minutes. Advance only if a material gap is assembled and checked within 15 minutes with readable labels, keyboard control and visible focus.",
+          "test_cost_sek_minor": 0
+        },
+        "downside_sek_minor": 0,
+        "owner_minutes_per_week": 15,
+        "uncertainty": "Free glyphs and listing mechanics are documented. Paid demand, indexed reach, rights and continuing browser support are unmeasured.",
+        "evidence_quality": {
+          "level": "medium",
+          "reason": "Platform terms, discoverability rules and a directly comparable free product."
+        },
+        "gates": {
+          "lawful_compliant": {
+            "decision": "unknown",
+            "reason": "Confirm rights in original glyph designs, payment mode and consumer obligations.",
+            "claim_ids": [
+              "kenney",
+              "eu-digital",
+              "swedish-vat"
+            ]
+          },
+          "affordable_downside": {
+            "decision": "unknown",
+            "reason": "Private protocol sets 0 SEK and rules out payments. Commercial seller exposure and actual costs remain to be verified.",
+            "claim_ids": [
+              "itch-pay",
+              "itch-payout-review"
+            ]
+          },
+          "feasible_distribution": {
+            "decision": "unknown",
+            "reason": "The platform documents browse and indexing. Indexing and qualified reach for this listing are unverified.",
+            "claim_ids": [
+              "itch-index",
+              "kenney"
+            ]
+          },
+          "owner_burden": {
+            "decision": "unknown",
+            "reason": "Test supported formats and expected support load.",
+            "claim_ids": []
+          },
+          "privacy_security": {
+            "decision": "unknown",
+            "reason": "Verify clean SVG assets and seller data handling.",
+            "claim_ids": []
+          }
+        },
+        "scores": {
+          "demand_evidence": 2,
+          "repeatability": 3,
+          "automation": 5,
+          "margin": 4,
+          "speed": 3,
+          "scalability": 4,
+          "differentiation": 2,
+          "distribution": 3,
+          "owner_time": 4,
+          "upside": 2
+        },
+        "forecast": {
+          "low": {
+            "monthly_profit_sek_minor": 0,
+            "assumptions": "Zero paid orders, no fixed operating cost assumed.",
+            "claim_ids": []
+          },
+          "base": {
+            "monthly_profit_sek_minor": 78000,
+            "assumptions": "15 sales at projected SEK 52 contribution per order.",
+            "claim_ids": []
+          },
+          "high": {
+            "monthly_profit_sek_minor": 208000,
+            "assumptions": "40 sales at projected SEK 52 contribution per order.",
+            "claim_ids": []
+          }
+        }
+      },
+      "expected": {
+        "screening": "needs_review",
+        "score": 64.8,
+        "forecasts": [
+          "unsupported",
+          "unsupported",
+          "unsupported"
+        ]
+      }
+    },
+    {
+      "review": {
+        "opportunity_id": "moonshot-cue-handoff",
+        "review_id": "moonshot-cue-handoff-decision-v1",
+        "track": "moonshot",
+        "concept": {
+          "audience": "Adult community theatre and audio puzzle players",
+          "problem": "A caller must transfer a cue plan to a replacement operator without a live rehearsal",
+          "solution": "Offline two-role cue reasoning puzzle with a fixed fault and a compact replay slip"
+        },
+        "proposer": "Empire concept drafting (manual Codex session)",
+        "skeptic": {
+          "reviewer": "Separate Codex reviewer (owner-authorized manual batch)",
+          "counterargument": "A scheduled pair can complete a relay yet still prefer solo play once sharing requires extra effort.",
+          "falsification_test": "Alternate equivalent paper relay and solo variants with three consenting adult pairs. Require two unaided correct relays within 180 seconds and two actual optional handoffs. Stop if either fails, participants are unavailable in scope, or 120 minutes elapse.",
+          "test_cost_sek_minor": 0
+        },
+        "downside_sek_minor": 0,
+        "owner_minutes_per_week": 15,
+        "uncertainty": "An audio catalogue exists. Audience fit, repeat play, handoff behavior and access to consenting pairs are unmeasured.",
+        "evidence_quality": {
+          "level": "medium",
+          "reason": "Primary prior-art listings and discovery rules; no observed user demand."
+        },
+        "gates": {
+          "lawful_compliant": {
+            "decision": "unknown",
+            "reason": "Use original materials and verify name, accessibility claims and channel rules before public release.",
+            "claim_ids": [
+              "name-screen"
+            ]
+          },
+          "affordable_downside": {
+            "decision": "unknown",
+            "reason": "Private protocol sets 0 SEK and rules out payments. Commercial seller exposure and actual costs remain to be verified.",
+            "claim_ids": [
+              "itch-pay",
+              "itch-payout-review"
+            ]
+          },
+          "feasible_distribution": {
+            "decision": "unknown",
+            "reason": "The platform documents browse and indexing. Indexing and qualified reach for this listing are unverified.",
+            "claim_ids": [
+              "audio-channel",
+              "itch-discovery"
+            ]
+          },
+          "owner_burden": {
+            "decision": "unknown",
+            "reason": "Confirm access to a facilitator and six adults without owner coordination, then measure support and scenario authoring.",
+            "claim_ids": []
+          },
+          "privacy_security": {
+            "decision": "unknown",
+            "reason": "Review keyboard-only path, bounded token parser and no microphone or uploads.",
+            "claim_ids": []
+          }
+        },
+        "scores": {
+          "demand_evidence": 2,
+          "repeatability": 3,
+          "automation": 4,
+          "margin": 3,
+          "speed": 4,
+          "scalability": 4,
+          "differentiation": 4,
+          "distribution": 3,
+          "owner_time": 4,
+          "upside": 4
+        },
+        "forecast": {
+          "low": {
+            "monthly_profit_sek_minor": 0,
+            "assumptions": "0 later paid orders at a projected 35 SEK contribution after fee/refund allowance. The first free test yields zero cash.",
+            "claim_ids": []
+          },
+          "base": {
+            "monthly_profit_sek_minor": 17500,
+            "assumptions": "5 later paid orders at a projected 35 SEK contribution after fee/refund allowance. The first free test yields zero cash.",
+            "claim_ids": []
+          },
+          "high": {
+            "monthly_profit_sek_minor": 105000,
+            "assumptions": "30 later paid orders at a projected 35 SEK contribution after fee/refund allowance. The first free test yields zero cash.",
+            "claim_ids": []
+          }
+        }
+      },
+      "expected": {
+        "screening": "needs_review",
+        "score": 69.4,
+        "forecasts": [
+          "unsupported",
+          "unsupported",
+          "unsupported"
+        ]
+      }
+    }
+  ]
+}

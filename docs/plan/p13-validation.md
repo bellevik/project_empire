@@ -1,0 +1,6 @@
+## 13. Opportunity validation (P13)
+Lifecycle: discovered → screened → researched → independently reviewed → proposed → approved/rejected/deferred → experiment → evaluated → scale/iterate/terminate. Hard gates: lawful/compliant, affordable downside, feasible distribution, no unacceptable owner burden, privacy/security plan. Score 0–5 for demand evidence, repeatability, automation, margin, speed, scalability, differentiation, distribution, owner time and upside; weight by track. Record uncertainty and evidence quality separately; low confidence cannot be hidden by high score. Skeptic must document strongest counterargument and cheapest falsification test.
+
+Proposal template: one-sentence idea; audience/problem; evidence and links; competing products; monetization; acquisition channel; unit economics; low/base/high scenarios; cost cap; time cap; owner tasks; legal/terms checks; experiment design; success/stop thresholds; dependencies; risks; rollback. Require explicit approval for spend/public launch. No automated approval based solely on model score.
+
+Acceptance: rejected hard-gate idea cannot launch; unsupported forecast labeled; duplicate concept detected; owner can compare proposals and request deeper research.
