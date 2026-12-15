@@ -4,9 +4,9 @@ The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the so
 
 ## Resume P04-01
 
-G1 is complete. Continue the private Expo iOS MVP in `apps/ios` on `codex/g0-foundation`. The owner asked for a neumorphic theme based on their other Expo project. `.dev/design-reference/` is Git-ignored and empty at this handoff. Once the owner supplies the project, review its theme and components before applying the design to Empire. Keep the vertical tabs on the right on both iPhone Duo displays. The unsigned simulator build passed in both poses and preserved the selected screen. [Task evidence](P04-01.md#duo-right-side-navigation-and-theme-reference)
+G1 is complete. Continue the private Expo iOS MVP in `apps/ios` on `codex/g0-foundation`. The Codex-inspired icon dock and Uomi-inspired neumorphic theme are implemented at `9150b97`. The Uomi reference is under the Git-ignored `.temp/uomi/`. The unsigned Duo simulator verified both poses, detail navigation across unfolding, and offline preview restoration. The dedicated simulator is shut down. [Task evidence](P04-01.md#icon-dock-and-neumorphic-theme)
 
-Build 1 predates the right-side navigation and the export-compliance setting. The revised layout is unverified on the physical Duo. Continue with local synthetic data at 0 SEK. Keep router settings unchanged and Codex dispatch manual. The owner handles Apple signing prompts. Obtain owner approval before any Apple signing, TestFlight upload, new spending, or external exposure. The [local release runbook](../apps/ios/README.md#owner-only-testflight-release) covers archiving and owner-only internal TestFlight upload.
+Build 1 predates the new design and the export-compliance setting. The next design check is on the physical Duo through owner-only TestFlight. Continue with local synthetic data at 0 SEK. Keep router settings unchanged and Codex dispatch manual. The owner handles Apple signing prompts. Obtain owner approval before any Apple signing, TestFlight upload, new spending, or external exposure. The [local release runbook](../apps/ios/README.md#owner-only-testflight-release) covers archiving and owner-only internal TestFlight upload.
 
 ## G2 and first experiment decisions
 
@@ -16,7 +16,7 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Last verified
 
-- [P04-01](P04-01.md#duo-right-side-navigation-and-theme-reference) records the first physical screenshots and verified the new right-side tabs, one- and two-column layouts and tab continuity in both iPhone Duo simulator poses. The dedicated simulator is shut down. Next, use the owner’s Expo reference project in `.dev/design-reference/` for the neumorphic theme, then verify the revised layout on the physical Duo through private TestFlight.
+- [P04-01](P04-01.md#icon-dock-and-neumorphic-theme) records the redesigned right-side icon dock, revised light and dark surfaces, and simulator checks. Captures are under `apps/ios/.expo/`. Physical verification through private TestFlight remains open.
 
 - [P04-01](P04-01.md#testflight-export-compliance) records the owner-reported App Store Connect encryption prompt for build 1. The owner can select **None of the algorithms mentioned above**, then check the owner-only group and install on the iPhone Duo. An offline Expo prebuild verified `ITSAppUsesNonExemptEncryption=false` for future archives. Device verification is pending.
 
@@ -111,7 +111,7 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Open items
 
-- Continue [P04-01](P04-01.md) with the theme reference and physical-device verification described above, then continue mobile sessions and live-data caching. P05-02 and P19-02 still follow P04-01. [P20-03](P20-03.md) still needs lost-device evidence.
+- Continue [P04-01](P04-01.md) with physical-device verification described above, then continue mobile sessions and live-data caching. P05-02 and P19-02 still follow P04-01. [P20-03](P20-03.md) still needs lost-device evidence.
 - Scheduled backups remain pending exact scope, verification of the long-lived job account's restricted permissions, archive retention, and a client check under the intended job identity with the graphical session closed. [Recovery runbook](../docs/runbooks/recovery.md#credential-setup-for-unattended-nas-backups).
 - The Foundation desk test is stopped. P14-01 needs a passing approved experiment and separate prototype approval.
 - P16-02 needs explicit real dispatch approval, authorized subscription access and a verified usage and reset snapshot. P07-01 needs the owner-designated existing repository or redacted contract.
