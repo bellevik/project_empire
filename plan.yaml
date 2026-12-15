@@ -266,7 +266,7 @@ tasks:
     estimated_hours: 14
     status: "running"
     spec: "docs/plan/p04-ios.md"
-    acceptance: ["Verify owner-only private TestFlight on iPhone Duo, layout and navigation on both displays, continuity when folding or unfolding, cellular access, stale state and authentication."]
+    acceptance: ["Verify owner-only private TestFlight on iPhone Duo, layout and navigation on both displays, continuity when folding or unfolding, cellular access, stale state, authentication and biometric confirmation of sensitive actions."]
     evidence: ["tasks/P04-01.md"]
     commit_ref: "a2eb140f83efe6fddcc22b938b14a44da6b14d88"
   - id: P05-01
@@ -288,7 +288,7 @@ tasks:
     estimated_hours: 5
     status: "queued"
     spec: "docs/plan/p05-actions.md"
-    acceptance: ["Verify a test push on an owner device deep-links correctly and offline approval fails."]
+    acceptance: ["Verify a test push on the owner's iPhone Duo opens the exact action it names, and offline approval fails."]
     evidence: []
     commit_ref: null
   - id: P06-01
