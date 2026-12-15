@@ -6,7 +6,7 @@ The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the so
 
 G1 is complete. Continue the private Expo iOS MVP in `apps/ios` on `codex/g0-foundation`. The Codex-inspired icon dock and Uomi-inspired neumorphic theme are implemented at `9150b97`. The Uomi reference is under the Git-ignored `.temp/uomi/`. The unsigned Duo simulator verified both poses, detail navigation across unfolding, and offline preview restoration. The dedicated simulator is shut down. [Task evidence](P04-01.md#icon-dock-and-neumorphic-theme)
 
-TestFlight build `0.1.0 (3)` passed the read-only Core connection and revocation check on the owner's Duo with Wi-Fi off. Core logged HTTP 200 through Tailscale and HTTP 401 on refresh after operator revocation. The temporary route is closed, Shields Up is restored, and the disposable Core and database are stopped. Next, cache the last successful live snapshot and verify the stale timestamp and behavior in airplane mode. [Cellular evidence](P04-01.md#cellular-read-and-revocation-on-build-3)
+TestFlight build `0.1.0 (4)` restored the latest successful Core snapshot after a force-quit and relaunch on the owner’s Duo in airplane mode. It showed the same project and original `14:16:55` Stockholm timestamp under **Offline Core · Read only**. Build 3 passed the private cellular read and revocation check. The temporary route is closed, Shields Up is restored, and the disposable Core and database are stopped. Continue the remaining P04 acceptance checks for local unlock and sensitive actions. [Offline evidence](P04-01.md#offline-core-snapshot)
 
 ## G2 and first experiment decisions
 
@@ -15,6 +15,8 @@ IG04 and IG05 verified rules and defer and the three routine call sites. Both IG
 Core, the worker, the mock scheduler and development PostgreSQL are stopped. The three temporary reboot jobs, isolated database and credentials were removed. Tailscale 1.106.5 is running with Shields Up restored, background Serve empty and the iPhone-only policy retained. Native PostgreSQL is 17.12. The development volume retains thirteen migrations. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets. The [synthetic dashboard preview](P04-PREVIEW.md) and [Expo prototype](P04-01.md) are available locally. Both preview servers and the disposable PostgreSQL test clusters are stopped.
 
 ## Last verified
+
+- [P04-01](P04-01.md#offline-core-snapshot) records the signed build 4, local checks and owner-confirmed offline relaunch with the original Core timestamp.
 
 - [P04-01](P04-01.md#cellular-read-and-revocation-on-build-3) records the successful physical Duo cellular read, denial after revocation, and host cleanup.
 
