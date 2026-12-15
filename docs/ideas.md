@@ -1,0 +1,24 @@
+# Owner ideas
+
+This file keeps the owner’s ideas until someone decides what to do with them. An idea is not a task. No agent starts work on an idea without the owner asking for it, even when the idea looks small.
+
+## How it works
+
+- **Capture.** When the owner says something like “idea:”, “later”, “we shouldn’t forget”, or rejects something for now that may matter later, add it under **Open**. Record the date, the owner’s words in short form, and why it matters if known. Commit it with the next checkpoint.
+- **Review.** At each gate review, and when the owner asks, list the open ideas and ask which to promote, keep, or drop.
+- **Promote.** When the owner approves an idea, add a task to [plan.yaml](../plan.yaml) and move the idea to **Promoted** with the task ID.
+- **Drop.** Move dropped ideas to **Dropped** with the date and reason. Do not delete them.
+
+## Open
+
+- **2026-12-15 · Generated app icon.** Generate Empire’s iOS icon from code, as in the Uomi reference (`.temp/uomi/scripts/generate-icon.mjs`). Include light, dark and tinted variants. The owner is deciding the design.
+- **2026-12-15 · Manual completion on the phone.** Mark an action manually completed from the Duo. Excluded from P04 because it needs an evidence reference field.
+- **2026-12-15 · Touch ID for more decisions.** The owner chose Touch ID for approvals only. Revisit whether reject or defer should also need a fingerprint once real actions exist.
+
+## Promoted
+
+None yet.
+
+## Dropped
+
+None yet.
