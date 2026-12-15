@@ -8,6 +8,8 @@ G1 is complete. Continue the private Expo iOS MVP in `apps/ios` on `codex/g0-fou
 
 TestFlight build `0.1.0 (5)` passed the owner’s offline Touch ID test. A force-quit and reopen in airplane mode required Touch ID, cancelling hid the saved project and timestamp, and authenticating restored them. Apple accepted Internal Only build 6, which corrects the pairing form reset across app switches. Next, complete the live pairing check after the owner installs build 6. The temporary route is closed, Shields Up is restored, and the disposable Core and database are stopped. [Touch ID evidence](P04-01.md#touch-id-unlock-for-core)
 
+The owner will run future signed iOS builds and TestFlight submissions from Terminal. Hand off the verified revision and next build number using the [release runbook](../apps/ios/README.md#plan-archive-and-upload).
+
 ## G2 and first experiment decisions
 
 IG04 and IG05 verified rules and defer and the three routine call sites. Both IG03 candidates remain ineligible. The iPhone and MacBook access tests passed, and the Mac recovered after an approved reboot with automatic login. The iPhone-only HTTPS grant is saved. The [external WAN check](P01-02.md#external-wan-check) on the newly assigned public IPv4 address passed on all nine scoped TCP ports. [P01-03](P01-03.md) is complete after the encrypted NAS restore and independent credential checks. [P21-01](P21-01.md) closed G1 and advanced the plan to G2. The Foundation private desk test met its stop rule and P14-01 remains blocked.

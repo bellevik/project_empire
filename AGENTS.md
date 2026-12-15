@@ -7,3 +7,5 @@ The split specifications in [docs/plan](docs/plan/README.md) govern day-to-day w
 Before ending a step, update the [current handoff](tasks/CURRENT.md) with the latest verified change, next task, blockers, and relevant local service state. Record partial progress when stopping mid-task. Follow the [checkpoint instructions](tasks/README.md#at-each-checkpoint) so another session can resume from Git.
 
 Keep recurring operational workflows, especially builds, releases, and recovery, runnable by the owner from checked-in scripts and a short runbook. Document the required inputs, tool versions, artifacts, and approval boundaries. Keep credentials outside Git.
+
+The owner runs the signed iOS build and TestFlight upload from Terminal. Prepare and verify the source, then hand off the [release commands](apps/ios/README.md#plan-archive-and-upload) and next build number. Run the signed build or upload only when the owner explicitly delegates that release.

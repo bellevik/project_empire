@@ -29,6 +29,8 @@ Install `dist/simulator/Build/Products/Release-iphonesimulator/Empire.app` on a 
 
 ## Owner-only TestFlight release
 
+The owner runs the signed archive and TestFlight upload from Terminal.
+
 The release uses Expo prebuild and the installed Xcode on the Mac mini. The scripts do not need an Expo account or EAS. They archive the committed iOS source with its npm lockfile, then upload an explicitly selected archive as a **TestFlight Internal Only** build. The upload step does not manage testers or submit for App Review. [Expo local release builds](https://docs.expo.dev/guides/local-app-production/) · [Apple distribution options](https://developer.apple.com/documentation/Xcode/distributing-your-app-for-beta-testing-and-releases)
 
 ### One-time Apple setup
