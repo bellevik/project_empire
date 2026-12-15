@@ -8,7 +8,7 @@ G1 is complete. Continue the private Expo iOS MVP in `apps/ios` on `claude/p04-s
 
 TestFlight build `0.1.0 (6)` passed the physical Duo checks for pairing, Live Core and offline Touch ID. [Touch ID evidence](P04-01.md#touch-id-unlock-for-core)
 
-Touch ID-signed approvals are implemented at `a838f27`. Core requires a Secure Enclave signature over a single-use challenge for every mobile approval. Reject, defer and request research need no signature. Unit tests, the disposable PostgreSQL drill and an unsigned simulator launch passed. The simulator could not exercise Touch ID, so the key and prompt are unverified on a device. The owner installed build `0.1.0 (8)` from `2b11390` and confirmed the honeycomb icon. Next, with a new approval for the temporary iPhone-only route, run the cellular drill and the Duo approval check. [Evidence](P04-01.md#touch-id-signed-mobile-approvals)
+Touch ID-signed approvals are implemented at `a838f27`. Core requires a Secure Enclave signature over a single-use challenge for every mobile approval. Reject, defer and request research need no signature. Unit tests, the disposable PostgreSQL drill and an unsigned simulator launch passed. The simulator could not exercise Touch ID, so the key and prompt are unverified on a device. The owner installed build `0.1.0 (8)` from `2b11390` and confirmed the honeycomb icon. On the Duo, a Touch ID-signed approval and an unsigned rejection succeeded over cellular. Decisions were disabled offline. The route is closed and Shields Up is restored. Every P04-01 acceptance item now has phone evidence. The owner decides whether to close P04-01. [Acceptance review](P04-01.md#acceptance-review) [Evidence](P04-01.md#touch-id-signed-mobile-approvals)
 
 [P04-02](../plan.yaml) generated a teal honeycomb app icon from code at `1c21412`. The owner confirmed it on the Duo in build `0.1.0 (8)`. Owner ideas live in [docs/ideas.md](../docs/ideas.md).
 
@@ -21,6 +21,8 @@ IG04 and IG05 verified rules and defer and the three routine call sites. Both IG
 Core, the worker, the mock scheduler and development PostgreSQL are stopped. The three temporary reboot jobs, isolated database and credentials were removed. Tailscale 1.106.5 is running with Shields Up restored, background Serve empty and the iPhone-only policy retained. Native PostgreSQL is 17.12. The development volume retains thirteen migrations. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets. The [synthetic dashboard preview](P04-PREVIEW.md) and [Expo prototype](P04-01.md) are available locally. Both preview servers and the disposable PostgreSQL test clusters are stopped.
 
 ## Last verified
+
+- [P04-01](P04-01.md#physical-duo-approval-check-on-build-8) verified Touch ID-signed approval, unsigned rejection and offline-disabled decisions on build 8 over cellular. Cleanup was independently verified.
 
 - [P04-01](P04-01.md#touch-id-signed-mobile-approvals) added Touch ID-signed mobile approvals at `b021686` and `a838f27`. The mobile route tests, the disposable PostgreSQL drill, ten iOS tests, type checks, exports and an unsigned Duo simulator launch passed. Two research triage tests deferred while the host load average was above the CPU count after the Xcode build, as the resource governor intends. The physical Duo check is pending build 7.
 
