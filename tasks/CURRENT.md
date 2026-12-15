@@ -8,9 +8,9 @@ G1 is complete. Continue the private Expo iOS MVP in `apps/ios` on `claude/p04-s
 
 TestFlight build `0.1.0 (6)` passed the physical Duo checks for pairing, Live Core and offline Touch ID. [Touch ID evidence](P04-01.md#touch-id-unlock-for-core)
 
-Touch ID-signed approvals are implemented at `a838f27`. Core requires a Secure Enclave signature over a single-use challenge for every mobile approval. Reject, defer and request research need no signature. Unit tests, the disposable PostgreSQL drill and an unsigned simulator launch passed. The simulator could not exercise Touch ID, so the key and prompt are unverified on a device. Next, the owner archives and uploads build `0.1.0 (7)` from `a838f27` or a later verified revision. With a new approval for the temporary iPhone-only route, run the cellular drill and the Duo approval check. [Evidence](P04-01.md#touch-id-signed-mobile-approvals)
+Touch ID-signed approvals are implemented at `a838f27`. Core requires a Secure Enclave signature over a single-use challenge for every mobile approval. Reject, defer and request research need no signature. Unit tests, the disposable PostgreSQL drill and an unsigned simulator launch passed. The simulator could not exercise Touch ID, so the key and prompt are unverified on a device. The owner installed build `0.1.0 (8)` from `2b11390` and confirmed the honeycomb icon. Next, with a new approval for the temporary iPhone-only route, run the cellular drill and the Duo approval check. [Evidence](P04-01.md#touch-id-signed-mobile-approvals)
 
-[P04-02](../plan.yaml) generated a teal honeycomb app icon from code at `1c21412`. It ships in build `0.1.0 (8)`, after the build 7 approval check. Owner ideas live in [docs/ideas.md](../docs/ideas.md).
+[P04-02](../plan.yaml) generated a teal honeycomb app icon from code at `1c21412`. The owner confirmed it on the Duo in build `0.1.0 (8)`. Owner ideas live in [docs/ideas.md](../docs/ideas.md).
 
 The owner will run future signed iOS builds and TestFlight submissions from Terminal. Hand off the verified revision and next build number using the [release runbook](../apps/ios/README.md#plan-archive-and-upload).
 

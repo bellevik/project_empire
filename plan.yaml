@@ -275,10 +275,10 @@ tasks:
     depends_on: []
     risk: "local"
     estimated_hours: 1
-    status: "verifying"
+    status: "complete"
     spec: "docs/plan/p04-ios.md"
     acceptance: ["Generate light, dark and tinted 1024 px icons from one source script, and verify them on the owner's Duo in a TestFlight build."]
-    evidence: ["apps/ios/README.md"]
+    evidence: ["apps/ios/README.md", "tasks/P04-01.md#testflight-builds-7-and-8"]
     commit_ref: "1c214125041540d129aceccca3f8dc117643a9eb"
   - id: P05-01
     epic: "P05"
