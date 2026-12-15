@@ -279,7 +279,7 @@ tasks:
     spec: "docs/plan/p04-ios.md"
     acceptance: ["Generate light, dark and tinted 1024 px icons from one source script, and verify them on the owner's Duo in a TestFlight build."]
     evidence: ["apps/ios/README.md"]
-    commit_ref: null
+    commit_ref: "e4e67ac64fb659d9704f991cb29e5c04ff10e06f"
   - id: P05-01
     epic: "P05"
     title: "Implement action and decision workflow"
