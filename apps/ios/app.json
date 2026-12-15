@@ -7,7 +7,10 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "local.projectempire.preview",
-      "supportsTablet": true
+      "supportsTablet": true,
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "web": {
       "bundler": "metro"
