@@ -56,7 +56,18 @@ test('mobile pairing and read-only sessions enforce both listener boundaries', a
   assert.equal((await mobile.inject({ url: dashboard, headers: next })).statusCode, 401);
   const revoked = headers(await pair(await issue()));
   const unusedCode = await issue();
-  assert.equal((await core.inject({ method: 'DELETE', url: pairing, headers: operator })).statusCode, 204);
+  const queryStarted = Promise.withResolvers<void>();
+  const releaseQuery = Promise.withResolvers<{ rows: typeof project[] }>();
+  query.mock.mockImplementationOnce(async () => {
+    queryStarted.resolve();
+    return releaseQuery.promise;
+  });
+  const pendingRead = mobile.inject({ url: dashboard, headers: revoked }).then((response) => response);
+  await queryStarted.promise;
+  const revocation = await core.inject({ method: 'DELETE', url: pairing, headers: operator });
+  releaseQuery.resolve({ rows: [project] });
+  assert.equal(revocation.statusCode, 204);
+  assert.equal((await pendingRead).statusCode, 401);
   assert.equal((await mobile.inject({ url: dashboard, headers: revoked })).statusCode, 401);
   assert.equal((await pair(unusedCode)).statusCode, 401);
 });
