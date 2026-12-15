@@ -297,10 +297,10 @@ tasks:
     depends_on: ["P05-01", "P04-01"]
     risk: "security"
     estimated_hours: 5
-    status: "queued"
+    status: "running"
     spec: "docs/plan/p05-actions.md"
     acceptance: ["Verify a test push on the owner's iPhone Duo opens the exact action it names, and offline approval fails."]
-    evidence: []
+    evidence: ["tasks/P05-02.md"]
     commit_ref: null
   - id: P06-01
     epic: "P06"

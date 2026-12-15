@@ -2,11 +2,9 @@
 
 The working branch is `claude/p04-sensitive-actions`, created from `main` at `45cd620` after PR #1 merged `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the source of truth for task status, dependencies, and commit references.
 
-## Next: TestFlight build 9 for P19-02, then P05-02 with APNs direct
+## Next: P05-02 push notifications, then build 9
 
-[P19-02](P19-02.md) is in review. The owner approved real Life progression on the phone, saved offline ([ADR 0003](../docs/decisions/0003-mobile-life-and-push.md)). Core serves `GET /v1/mobile/life`, and the app renders live, last-known or labeled synthetic progression. Physical acceptance needs TestFlight build 9. The archive command reuses the saved bundle and team IDs. [Release runbook](../apps/ios/README.md#plan-archive-and-upload) The phone check needs Core started with `EMPIRE_MOBILE_ENABLED=1` and a fresh pairing.
-
-[P05-02](../docs/plan/p05-actions.md) is unblocked: the owner chose APNs direct over Expo push. Start with device-token registration over the mobile session and a Core APNs sender using a token-signing key kept outside Git. The owner must create that key in the Apple Developer portal, and the push entitlement needs a new signed build. Combining it with build 9 saves a release. [P04-01](P04-01.md#acceptance-review) is complete; the installed app is build `0.1.0 (8)`. IG06 still waits for P16-02.
+[P05-02](P05-02.md) is running. The owner wants push support in TestFlight build 9, so the build waits. The owner creates the APNs key and installs it with the [push runbook](../docs/runbooks/push-notifications.md). Next: Core device-token registration and the APNs sender, then the app entitlement, token registration and exact-action tap handling. [P19-02](P19-02.md) is in review, pending the same build. The installed app is build `0.1.0 (8)`, and the next build number is 9. [Release runbook](../apps/ios/README.md#plan-archive-and-upload) IG06 still waits for P16-02.
 
 Owner ideas live in [docs/ideas.md](../docs/ideas.md). The owner runs signed iOS builds and TestFlight uploads from Terminal. Agents commit and push the working branch.
 
@@ -17,6 +15,8 @@ IG04 and IG05 verified rules and defer and the three routine call sites. Both IG
 Core, the worker, the mock scheduler and development PostgreSQL are stopped. The three temporary reboot jobs, isolated database and credentials were removed. Tailscale 1.106.5 is running with Shields Up restored, background Serve empty and the iPhone-only policy retained. Native PostgreSQL is 17.12. The development volume retains thirteen migrations. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets. The [synthetic dashboard preview](P04-PREVIEW.md) and [Expo prototype](P04-01.md) are available locally. Both preview servers and the disposable PostgreSQL test clusters are stopped.
 
 ## Last verified
+
+- [P05-02](P05-02.md#progress) added `scripts/apns-key.py` and the push runbook. Throwaway keys verified the curve check, owner-only modes, deletion prompt and overwrite refusal. 0 SEK.
 
 - [P19-02](P19-02.md#verification) added the Life views and the approved mobile Life route. 18 app tests, three mobile route tests, all 38 Node tests on a disposable PostgreSQL cluster, TypeScript, the OpenAPI check and both Python suites passed. The web check covered 390 px light and 1024 px dark layouts with Reduce Motion. An unsigned Duo simulator build and launch passed. The simulator and cluster are stopped or removed. Cost: 0 SEK.
 
