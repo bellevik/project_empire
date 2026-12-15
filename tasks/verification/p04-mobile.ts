@@ -201,6 +201,14 @@ try {
       assert.deepEqual(serveStatus(), {});
       console.log('Shields Up restored and Serve removed.');
     }
+    const { rows: phone } = await pool.query<{ action: string; provenance: string; created_at: Date; title: string }>(`
+      SELECT audit.action, audit.provenance, audit.created_at, actions.document ->> 'title' AS title
+      FROM empire_core.audit_events AS audit JOIN empire_core.actions ON actions.id = audit.action_id
+      WHERE audit.provenance LIKE 'core-mobile%' AND audit.action_id NOT IN ($1, $2, $3) ORDER BY audit.id
+    `, [approved.action_id, brief.action_id, rejected.action_id]);
+    console.log('Phone decisions recorded by Core:');
+    for (const row of phone) console.log(`${row.created_at.toISOString()} ${row.action} ${row.provenance} ${row.title}`);
+    if (!phone.length) console.log('None.');
   }
 } finally {
   await mobile.close();

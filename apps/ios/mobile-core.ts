@@ -2,12 +2,23 @@ import { fetch } from 'expo/fetch';
 import { useNetworkState } from 'expo-network';
 import * as SecureStore from 'expo-secure-store';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { requireOptionalNativeModule } from 'expo';
+import { AppState, Platform } from 'react-native';
+import { actionsFrom, approvalMessage, approvalReason, decisionErrors, deferUntil } from './core-actions';
+import type { ActionList, Decision, MobileAction } from './core-actions';
 import { coreSnapshot as snapshotFile } from './core-unlock';
 import { dashboardFrom, parseSnapshot, serializeSnapshot } from './core-snapshot';
 import type { SavedSnapshot } from './core-snapshot';
 
-type Session = { origin: string; token: string; expires_at: string };
+type Session = { origin: string; token: string; expires_at: string; approvals: boolean };
+type SignResult = { status: 'signed'; signature: string } |
+  { status: 'busy' | 'unavailable' | 'cancelled' | 'failed' | 'key_invalid' };
+const approvalKey = Platform.OS === 'ios' ? requireOptionalNativeModule<{
+  createKey(): Promise<string | null>;
+  deleteKey(): Promise<void>;
+  randomUUID(): Promise<string>;
+  sign(message: string, reason: string): Promise<SignResult>;
+}>('CoreApproval') : null;
 const key = 'empire-core-session-v1';
 const keychainOptions = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 const credential = /^[A-Za-z0-9_-]{43}$/;
@@ -20,12 +31,15 @@ function coreOrigin(input: string) {
 }
 
 class SessionRejected extends Error {}
+class CoreRefused extends Error {
+  constructor(readonly code: string) { super(code); }
+}
 
-async function request(origin: string, route: 'session' | 'dashboard', method: 'POST' | 'GET' | 'DELETE',
-  lifetime: AbortSignal, options: { code?: string; token?: string } = {}) {
+async function request(origin: string, route: string, method: 'POST' | 'GET' | 'DELETE',
+  lifetime: AbortSignal, options: { body?: object; token?: string } = {}) {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (options.token) headers.Authorization = `Bearer ${options.token}`;
-  if (options.code) headers['Content-Type'] = 'application/json';
+  if (options.body) headers['Content-Type'] = 'application/json';
   const controller = new AbortController();
   const abort = () => controller.abort();
   if (lifetime.aborted) abort();
@@ -33,10 +47,14 @@ async function request(origin: string, route: 'session' | 'dashboard', method: '
   const timeout = setTimeout(() => controller.abort(), 8_000);
   try {
     const response = await fetch(`${origin}/v1/mobile/${route}`, {
-      method, headers, body: options.code ? JSON.stringify({ code: options.code }) : undefined,
+      method, headers, body: options.body ? JSON.stringify(options.body) : undefined,
       redirect: 'error', credentials: 'omit', signal: controller.signal,
     });
     if (response.status === 401) throw new SessionRejected();
+    if (response.status >= 400 && response.status < 500) {
+      const body = await response.json().catch(() => ({}));
+      throw new CoreRefused(typeof body?.error === 'string' ? body.error : 'invalid_request');
+    }
     if (!response.ok) throw new Error('Core is unavailable.');
     return response.status === 204 ? undefined : await response.json();
   } finally {
@@ -46,12 +64,12 @@ async function request(origin: string, route: 'session' | 'dashboard', method: '
 }
 
 function sessionFrom(origin: string, value: unknown): Session {
-  const data = value as Partial<Session> | null;
+  const data = value as (Partial<Session> & { approvals?: unknown }) | null;
   if (!data || typeof data.token !== 'string' || !credential.test(data.token) ||
       typeof data.expires_at !== 'string' || !(Date.parse(data.expires_at) > Date.now())) {
     throw new Error('Core returned an invalid session.');
   }
-  return { origin, token: data.token, expires_at: data.expires_at };
+  return { origin, token: data.token, expires_at: data.expires_at, approvals: data.approvals === true };
 }
 
 export function useMobileCore() {
@@ -69,11 +87,14 @@ export function useMobileCore() {
   const [storageMessage, setStorageMessage] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(true);
+  const [actions, setActions] = useState<ActionList>();
+  const [decisionMessage, setDecisionMessage] = useState('');
 
   const forgetSession = useCallback(async () => {
     session.current = undefined;
     setExpiresAt(undefined);
     setFresh(false);
+    setActions(undefined);
     await SecureStore.deleteItemAsync(key, keychainOptions);
   }, []);
 
@@ -86,7 +107,7 @@ export function useMobileCore() {
   }, []);
 
   const revokeLocally = useCallback(async () => {
-    const cleanup = await Promise.allSettled([clearSnapshot(), forgetSession()]);
+    const cleanup = await Promise.allSettled([clearSnapshot(), forgetSession(), approvalKey?.deleteKey()]);
     if (cleanup.some(({ status }) => status === 'rejected')) {
       setStorageMessage('Could not clear all local Core data. Try clearing the saved snapshot in Settings.');
     }
@@ -119,8 +140,15 @@ export function useMobileCore() {
       return;
     }
     let dashboard;
+    let list: ActionList | undefined;
     try {
       dashboard = dashboardFrom(await request(current.origin, 'dashboard', 'GET', lifetime.signal, { token: current.token }));
+      try {
+        list = actionsFrom(await request(current.origin, 'actions', 'GET', lifetime.signal, { token: current.token }));
+      } catch (error) {
+        // The registry view stays usable when only the action list fails.
+        if (error instanceof SessionRejected) throw error;
+      }
     } catch (error) {
       setFresh(false);
       setUnreachable(true);
@@ -130,6 +158,7 @@ export function useMobileCore() {
     const next = { origin: current.origin, dashboard };
     savedOrigin.current = next.origin;
     setSnapshot(next);
+    setActions(list);
     setUnreachable(false);
     setFresh(true);
     try {
@@ -219,8 +248,11 @@ export function useMobileCore() {
     }
     return run(async () => {
       let result: unknown;
+      // A fresh Secure Enclave key per pairing; without one the session stays read-only.
+      const device_key = await approvalKey?.createKey().catch(() => null) ?? null;
       try {
-        result = await request(origin, 'session', 'POST', lifetime.signal, { code: trimmed });
+        result = await request(origin, 'session', 'POST', lifetime.signal,
+          { body: device_key ? { code: trimmed, device_key } : { code: trimmed } });
       } catch (error) {
         if (!(error instanceof SessionRejected)) throw error;
         setMessage('That pairing code is invalid or expired. Issue a new code on the Mac.');
@@ -251,10 +283,70 @@ export function useMobileCore() {
     }, 'Could not revoke the session. Retry here or revoke it on the Mac.');
   }
 
+  function decide(action: MobileAction, decision: Decision) {
+    setDecisionMessage('');
+    return run(async () => {
+      const current = session.current;
+      if (!current || networkRef.current || !fresh) {
+        setDecisionMessage('Decisions need a live Core connection.');
+        return;
+      }
+      if (!approvalKey) throw new Error('Decision support unavailable');
+      const decision_id = await approvalKey.randomUUID();
+      const route = `actions/${action.action_id}`;
+      const body: Record<string, string> = { decision_id, decision };
+      if (decision === 'defer') {
+        const until = deferUntil(action, Date.now());
+        if (!until) {
+          setDecisionMessage(decisionErrors.action_invalid_deferral);
+          return;
+        }
+        body.defer_until = until;
+      }
+      try {
+        if (decision === 'approve') {
+          if (!current.approvals) {
+            setDecisionMessage(decisionErrors.approval_key_missing);
+            return;
+          }
+          const { challenge } = await request(current.origin, `${route}/approval-challenge`, 'POST', lifetime.signal,
+            { token: current.token, body: { decision_id } });
+          const signed = await approvalKey.sign(approvalMessage(challenge, action.action_id, decision_id),
+            approvalReason(action));
+          if (signed.status !== 'signed') {
+            setDecisionMessage({
+              cancelled: 'Approval cancelled. Nothing was sent to Core.',
+              busy: 'Touch ID is already open.',
+              failed: 'Touch ID did not verify your fingerprint. Nothing was approved.',
+              unavailable: 'Touch ID is unavailable, so this action cannot be approved here.',
+              key_invalid: 'The approval key changed or was removed, for example after a fingerprint change. Pair again.',
+            }[signed.status]);
+            return;
+          }
+          body.signature = signed.signature;
+        }
+        await request(current.origin, `${route}/decisions`, 'POST', lifetime.signal, { token: current.token, body });
+      } catch (error) {
+        if (error instanceof CoreRefused) {
+          setDecisionMessage(decisionErrors[error.code] ?? 'Core did not accept this decision.');
+          if (session.current === current) await read(current).catch(() => undefined);
+          return;
+        }
+        throw error;
+      }
+      setDecisionMessage({
+        approve: 'Approved with Touch ID and recorded by Core.', reject: 'Rejected and recorded by Core.',
+        defer: 'Deferred for one day and recorded by Core.', request_research: 'Research requested and recorded by Core.',
+      }[decision]);
+      if (session.current === current) await read(current).catch(() => undefined);
+    }, 'Could not send the decision. Check the private connection; nothing is recorded unless Core confirms it.');
+  }
+
   const status: 'offline' | 'live' | 'saved' = offline || unreachable ? 'offline' : fresh ? 'live' : 'saved';
   return {
     dashboard: snapshot?.dashboard, status, expiresAt, busy, message, storageMessage,
-    connect, disconnect, refresh, offline,
+    connect, disconnect, refresh, offline, actions, decide, decisionMessage,
+    approvals: session.current?.approvals ?? false,
     removeSnapshot: () => run(clearSnapshot, 'Could not clear the saved Core snapshot.'),
   };
 }

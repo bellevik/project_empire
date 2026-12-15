@@ -16,9 +16,11 @@ import type { Colors } from './theme';
 import { useMobileCore } from './mobile-core';
 import { formatCoreCapture } from './core-snapshot';
 import { useCoreUnlock } from './core-unlock';
+import { canApprove, canDecide, deferUntil, formatAmount } from './core-actions';
+import type { MobileAction } from './core-actions';
 
-type Screen = Tab | 'Treasury' | 'Intelligence' | 'Settings' | 'Action details';
-type Navigation = { tab: Tab; details: Screen[] };
+type Screen = Tab | 'Treasury' | 'Intelligence' | 'Settings' | 'Action details' | 'Core action';
+type Navigation = { tab: Tab; details: Screen[]; actionId?: string };
 type PairingDraft = { host: string; code: string };
 type DashboardProps = {
   navigation: Navigation;
@@ -99,12 +101,12 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
     }
   }
 
-  function open(next: Screen) {
+  function open(next: Screen, actionId?: string) {
     if (next === 'Projects') {
       switchTab(next);
       return;
     }
-    setNavigation((previous) => ({ ...previous, details: [...previous.details, next] }));
+    setNavigation((previous) => ({ ...previous, details: [...previous.details, next], actionId: actionId ?? previous.actionId }));
   }
 
   function switchTab(next: Tab) {
@@ -170,6 +172,14 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
                 ))}
               </Panel>
             )}
+            {screen === 'Actions' && core && (core.expiresAt || core.actions) && (
+              <CoreActions colors={colors} core={core} onOpen={(id) => open('Core action', id)} />
+            )}
+            {screen === 'Actions' && !core && lock.hasSnapshot && <CoreLocked colors={colors} lock={lock} />}
+            {screen === 'Core action' && (core ? (
+              <CoreActionDetails colors={colors} core={core}
+                action={core.actions?.actions.find(({ action_id }) => action_id === navigation.actionId)} />
+            ) : <CoreLocked colors={colors} lock={lock} />)}
             {screen === 'Actions' && (
               <Panel title="Pending review" colors={colors}>
                 <Row colors={colors} label={pendingAction.title} value={pendingAction.status} />
@@ -255,6 +265,97 @@ function CoreLocked({ colors, lock }: { colors: Colors; lock: DashboardProps['lo
   );
 }
 
+const riskLabel = { low: 'Low', medium: 'Medium', high: 'High', critical: 'Critical' };
+const statusLabel = {
+  pending: 'Awaiting owner', deferred: 'Deferred', research_requested: 'Research requested',
+  approved: 'Approved', approval_expired: 'Approval expired',
+};
+
+function CoreActions({ colors, core, onOpen }: {
+  colors: Colors; core: ReturnType<typeof useMobileCore>; onOpen: (actionId: string) => void;
+}) {
+  const live = core.status === 'live';
+  return (
+    <Panel title={live ? 'Core actions · Live' : 'Core actions · Last read'} colors={colors}>
+      {core.actions ? (
+        <>
+          <Row colors={colors} label="Core" value={live ? 'Reachable' : 'Decisions disabled'}
+            detail={`Read ${formatCoreCapture(core.actions.captured_at)} (Stockholm)`} />
+          {core.actions.actions.map((action) => (
+            <View key={action.action_id} style={styles.actionEntry}>
+              <Row colors={colors} label={action.title} value={statusLabel[action.status]}
+                detail={[riskLabel[action.risk] + ' risk', action.amount && formatAmount(action.amount)].filter(Boolean).join(' · ')} />
+              <Button title="Review" colors={colors} onPress={() => onOpen(action.action_id)} />
+            </View>
+          ))}
+          {core.actions.actions.length === 0 && <Text style={{ color: colors.muted }}>No open actions.</Text>}
+        </>
+      ) : <Text style={{ color: colors.muted }}>Actions need a live Core read. Refresh on Overview.</Text>}
+    </Panel>
+  );
+}
+
+function CoreActionDetails({ colors, core, action }: {
+  colors: Colors; core: ReturnType<typeof useMobileCore>; action?: MobileAction;
+}) {
+  if (!action) {
+    return (
+      <Panel title="Action unavailable" colors={colors}>
+        <Text style={[styles.body, { color: colors.muted }]}>
+          {core.decisionMessage || 'Core no longer lists this action as open. Go back to Actions to see the current list.'}
+        </Text>
+      </Panel>
+    );
+  }
+  const now = Date.now();
+  const live = core.status === 'live' && !core.busy;
+  const decidable = live && canDecide(action, now);
+  const approvable = decidable && core.approvals && canApprove(action, now);
+  let approvalNote = '';
+  if (core.status !== 'live') approvalNote = 'Decisions are unavailable offline.';
+  else if (!core.approvals) approvalNote = 'Approvals need a pairing with Touch ID. Revoke the session in Settings and pair again.';
+  else if (!action.approval) approvalNote = 'This action does not ask for approval.';
+  else if (!canApprove(action, now)) approvalNote = 'The approval window has closed.';
+  return (
+    <>
+      <Panel title={action.title} colors={colors} featured>
+        <Row colors={colors} label="Status" value={statusLabel[action.status]} />
+        <Row colors={colors} label="Risk" value={riskLabel[action.risk]} />
+        {action.amount && <Row colors={colors} label="Amount" value={formatAmount(action.amount)} />}
+        <Row colors={colors} label="Project" value={action.project_id} />
+        <Row colors={colors} label="Deadline" value={formatCoreCapture(action.deadline_at)} />
+        {action.approval && (
+          <Row colors={colors} label="Approval scope" value={`Until ${formatCoreCapture(action.approval.expires_at)}`}
+            detail={action.approval.scope} />
+        )}
+        <Row colors={colors} label="Estimated time" value={`${action.estimated_minutes} min`} />
+      </Panel>
+      <Panel title="Why and how" colors={colors}>
+        <Text style={[styles.body, { color: colors.text }]}>{action.reason}</Text>
+        <Text style={[styles.body, { color: colors.muted }]}>{action.instructions}</Text>
+        {action.external_host && <Row colors={colors} label="Destination" value={action.external_host} />}
+        <Row colors={colors} label="Evidence" value={String(action.evidence_references.length)}
+          detail={action.evidence_references.join(' · ')} />
+      </Panel>
+      <Panel title="Decision" colors={colors}>
+        <Button title="Approve with Touch ID" colors={colors} disabled={!approvable}
+          onPress={() => { void core.decide(action, 'approve'); }} />
+        {!!approvalNote && <Text style={[styles.body, { color: colors.muted }]}>{approvalNote}</Text>}
+        <View style={styles.decisions}>
+          <Button title="Reject" colors={colors} disabled={!decidable} onPress={() => { void core.decide(action, 'reject'); }} />
+          <Button title="Defer one day" colors={colors} disabled={!decidable || !deferUntil(action, now)}
+            onPress={() => { void core.decide(action, 'defer'); }} />
+          <Button title="Request research" colors={colors} disabled={!decidable}
+            onPress={() => { void core.decide(action, 'request_research'); }} />
+        </View>
+        {!!core.decisionMessage && (
+          <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.accent }]}>{core.decisionMessage}</Text>
+        )}
+      </Panel>
+    </>
+  );
+}
+
 function CoreConnection({ colors, core, pairing, setPairing }: {
   colors: Colors;
   core: ReturnType<typeof useMobileCore>;
@@ -267,7 +368,9 @@ function CoreConnection({ colors, core, pairing, setPairing }: {
     <Panel title="Private Core connection" colors={colors}>
       {core.expiresAt ? (
         <>
-          <Row colors={colors} label="Read-only session expires" value={formatCapture(core.expiresAt)} />
+          <Row colors={colors} label={core.approvals ? 'Session expires' : 'Read-only session expires'}
+            value={formatCapture(core.expiresAt)}
+            detail={core.approvals ? 'Approvals need Touch ID each time.' : 'Approvals are unavailable for this pairing.'} />
           <Button title="Revoke session" colors={colors} disabled={core.busy} onPress={core.disconnect} />
         </>
       ) : (
@@ -280,7 +383,7 @@ function CoreConnection({ colors, core, pairing, setPairing }: {
             autoCapitalize="none" autoCorrect={false}
             accessibilityLabel="Pairing code" placeholder="One-time pairing code" secureTextEntry
             placeholderTextColor={colors.muted} style={field} />
-          <Button title="Connect read only" colors={colors} disabled={core.busy || !host.trim() || !code.trim()}
+          <Button title="Connect" colors={colors} disabled={core.busy || !host.trim() || !code.trim()}
             onPress={() => { void core.connect(host, code); setPairing((draft) => ({ ...draft, code: '' })); }} />
         </>
       )}
@@ -394,5 +497,7 @@ const styles = StyleSheet.create({
   rowCopy: { flexShrink: 1, gap: 4 },
   button: { minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center',
     borderRadius: 15, borderCurve: 'continuous', paddingHorizontal: 14, paddingVertical: 8, maxWidth: '100%' },
+  actionEntry: { gap: 8 },
+  decisions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   field: { minHeight: 44, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, fontSize: 16 },
 });
