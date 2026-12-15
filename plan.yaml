@@ -268,7 +268,7 @@ tasks:
     spec: "docs/plan/p04-ios.md"
     acceptance: ["Verify owner-only private TestFlight on iPhone Duo, layout and navigation on both displays, continuity when folding or unfolding, cellular access, stale state and authentication."]
     evidence: ["tasks/P04-01.md"]
-    commit_ref: "9150b975532097a661b7093e4c1b2ee063e6ad81"
+    commit_ref: "4b2483dbcfa3a2f56fd29e632fb2d0f39fdd5f8c"
   - id: P05-01
     epic: "P05"
     title: "Implement action and decision workflow"
