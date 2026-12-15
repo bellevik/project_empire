@@ -142,8 +142,9 @@ try {
   assert.equal((await decide(auth, brief.action_id, late)).status, 410);
   assert.equal((await decide(auth, rejected.action_id, { decision_id: randomUUID(), decision: 'reject' })).status, 201);
   const { rows: audit } = await pool.query<{ action: string; provenance: string }>(`
-    SELECT action, provenance FROM empire_core.audit_events WHERE provenance LIKE 'core-mobile%' ORDER BY id
+    SELECT action, provenance FROM empire_core.audit_events WHERE provenance LIKE 'core-mobile%' ORDER BY action
   `);
+  // Audit IDs are random UUIDs, so the rows are compared in a fixed order by action.
   assert.deepEqual(audit, [
     { action: 'action.approve', provenance: 'core-mobile-touch-id' },
     { action: 'action.reject', provenance: 'core-mobile' },
@@ -204,7 +205,7 @@ try {
     const { rows: phone } = await pool.query<{ action: string; provenance: string; created_at: Date; title: string }>(`
       SELECT audit.action, audit.provenance, audit.created_at, actions.document ->> 'title' AS title
       FROM empire_core.audit_events AS audit JOIN empire_core.actions ON actions.id = audit.action_id
-      WHERE audit.provenance LIKE 'core-mobile%' AND audit.action_id NOT IN ($1, $2, $3) ORDER BY audit.id
+      WHERE audit.provenance LIKE 'core-mobile%' AND audit.action_id NOT IN ($1, $2, $3) ORDER BY audit.created_at
     `, [approved.action_id, brief.action_id, rejected.action_id]);
     console.log('Phone decisions recorded by Core:');
     for (const row of phone) console.log(`${row.created_at.toISOString()} ${row.action} ${row.provenance} ${row.title}`);
