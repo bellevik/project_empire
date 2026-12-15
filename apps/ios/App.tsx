@@ -11,6 +11,7 @@ import {
 import { restorePreview, setPreviewOffline } from './snapshot-cache';
 
 const tabs = ['Overview', 'Projects', 'Actions', 'Discover', 'Life'] as const;
+const tabRailWidth = 72;
 type Tab = typeof tabs[number];
 type Screen = Tab | 'Treasury' | 'Intelligence' | 'Settings' | 'Action details';
 
@@ -42,7 +43,7 @@ function Dashboard() {
   const colors = palettes[dark ? 'dark' : 'light'];
   const { width, fontScale } = useWindowDimensions();
   const { left, right } = useSafeAreaInsets();
-  const wide = width - left - right >= 600 && fontScale <= 1.3;
+  const wide = width - left - right - tabRailWidth >= 550 && fontScale <= 1.3;
   const tab = trail[0];
   const screen = trail[trail.length - 1];
 
@@ -94,104 +95,109 @@ function Dashboard() {
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]}>
       <StatusBar barStyle={dark ? 'light-content' : 'dark-content'} />
-      <View style={[styles.header, { borderColor: colors.border }]}>
-        <View style={[styles.frame, styles.bar]}>
-          <Text style={[styles.wordmark, { color: colors.text }]}>Empire</Text>
-          <Button title="Settings" colors={colors} onPress={() => open('Settings')} disabled={screen === 'Settings'} />
-        </View>
-      </View>
-      <ScrollView key={screen} style={styles.root} contentContainerStyle={[styles.frame, styles.content]}>
-        {trail.length > 1 && <Button title={`Back to ${trail[trail.length - 2]}`} colors={colors} onPress={back} />}
-        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{screen}</Text>
-        <View style={[styles.notice, { borderColor: colors.border }]}>
-          <Text accessibilityLiveRegion="polite" style={[styles.label, { color: offline ? colors.warning : colors.accent }]}>
-            {offline ? 'Synthetic data · Offline example · Read only' : 'Synthetic data · Read only'}
-          </Text>
-          <Text style={[styles.body, { color: colors.muted }]}>
-            {offline ? 'Last known' : 'Example snapshot'} · {formatCapture(syntheticSnapshot.capturedAt)} (Stockholm)
-          </Text>
-        </View>
-        {screen === 'Overview' && <Overview {...ui} wide={wide} />}
-        {screen === 'Projects' && (
-          <Panel title="Project registry" colors={colors}>
-            {projects.map(({ id, name, status, detail }) => (
-              <Row key={id} colors={colors} label={name} value={status} detail={detail} />
-            ))}
-          </Panel>
-        )}
-        {screen === 'Actions' && (
-          <Panel title="Pending review" colors={colors}>
-            <Row colors={colors} label={pendingAction.title} value={pendingAction.status} />
-            <Button title="View action" colors={colors} onPress={() => open('Action details')} />
-          </Panel>
-        )}
-        {screen === 'Action details' && (
-          <Panel title={pendingAction.title} colors={colors}>
-            <Row colors={colors} label="Status" value={pendingAction.status} detail={pendingAction.detail} />
-            <Row colors={colors} label="Proposed spend" value={sek(pendingAction.budgetMinor)} />
-            <Button title="Approve" colors={colors} disabled />
-            <Text style={[styles.body, { color: colors.muted }]}>
-              {offline ? 'Approval is unavailable offline.' : 'Approval is disabled for synthetic data.'}
-            </Text>
-          </Panel>
-        )}
-        {screen === 'Discover' && (
-          <Panel title="Opportunities" colors={colors}>
-            {opportunities.map((item) => <Row key={item.label} colors={colors} {...item} />)}
-          </Panel>
-        )}
-        {screen === 'Life' && (
-          <Panel title="Progression" colors={colors}>
-            <Row colors={colors} label="Milestones unlocked" value="0" detail="Progression uses reconciled results." />
-            <Button title="Open Treasury" colors={colors} onPress={() => open('Treasury')} />
-          </Panel>
-        )}
-        {screen === 'Treasury' && (
-          <>
-            <Panel title="Available funds" colors={colors} featured>
-              <Text style={[styles.amount, { color: colors.text }]}>{sek(treasury.availableMinor)}</Text>
-              <Row colors={colors} label={treasury.goal} value={sek(treasury.goalMinor)}
-                detail={`${sek(treasury.reservedMinor)} reserved`} />
-            </Panel>
-            <Panel title="Withdrawal history" colors={colors}>
-              <Text style={[styles.body, { color: colors.muted }]}>No withdrawals recorded.</Text>
-            </Panel>
-          </>
-        )}
-        {screen === 'Intelligence' && (
-          <Panel title="Gateway status" colors={colors}>
-            <Row colors={colors} label="Routing" value="Rules and defer" />
-            <Row colors={colors} label="Codex dispatch" value="Manual only" />
-            <Row colors={colors} label="Routing metrics" value="Unavailable" />
-          </Panel>
-        )}
-        {screen === 'Settings' && (
-          <Panel title="Offline preview" colors={colors}>
-            <Text style={[styles.body, { color: colors.muted }]}>
-              Simulate an interruption and keep reading the last synthetic snapshot.
-            </Text>
-            <Button title={offline ? 'Show current example' : 'Show offline example'}
-              colors={colors} disabled={saving} onPress={() => { void toggleOffline(); }} />
-            {storageUnavailable && (
-              <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.warning }]}>
-                Local storage is unavailable. This setting may reset when you reopen the app.
+      <View style={styles.workspace}>
+        <View style={styles.main}>
+          <View style={[styles.header, { borderColor: colors.border }]}>
+            <View style={[styles.frame, styles.bar]}>
+              <Text style={[styles.wordmark, { color: colors.text }]}>Empire</Text>
+              <Button title="Settings" colors={colors} onPress={() => open('Settings')} disabled={screen === 'Settings'} />
+            </View>
+          </View>
+          <ScrollView key={screen} style={styles.root} contentContainerStyle={[styles.frame, styles.content]}>
+            {trail.length > 1 && <Button title={`Back to ${trail[trail.length - 2]}`} colors={colors} onPress={back} />}
+            <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{screen}</Text>
+            <View style={[styles.notice, { borderColor: colors.border }]}>
+              <Text accessibilityLiveRegion="polite" style={[styles.label, { color: offline ? colors.warning : colors.accent }]}>
+                {offline ? 'Synthetic data · Offline example · Read only' : 'Synthetic data · Read only'}
               </Text>
+              <Text style={[styles.body, { color: colors.muted }]}>
+                {offline ? 'Last known' : 'Example snapshot'} · {formatCapture(syntheticSnapshot.capturedAt)} (Stockholm)
+              </Text>
+            </View>
+            {screen === 'Overview' && <Overview {...ui} wide={wide} />}
+            {screen === 'Projects' && (
+              <Panel title="Project registry" colors={colors}>
+                {projects.map(({ id, name, status, detail }) => (
+                  <Row key={id} colors={colors} label={name} value={status} detail={detail} />
+                ))}
+              </Panel>
             )}
-          </Panel>
-        )}
-      </ScrollView>
-      <View style={[styles.footer, { borderColor: colors.border }]}>
-        <View accessibilityRole="tablist" style={[styles.frame, styles.tabs]}>
-          {tabs.map((item) => (
-            <Pressable key={item} accessibilityRole="tab" aria-selected={item === tab}
-              onPress={() => setTrail([item])}
-              style={({ pressed }) => [styles.tab, {
-                backgroundColor: item === tab || pressed ? colors.feature : colors.background,
-              }]}>
-              <Text style={[styles.tabText, { color: item === tab ? colors.accent : colors.text }]}>{item}</Text>
-            </Pressable>
-          ))}
+            {screen === 'Actions' && (
+              <Panel title="Pending review" colors={colors}>
+                <Row colors={colors} label={pendingAction.title} value={pendingAction.status} />
+                <Button title="View action" colors={colors} onPress={() => open('Action details')} />
+              </Panel>
+            )}
+            {screen === 'Action details' && (
+              <Panel title={pendingAction.title} colors={colors}>
+                <Row colors={colors} label="Status" value={pendingAction.status} detail={pendingAction.detail} />
+                <Row colors={colors} label="Proposed spend" value={sek(pendingAction.budgetMinor)} />
+                <Button title="Approve" colors={colors} disabled />
+                <Text style={[styles.body, { color: colors.muted }]}>
+                  {offline ? 'Approval is unavailable offline.' : 'Approval is disabled for synthetic data.'}
+                </Text>
+              </Panel>
+            )}
+            {screen === 'Discover' && (
+              <Panel title="Opportunities" colors={colors}>
+                {opportunities.map((item) => <Row key={item.label} colors={colors} {...item} />)}
+              </Panel>
+            )}
+            {screen === 'Life' && (
+              <Panel title="Progression" colors={colors}>
+                <Row colors={colors} label="Milestones unlocked" value="0" detail="Progression uses reconciled results." />
+                <Button title="Open Treasury" colors={colors} onPress={() => open('Treasury')} />
+              </Panel>
+            )}
+            {screen === 'Treasury' && (
+              <>
+                <Panel title="Available funds" colors={colors} featured>
+                  <Text style={[styles.amount, { color: colors.text }]}>{sek(treasury.availableMinor)}</Text>
+                  <Row colors={colors} label={treasury.goal} value={sek(treasury.goalMinor)}
+                    detail={`${sek(treasury.reservedMinor)} reserved`} />
+                </Panel>
+                <Panel title="Withdrawal history" colors={colors}>
+                  <Text style={[styles.body, { color: colors.muted }]}>No withdrawals recorded.</Text>
+                </Panel>
+              </>
+            )}
+            {screen === 'Intelligence' && (
+              <Panel title="Gateway status" colors={colors}>
+                <Row colors={colors} label="Routing" value="Rules and defer" />
+                <Row colors={colors} label="Codex dispatch" value="Manual only" />
+                <Row colors={colors} label="Routing metrics" value="Unavailable" />
+              </Panel>
+            )}
+            {screen === 'Settings' && (
+              <Panel title="Offline preview" colors={colors}>
+                <Text style={[styles.body, { color: colors.muted }]}>
+                  Simulate an interruption and keep reading the last synthetic snapshot.
+                </Text>
+                <Button title={offline ? 'Show current example' : 'Show offline example'}
+                  colors={colors} disabled={saving} onPress={() => { void toggleOffline(); }} />
+                {storageUnavailable && (
+                  <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.warning }]}>
+                    Local storage is unavailable. This setting may reset when you reopen the app.
+                  </Text>
+                )}
+              </Panel>
+            )}
+          </ScrollView>
         </View>
+        <ScrollView style={[styles.tabRail, { borderColor: colors.border }]}
+          contentContainerStyle={styles.tabRailContent} showsVerticalScrollIndicator={false}>
+          <View accessibilityRole="tablist" style={styles.tabs}>
+            {tabs.map((item) => (
+              <Pressable key={item} accessibilityRole="tab" aria-selected={item === tab}
+                onPress={() => setTrail([item])}
+                style={({ pressed }) => [styles.tab, {
+                  backgroundColor: item === tab || pressed ? colors.feature : colors.background,
+                }]}>
+                <Text style={[styles.tabText, { color: item === tab ? colors.accent : colors.text }]}>{item}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </ScrollView>
       </View>
     </SafeAreaView>
   );
@@ -272,6 +278,8 @@ function Button({ title, colors, onPress, disabled = false }: {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  workspace: { flex: 1, flexDirection: 'row' },
+  main: { flex: 1, minWidth: 0 },
   frame: { width: '100%', maxWidth: 1050, alignSelf: 'center' },
   header: { borderBottomWidth: 1 },
   bar: { paddingHorizontal: 20, paddingVertical: 8, flexDirection: 'row', flexWrap: 'wrap',
@@ -295,8 +303,9 @@ const styles = StyleSheet.create({
   rowCopy: { flexShrink: 1, gap: 4 },
   button: { minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center',
     borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, maxWidth: '100%' },
-  footer: { borderTopWidth: 1 },
-  tabs: { flexDirection: 'row', flexWrap: 'wrap', padding: 6, gap: 4, justifyContent: 'center' },
-  tab: { minHeight: 44, flexGrow: 1, borderRadius: 8, justifyContent: 'center', padding: 6 },
+  tabRail: { width: tabRailWidth, flexGrow: 0, borderLeftWidth: StyleSheet.hairlineWidth },
+  tabRailContent: { flexGrow: 1, justifyContent: 'flex-end', paddingVertical: 8, paddingHorizontal: 4 },
+  tabs: { gap: 4 },
+  tab: { minHeight: 44, borderRadius: 8, justifyContent: 'center', paddingVertical: 6 },
   tabText: { fontSize: 12, fontWeight: '700', textAlign: 'center' },
 });
