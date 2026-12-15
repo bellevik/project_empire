@@ -29,6 +29,16 @@ function command(binary: string, args: string[]) {
   return execFileSync(binary, args, { stdio: 'pipe', timeout: 30_000, encoding: 'utf8' });
 }
 
+type ServeStatus = {
+  Web?: Record<string, { Handlers: Record<string, { Proxy?: string }> }>;
+  AllowFunnel?: Record<string, boolean>;
+  Foreground?: Record<string, ServeStatus>;
+};
+
+function serveStatus(): ServeStatus {
+  return JSON.parse(command(tailscale, ['serve', 'status', '--json']));
+}
+
 await mkdir(scratch, { mode: 0o700 });
 let started = false;
 let exposed = false;
@@ -72,7 +82,7 @@ try {
   console.log('Loopback verified: paired dashboard read, operator isolation, mutation denied, and revocation.');
 
   if (cellular && !stop.signal.aborted) {
-    assert.deepEqual(JSON.parse(command(tailscale, ['serve', 'status', '--json'])), {});
+    assert.deepEqual(serveStatus(), {});
     assert.equal(JSON.parse(command(tailscale, ['debug', 'prefs'])).ShieldsUp, true);
     serve = spawn(tailscale, ['serve', '--https=443', 'http://127.0.0.1:4311'], { stdio: 'inherit' });
     const exited = new Promise<number | null>((resolve, reject) => {
@@ -81,14 +91,19 @@ try {
     });
     try {
       for (let attempt = 0; attempt < 30; attempt++) {
-        const status = command(tailscale, ['serve', 'status', '--json']);
-        if (status.includes('http://127.0.0.1:4311')) break;
+        if (Object.keys(serveStatus().Foreground ?? {}).length) break;
         if (serve.exitCode !== null) throw new Error('Private Serve exited before it configured the port.');
         await setTimeout(1000, undefined, { signal: stop.signal });
       }
-      const status = JSON.parse(command(tailscale, ['serve', 'status', '--json']));
-      assert.equal(Object.values(status.AllowFunnel ?? {}).some(Boolean), false);
-      assert.ok(JSON.stringify(status).includes('http://127.0.0.1:4311'));
+      const status = serveStatus();
+      const foreground = Object.values(status.Foreground ?? {});
+      assert.equal(foreground.length, 1);
+      assert.equal(Object.keys(status.Web ?? {}).length, 0);
+      assert.equal([status, ...foreground].some((entry) => Object.values(entry.AllowFunnel ?? {}).some(Boolean)), false);
+      const routes = Object.entries(foreground[0].Web ?? {});
+      assert.equal(routes.length, 1);
+      assert.ok(routes[0][0].endsWith(':443'));
+      assert.deepEqual(routes[0][1].Handlers, { '/': { Proxy: 'http://127.0.0.1:4311' } });
       exposed = true;
       command(tailscale, ['set', '--shields-up=false']);
       console.log('Private cellular window open for at most 25 minutes. Ctrl-C restores Shields Up and stops the drill.');
@@ -104,7 +119,7 @@ try {
         await exited.catch(() => undefined);
       }
       assert.equal(JSON.parse(command(tailscale, ['debug', 'prefs'])).ShieldsUp, true);
-      assert.deepEqual(JSON.parse(command(tailscale, ['serve', 'status', '--json'])), {});
+      assert.deepEqual(serveStatus(), {});
       console.log('Shields Up restored and Serve removed.');
     }
   }

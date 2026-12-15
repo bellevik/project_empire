@@ -6,7 +6,7 @@ The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the so
 
 G1 is complete. Continue the private Expo iOS MVP in `apps/ios` on `codex/g0-foundation`. The Codex-inspired icon dock and Uomi-inspired neumorphic theme are implemented at `9150b97`. The Uomi reference is under the Git-ignored `.temp/uomi/`. The unsigned Duo simulator verified both poses, detail navigation across unfolding, and offline preview restoration. The dedicated simulator is shut down. [Task evidence](P04-01.md#icon-dock-and-neumorphic-theme)
 
-The read-only Core session passed local verification and App Store Connect accepted Internal Only build `0.1.0 (3)`. The next acceptance step is a read on the physical Duo with Wi-Fi off, using the existing iPhone-only Tailscale grant and a short-lived session. Use the [cellular drill runbook](../apps/ios/README.md#private-core-connection) for a disposable database and temporary private proxy. Last-known caching for live data follows this check. [Mobile session evidence](P04-01.md#read-only-mobile-core-session)
+The read-only Core session passed local verification and App Store Connect accepted Internal Only build `0.1.0 (3)`. The owner reported that build 3 had not appeared in TestFlight. The temporary route is closed, Shields Up is restored, and the disposable Core and database are stopped. Once build 3 is available, reopen the [cellular drill](../apps/ios/README.md#private-core-connection) and verify a dashboard read and revocation on the Duo over cellular. Last-known caching for live data follows this check. [Mobile session evidence](P04-01.md#read-only-mobile-core-session)
 
 ## G2 and first experiment decisions
 
