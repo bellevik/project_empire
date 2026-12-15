@@ -11,13 +11,12 @@ This file keeps the owner’s ideas until someone decides what to do with them. 
 
 ## Open
 
-- **2026-12-15 · Generated app icon.** Generate Empire’s iOS icon from code, as in the Uomi reference (`.temp/uomi/scripts/generate-icon.mjs`). Include light, dark and tinted variants. The owner is deciding the design.
 - **2026-12-15 · Manual completion on the phone.** Mark an action manually completed from the Duo. Excluded from P04 because it needs an evidence reference field.
 - **2026-12-15 · Touch ID for more decisions.** The owner chose Touch ID for approvals only. Revisit whether reject or defer should also need a fingerprint once real actions exist.
 
 ## Promoted
 
-None yet.
+- **2026-12-15 · Generated app icon** → [P04-02](../plan.yaml). The owner chose a teal crown, shipping in TestFlight build 8.
 
 ## Dropped
 

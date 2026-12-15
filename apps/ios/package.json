@@ -8,6 +8,7 @@
     "bundle:web": "EXPO_OFFLINE=1 EXPO_NO_TELEMETRY=1 expo export --platform web --output-dir dist/web",
     "check": "tsc --noEmit",
     "test": "node --test *.test.mjs",
+    "generate:icon": "node scripts/generate-icon.mjs",
     "build:simulator": "bash scripts/ios.sh simulator",
     "testflight:register-id": "bash scripts/ios.sh register-id",
     "testflight:plan": "bash scripts/ios.sh testflight-plan",
