@@ -88,6 +88,8 @@ To verify offline storage, record the Core capture timestamp including seconds, 
 
 On the Duo, open **Settings → Unlock with Touch ID** in Empire before pairing. Once an authenticated Core read has saved a snapshot, force-quit and reopen Empire with airplane mode on and Wi-Fi off. Cancel the iOS Touch ID prompt and confirm that **Core locked** shows without the project or capture time. Tap **Unlock with Touch ID**, authenticate, and verify that **Offline Core · Read only** shows the last Core capture time. Leave Touch ID enrolled in iOS Settings during this check.
 
+The pairing form keeps its draft while you switch apps and hides it behind Touch ID when you return. The code is held in memory and clears on submission or when the app quits.
+
 Run `npm run core:mobile -- revoke` from the Mac, then refresh again on the phone to verify the app no longer has a session. The app can also revoke its own session in Settings. Stop temporary Serve and restore its previous Shields Up state after a cellular drill. The Mac can issue a fresh code when a new session is needed.
 
 On the Mac mini, `node tasks/verification/p04-mobile.ts` runs the disposable PostgreSQL 17 rehearsal. Use `--cellular` only with the approved iPhone-only grant, no configured Serve routes, and Shields Up enabled. It starts the same listeners and a synthetic registry, prints the local code-issuance command, and restores the host after Ctrl-C or 25 minutes. It requires the Node version from `.nvmrc` and an account permitted to operate Tailscale Serve and Shields Up. The test directory `.dev/mobile-drill/` exists only for the run.

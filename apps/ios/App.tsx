@@ -19,10 +19,13 @@ import { useCoreUnlock } from './core-unlock';
 
 type Screen = Tab | 'Treasury' | 'Intelligence' | 'Settings' | 'Action details';
 type Navigation = { tab: Tab; details: Screen[] };
+type PairingDraft = { host: string; code: string };
 type DashboardProps = {
   navigation: Navigation;
   setNavigation: Dispatch<SetStateAction<Navigation>>;
   lock: ReturnType<typeof useCoreUnlock>;
+  pairing: PairingDraft;
+  setPairing: Dispatch<SetStateAction<PairingDraft>>;
   core?: ReturnType<typeof useMobileCore>;
 };
 
@@ -36,8 +39,9 @@ export default function App() {
 
 function CoreDashboard() {
   const [navigation, setNavigation] = useState<Navigation>({ tab: 'Overview', details: [] });
+  const [pairing, setPairing] = useState<PairingDraft>({ host: '', code: '' });
   const lock = useCoreUnlock();
-  const props = { navigation, setNavigation, lock };
+  const props = { navigation, setNavigation, lock, pairing, setPairing };
   return lock.unlocked ? <UnlockedDashboard {...props} /> : <Dashboard {...props} />;
 }
 
@@ -46,7 +50,7 @@ function UnlockedDashboard(props: DashboardProps) {
   return <Dashboard {...props} core={core} />;
 }
 
-function Dashboard({ navigation, setNavigation, lock, core }: DashboardProps) {
+function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing }: DashboardProps) {
   const [preview, setPreview] = useState<Awaited<ReturnType<typeof restorePreview>>>();
   const [saving, setSaving] = useState(false);
   const writeInProgress = useRef(false);
@@ -214,7 +218,7 @@ function Dashboard({ navigation, setNavigation, lock, core }: DashboardProps) {
             )}
             {screen === 'Settings' && (
               <>
-                {core ? <CoreConnection colors={colors} core={core} /> :
+                {core ? <CoreConnection colors={colors} core={core} pairing={pairing} setPairing={setPairing} /> :
                   lock.supported && <CoreLocked colors={colors} lock={lock} />}
                 <Panel title="Offline preview" colors={colors}>
                 <Text style={[styles.body, { color: colors.muted }]}>
@@ -251,9 +255,13 @@ function CoreLocked({ colors, lock }: { colors: Colors; lock: DashboardProps['lo
   );
 }
 
-function CoreConnection({ colors, core }: { colors: Colors; core: ReturnType<typeof useMobileCore> }) {
-  const [host, setHost] = useState('');
-  const [code, setCode] = useState('');
+function CoreConnection({ colors, core, pairing, setPairing }: {
+  colors: Colors;
+  core: ReturnType<typeof useMobileCore>;
+  pairing: PairingDraft;
+  setPairing: DashboardProps['setPairing'];
+}) {
+  const { host, code } = pairing;
   const field = [styles.field, { color: colors.text, backgroundColor: colors.well, boxShadow: inset(colors) }];
   return (
     <Panel title="Private Core connection" colors={colors}>
@@ -264,14 +272,16 @@ function CoreConnection({ colors, core }: { colors: Colors; core: ReturnType<typ
         </>
       ) : (
         <>
-          <TextInput value={host} onChangeText={setHost} autoCapitalize="none" autoCorrect={false}
+          <TextInput value={host} onChangeText={(host) => setPairing((draft) => ({ ...draft, host }))}
+            autoCapitalize="none" autoCorrect={false}
             accessibilityLabel="Tailscale HTTPS hostname" placeholder="Mac’s Tailscale hostname"
             placeholderTextColor={colors.muted} keyboardType="url" style={field} />
-          <TextInput value={code} onChangeText={setCode} autoCapitalize="none" autoCorrect={false}
+          <TextInput value={code} onChangeText={(code) => setPairing((draft) => ({ ...draft, code }))}
+            autoCapitalize="none" autoCorrect={false}
             accessibilityLabel="Pairing code" placeholder="One-time pairing code" secureTextEntry
             placeholderTextColor={colors.muted} style={field} />
           <Button title="Connect read only" colors={colors} disabled={core.busy || !host.trim() || !code.trim()}
-            onPress={() => { void core.connect(host, code); setCode(''); }} />
+            onPress={() => { void core.connect(host, code); setPairing((draft) => ({ ...draft, code: '' })); }} />
         </>
       )}
       {!!core.message && (
