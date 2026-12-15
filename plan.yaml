@@ -594,10 +594,10 @@ tasks:
     depends_on: ["P19-01", "P04-01"]
     risk: "local"
     estimated_hours: 9
-    status: "queued"
+    status: "review"
     spec: "docs/plan/p19-empire-life.md"
     acceptance: ["Render authoritative state, reduce motion and preserve accessibility."]
-    evidence: []
+    evidence: ["tasks/P19-02.md"]
     commit_ref: null
   - id: P20-01
     epic: "P20"

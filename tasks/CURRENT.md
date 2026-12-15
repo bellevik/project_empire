@@ -2,11 +2,11 @@
 
 The working branch is `claude/p04-sensitive-actions`, created from `main` at `45cd620` after PR #1 merged `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the source of truth for task status, dependencies, and commit references.
 
-## Next: choose the next G2 task
+## Next: owner decisions for P19-02 and P05-02
 
-[P04-01](P04-01.md#acceptance-review) is complete. The owner closed it on 15 December 2026 after every acceptance item had phone evidence. The private iOS app is TestFlight build `0.1.0 (8)` from `2b11390`. It includes Touch ID unlock, Touch ID-signed approvals, the offline snapshot and the honeycomb icon from [P04-02](../plan.yaml). The next build number is 9. The archive command reuses the saved bundle and team IDs. [Release runbook](../apps/ios/README.md#plan-archive-and-upload)
+[P19-02](P19-02.md) is in review. The Life tab and the Overview Life panel render a labeled synthetic progression in Core's exact `LifeProgression` shape. Showing real progression on the phone needs a new read-only `GET /v1/mobile/life` route, which changes the mobile security boundary. The owner decides whether to allow it and whether the offline snapshot may keep it. The physical Duo check needs TestFlight build 9. The archive command reuses the saved bundle and team IDs. [Release runbook](../apps/ios/README.md#plan-archive-and-upload)
 
-G2 still needs [P05-02](../docs/plan/p05-actions.md): push notifications that open the exact action, with offline approval failing. It is unblocked. Before implementation, the owner chooses APNs direct or the Expo push service after a privacy and setup comparison. Either path needs the push entitlement in a new signed build. P19-02 (Life views) is also unblocked. IG06 still waits for P16-02.
+[P05-02](../docs/plan/p05-actions.md) still waits for the owner's choice between APNs direct and the Expo push service. Either needs the push entitlement in a new signed build. [P04-01](P04-01.md#acceptance-review) is complete. The private iOS app is TestFlight build `0.1.0 (8)`. IG06 still waits for P16-02.
 
 Owner ideas live in [docs/ideas.md](../docs/ideas.md). The owner runs signed iOS builds and TestFlight uploads from Terminal. Agents commit and push the working branch.
 
@@ -17,6 +17,8 @@ IG04 and IG05 verified rules and defer and the three routine call sites. Both IG
 Core, the worker, the mock scheduler and development PostgreSQL are stopped. The three temporary reboot jobs, isolated database and credentials were removed. Tailscale 1.106.5 is running with Shields Up restored, background Serve empty and the iPhone-only policy retained. Native PostgreSQL is 17.12. The development volume retains thirteen migrations. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets. The [synthetic dashboard preview](P04-PREVIEW.md) and [Expo prototype](P04-01.md) are available locally. Both preview servers and the disposable PostgreSQL test clusters are stopped.
 
 ## Last verified
+
+- [P19-02](P19-02.md#verification) added the Life views. App type checking, 17 app tests, the web export at 390 px light and 1024 px dark with the Reduce Motion check, and an unsigned Duo simulator build and launch all passed. Simulator shut down; 0 SEK.
 
 - [P04-01](P04-01.md#physical-duo-approval-check-on-build-8) verified Touch ID-signed approval, unsigned rejection and offline-disabled decisions on build 8 over cellular. Cleanup was independently verified.
 
@@ -127,7 +129,7 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Open items
 
-- Continue [P04-01](P04-01.md) with a read-only mobile session and live-data caching. P05-02 and P19-02 still follow P04-01. [P20-03](P20-03.md) still needs lost-device evidence.
+- [P20-03](P20-03.md) still needs lost-device evidence.
 - Scheduled backups remain pending exact scope, verification of the long-lived job account's restricted permissions, archive retention, and a client check under the intended job identity with the graphical session closed. [Recovery runbook](../docs/runbooks/recovery.md#credential-setup-for-unattended-nas-backups).
 - The Foundation desk test is stopped. P14-01 needs a passing approved experiment and separate prototype approval.
 - P16-02 needs explicit real dispatch approval, authorized subscription access and a verified usage and reset snapshot. P07-01 needs the owner-designated existing repository or redacted contract.

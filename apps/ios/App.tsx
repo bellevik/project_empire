@@ -18,6 +18,13 @@ import { formatCoreCapture } from './core-snapshot';
 import { useCoreUnlock } from './core-unlock';
 import { canApprove, canDecide, deferUntil, formatAmount } from './core-actions';
 import type { MobileAction } from './core-actions';
+import { formatDay, lifeView } from './life';
+import type { LifeItem, LifeView, Meter as LifeMeter } from './life';
+import { syntheticLife } from './life-fixture';
+import { LifeScene } from './life-scene';
+
+// Labeled synthetic progression until the phone may read Core's Life model.
+const life = lifeView(syntheticLife);
 
 type Screen = Tab | 'Treasury' | 'Intelligence' | 'Settings' | 'Action details' | 'Core action';
 type Navigation = { tab: Tab; details: Screen[]; actionId?: string };
@@ -102,7 +109,7 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
   }
 
   function open(next: Screen, actionId?: string) {
-    if (next === 'Projects') {
+    if (next === 'Projects' || next === 'Life') {
       switchTab(next);
       return;
     }
@@ -164,7 +171,7 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
                 {offline ? 'Last known' : 'Example snapshot'} · {formatCapture(syntheticSnapshot.capturedAt)} (Stockholm)
               </Text>
             </View>
-            {screen === 'Overview' && <Overview {...ui} wide={wide} />}
+            {screen === 'Overview' && <Overview {...ui} wide={wide} dark={dark} />}
             {screen === 'Projects' && (
               <Panel title="Project registry" colors={colors}>
                 {projects.map(({ id, name, status, detail }) => (
@@ -201,12 +208,8 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
                 {opportunities.map((item) => <Row key={item.label} colors={colors} {...item} />)}
               </Panel>
             )}
-            {screen === 'Life' && (
-              <Panel title="Progression" colors={colors}>
-                <Row colors={colors} label="Milestones unlocked" value="0" detail="Progression uses reconciled results." />
-                <Button title="Open Treasury" colors={colors} onPress={() => open('Treasury')} />
-              </Panel>
-            )}
+            {screen === 'Life' && <Life colors={colors} dark={dark} wide={wide} view={life}
+              onTreasury={() => open('Treasury')} />}
             {screen === 'Treasury' && (
               <>
                 <Panel title="Available funds" colors={colors} featured>
@@ -398,7 +401,9 @@ function CoreConnection({ colors, core, pairing, setPairing }: {
   );
 }
 
-function Overview({ colors, open, wide }: { colors: Colors; open: (screen: Screen) => void; wide: boolean }) {
+function Overview({ colors, open, wide, dark }: {
+  colors: Colors; open: (screen: Screen) => void; wide: boolean; dark: boolean;
+}) {
   const progress = Math.floor(ledger.qualifyingMinor / ledger.subscriptionTargetMinor * 100);
   return (
     <>
@@ -429,7 +434,128 @@ function Overview({ colors, open, wide }: { colors: Colors; open: (screen: Scree
           <Button title="Open Intelligence" colors={colors} onPress={() => open('Intelligence')} />
         </Panel>
       </View>
+      <Panel title={`Life · ${life.lifestyle.title}`} colors={colors}>
+        <View style={[styles.grid, wide && styles.columns]}>
+          <View style={wide ? styles.column : undefined}>
+            <LifeScene level={life.lifestyle.level} title={life.lifestyle.title} dark={dark} compact />
+          </View>
+          {life.next && (
+            <View style={[styles.lifeCopy, wide && styles.column]}>
+              <Text style={[styles.label, { color: colors.text }]}>Next: {life.next.title}</Text>
+              <Text style={[styles.body, { color: colors.muted }]}>{life.next.requirement}</Text>
+              {life.next.meters.map((meter) => <Meter key={meter.label} colors={colors} meter={meter} />)}
+            </View>
+          )}
+        </View>
+        <Button title="Open Life" colors={colors} onPress={() => open('Life')} />
+      </Panel>
     </>
+  );
+}
+
+function Life({ colors, dark, wide, view, onTreasury }: {
+  colors: Colors; dark: boolean; wide: boolean; view: LifeView; onTreasury: () => void;
+}) {
+  const { lifestyle, next, reality } = view;
+  return (
+    <>
+      <Panel title={lifestyle.title} colors={colors} featured>
+        <LifeScene level={lifestyle.level} title={lifestyle.title} dark={dark} />
+        <Text style={[styles.body, { color: colors.muted }]}>
+          Progression as of {formatDay(view.asOf)}. Core calculates every unlock; this app only displays them.
+        </Text>
+      </Panel>
+      <View style={[styles.grid, wide && styles.columns]}>
+        <Panel title="Next unlock" colors={colors} column={wide}>
+          {next ? (
+            <>
+              <Text style={[styles.label, { color: colors.text }]}>{next.title}</Text>
+              <Text style={[styles.body, { color: colors.muted }]}>Requires {next.requirement}.</Text>
+              {next.meters.map((meter) => <Meter key={meter.label} colors={colors} meter={meter} />)}
+            </>
+          ) : <Text style={[styles.body, { color: colors.muted }]}>Every home in this catalog is unlocked.</Text>}
+        </Panel>
+        <Panel title="Current results" colors={colors} column={wide}>
+          <Row colors={colors} label="Cumulative verified wealth" value={reality.wealth} />
+          <Row colors={colors} label={`Qualifying profit · ${reality.latestMonth}`}
+            value={reality.latestProfit ?? 'Month not closed'} />
+          <Row colors={colors} label="Consecutive qualifying closed months" value={String(reality.streak)} />
+          <Row colors={colors} label="Confirmed personal withdrawals" value={reality.withdrawals} />
+          {reality.belowHome && (
+            <Text style={[styles.body, { color: colors.warning }]}>
+              Current results are below this home's requirement. Earned homes and trophies stay unlocked;
+              these figures show where things stand now.
+            </Text>
+          )}
+          <Button title="Open Treasury" colors={colors} onPress={onTreasury} />
+        </Panel>
+      </View>
+      <Panel title="Homes and furniture" colors={colors}>
+        {view.homes.map((home, index) => (
+          <Unlock key={home.id} colors={colors} item={home}
+            current={index === lifestyle.level} reached={index <= lifestyle.level} />
+        ))}
+      </Panel>
+      <Panel title="Trophy room" colors={colors}>
+        {view.tracks.map(({ track, title, items }) => (
+          <View key={track} style={styles.lifeCopy}>
+            <Text accessibilityRole="header" style={[styles.subheading, { color: colors.text }]}>{title}</Text>
+            {items.map((item) => <Unlock key={item.id} colors={colors} item={item} reached={!!item.earnedAt} />)}
+          </View>
+        ))}
+      </Panel>
+      <Panel title="Milestone history" colors={colors}>
+        {view.history.map((event) => (
+          <Row key={event.id} colors={colors} label={event.title} value={event.transition} detail={event.detail} />
+        ))}
+        {view.history.length === 0 && <Text style={[styles.body, { color: colors.muted }]}>No milestones yet.</Text>}
+      </Panel>
+      <Panel title="Where the numbers come from" colors={colors}>
+        <Text style={[styles.body, { color: colors.text }]}>
+          Wealth is verified, realized, non-gambling portfolio profit after operating costs and the AI subscription.
+          Deposits, unrealized gains, projections, backtests, simulated entries and gambling results never count.
+        </Text>
+        <Text style={[styles.body, { color: colors.muted }]}>
+          Higher homes need their monthly profit in three consecutive closed months and three times that amount in
+          wealth. Personal rewards use confirmed withdrawals. A loss lowers current results but never removes a trophy;
+          only a correction to the evidence that earned it can, and that revocation is recorded. Rewards are cosmetic and
+          never affect spending or risk.
+        </Text>
+      </Panel>
+    </>
+  );
+}
+
+function Unlock({ colors, item, reached, current = false }: {
+  colors: Colors; item: LifeItem; reached: boolean; current?: boolean;
+}) {
+  const earned = item.earnedAt && `Earned ${formatDay(item.earnedAt)}`;
+  const status = current ? (earned ? `Current home · ${earned}` : 'Current home') : item.earnedAt ? `Earned ${formatDay(item.earnedAt)}` :
+    reached ? 'Unlocked' : 'Locked';
+  return (
+    <View style={[styles.row, { borderColor: colors.border, opacity: reached ? 1 : 0.78 }]}>
+      <View style={styles.rowCopy}>
+        <Text style={[styles.label, { color: colors.text }]}>{item.title}</Text>
+        <Text style={[styles.body, { color: colors.muted }]}>{item.requirement}</Text>
+      </View>
+      <Text style={[styles.body, { color: reached ? colors.accent : colors.muted }]}>{status}</Text>
+    </View>
+  );
+}
+
+function Meter({ colors, meter }: { colors: Colors; meter: LifeMeter }) {
+  const percent = Math.round(meter.fraction * 100);
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={meter.label}
+      aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-valuetext={meter.value} style={styles.meter}>
+      <View style={styles.meterLabel}>
+        <Text style={[styles.body, { color: colors.text }]}>{meter.label}</Text>
+        <Text style={[styles.body, { color: colors.accent }]}>{meter.value}</Text>
+      </View>
+      <View style={[styles.track, { backgroundColor: colors.well, boxShadow: inset(colors) }]}>
+        <View style={[styles.fill, { backgroundColor: colors.accent, width: `${percent}%` }]} />
+      </View>
+    </View>
   );
 }
 
@@ -487,6 +613,10 @@ const styles = StyleSheet.create({
   panel: { gap: 12, padding: 18, borderRadius: 24, borderCurve: 'continuous' },
   column: { flex: 1, minWidth: 0 },
   heading: { fontSize: 20, fontWeight: '700' },
+  subheading: { fontSize: 17, fontWeight: '700', marginTop: 4 },
+  lifeCopy: { gap: 10 },
+  meter: { gap: 6 },
+  meterLabel: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 },
   amount: { fontSize: 38, fontWeight: '700' },
   label: { fontSize: 15, fontWeight: '600', flexShrink: 1 },
   body: { fontSize: 15, flexShrink: 1 },
