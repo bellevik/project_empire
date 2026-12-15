@@ -1,14 +1,18 @@
+import { requireOptionalNativeModule } from 'expo';
 import { fetch } from 'expo/fetch';
+import { useNetworkState } from 'expo-network';
 import * as SecureStore from 'expo-secure-store';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
+import { dashboardFrom, parseSnapshot, serializeSnapshot } from './core-snapshot';
+import type { SavedSnapshot } from './core-snapshot';
 
 type Session = { origin: string; token: string; expires_at: string };
-export type LiveDashboard = {
-  captured_at: string;
-  core_status: 'reachable';
-  projects: { id: string; name: string; status: string }[];
-};
+const snapshotFile = Platform.OS === 'ios' ? requireOptionalNativeModule<{
+  read(): Promise<string | null>;
+  write(payload: string): Promise<void>;
+  clear(): Promise<void>;
+}>('CoreSnapshot') : null;
 const key = 'empire-core-session-v1';
 const keychainOptions = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 const credential = /^[A-Za-z0-9_-]{43}$/;
@@ -51,32 +55,42 @@ function sessionFrom(origin: string, value: unknown): Session {
   return { origin, token: data.token, expires_at: data.expires_at };
 }
 
-function dashboardFrom(value: unknown): LiveDashboard {
-  const data = value as Partial<LiveDashboard> | null;
-  if (!data || data.core_status !== 'reachable' || typeof data.captured_at !== 'string' ||
-      !Number.isFinite(Date.parse(data.captured_at)) || !Array.isArray(data.projects) ||
-      !data.projects.every((item) => item && typeof item.id === 'string' &&
-        typeof item.name === 'string' && typeof item.status === 'string')) {
-    throw new Error('Core returned an invalid dashboard.');
-  }
-  return { captured_at: data.captured_at, core_status: data.core_status, projects: data.projects };
-}
-
 export function useMobileCore() {
   const supported = Platform.OS === 'ios';
   const session = useRef<Session | undefined>(undefined);
+  const savedOrigin = useRef<string | undefined>(undefined);
   const inFlight = useRef(false);
+  const { isConnected } = useNetworkState();
+  const offline = isConnected === false;
   const [expiresAt, setExpiresAt] = useState<string>();
-  const [dashboard, setDashboard] = useState<LiveDashboard>();
+  const [snapshot, setSnapshot] = useState<SavedSnapshot>();
+  const [fresh, setFresh] = useState(false);
+  const [unreachable, setUnreachable] = useState(false);
+  const [storageMessage, setStorageMessage] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(supported);
 
-  const forget = useCallback(async () => {
+  const forgetSession = useCallback(async () => {
     session.current = undefined;
     setExpiresAt(undefined);
-    setDashboard(undefined);
+    setFresh(false);
     await SecureStore.deleteItemAsync(key, keychainOptions);
   }, []);
+
+  const clearSnapshot = useCallback(async () => {
+    savedOrigin.current = undefined;
+    setSnapshot(undefined);
+    setFresh(false);
+    setStorageMessage('');
+    await snapshotFile?.clear();
+  }, []);
+
+  const revokeLocally = useCallback(async () => {
+    const cleanup = await Promise.allSettled([clearSnapshot(), forgetSession()]);
+    if (cleanup.some(({ status }) => status === 'rejected')) {
+      setStorageMessage('Could not clear all local Core data. Try clearing the saved snapshot in Settings.');
+    }
+  }, [clearSnapshot, forgetSession]);
 
   const run = useCallback(async (action: () => Promise<void>, fallback: string) => {
     if (!supported || inFlight.current) return;
@@ -86,9 +100,8 @@ export function useMobileCore() {
     try {
       await action();
     } catch (error) {
-      setDashboard(undefined);
       if (error instanceof SessionRejected) {
-        await forget().catch(() => undefined);
+        await revokeLocally();
         setMessage('Core rejected this session. Pair again on the Mac.');
       } else {
         setMessage(fallback);
@@ -97,17 +110,59 @@ export function useMobileCore() {
       inFlight.current = false;
       setBusy(false);
     }
-  }, [forget, supported]);
+  }, [revokeLocally, supported]);
 
   const read = useCallback(async (current: Session) => {
-    if (Date.parse(current.expires_at) <= Date.now()) throw new SessionRejected();
-    const data = dashboardFrom(await request(current.origin, 'dashboard', 'GET', { token: current.token }));
-    if (session.current !== current || Date.parse(current.expires_at) <= Date.now()) return;
-    setDashboard(data);
-  }, []);
+    if (Date.parse(current.expires_at) <= Date.now()) {
+      await forgetSession();
+      return;
+    }
+    let dashboard;
+    try {
+      dashboard = dashboardFrom(await request(current.origin, 'dashboard', 'GET', { token: current.token }));
+    } catch (error) {
+      setFresh(false);
+      setUnreachable(true);
+      throw error;
+    }
+    if (session.current !== current) return;
+    const next = { origin: current.origin, dashboard };
+    savedOrigin.current = next.origin;
+    setSnapshot(next);
+    setUnreachable(false);
+    setFresh(true);
+    try {
+      if (!snapshotFile) throw new Error('Snapshot storage unavailable');
+      await snapshotFile.write(serializeSnapshot(next));
+      setStorageMessage('');
+    } catch {
+      setStorageMessage('This snapshot could not be saved for offline relaunch.');
+    }
+  }, [forgetSession]);
+
+  const restoreSnapshot = useCallback(async () => {
+    try {
+      const payload = await snapshotFile?.read();
+      const restored = payload ? parseSnapshot(payload, coreOrigin) : undefined;
+      if (payload && !restored) await clearSnapshot();
+      if (restored) {
+        savedOrigin.current = restored.origin;
+        setSnapshot(restored);
+      }
+    } catch {
+      setStorageMessage('Could not load the saved Core snapshot.');
+    }
+  }, [clearSnapshot]);
+
+  const networkRef = useRef(offline);
+  useEffect(() => {
+    networkRef.current = offline;
+    if (offline) setFresh(false);
+  }, [offline]);
 
   useEffect(() => {
     void run(async () => {
+      await restoreSnapshot();
       const saved = await SecureStore.getItemAsync(key, keychainOptions);
       if (!saved) return;
       let restored: Session;
@@ -115,30 +170,37 @@ export function useMobileCore() {
         const data = JSON.parse(saved);
         restored = sessionFrom(coreOrigin(data.origin), data);
       } catch {
-        await forget();
+        await forgetSession();
         return;
       }
+      if (savedOrigin.current && savedOrigin.current !== restored.origin) await clearSnapshot();
       session.current = restored;
       setExpiresAt(restored.expires_at);
-      await read(restored);
+      if (!networkRef.current) await read(restored);
     }, 'Could not restore a live Core dashboard.');
-  }, [forget, read, run]);
+  }, [clearSnapshot, forgetSession, read, restoreSnapshot, run]);
 
   const refresh = useCallback(() => run(async () => {
-    if (session.current) await read(session.current);
+    if (session.current && !networkRef.current) await read(session.current);
   }, 'Core is unreachable. Check your private connection and refresh.'), [read, run]);
+
+  const wasOffline = useRef(offline);
+  useEffect(() => {
+    if (wasOffline.current && !offline) void refresh();
+    wasOffline.current = offline;
+  }, [offline, refresh]);
 
   useEffect(() => {
     if (!expiresAt) return;
     const timer = setTimeout(() => {
-      void forget().catch(() => undefined);
+      void forgetSession().catch(() => undefined);
       setMessage('The Core session expired. Pair again on the Mac.');
     }, Math.max(0, Date.parse(expiresAt) - Date.now()));
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') void refresh();
     });
     return () => { clearTimeout(timer); subscription.remove(); };
-  }, [expiresAt, forget, refresh]);
+  }, [expiresAt, forgetSession, refresh]);
 
   function connect(host: string, code: string) {
     const trimmed = code.trim();
@@ -164,6 +226,7 @@ export function useMobileCore() {
       }
       const current = sessionFrom(origin, result);
       try {
+        if (savedOrigin.current && savedOrigin.current !== origin) await clearSnapshot();
         await SecureStore.setItemAsync(key, JSON.stringify(current), keychainOptions);
       } catch (error) {
         await request(origin, 'session', 'DELETE', { token: current.token }).catch(() => undefined);
@@ -176,14 +239,18 @@ export function useMobileCore() {
   }
 
   function disconnect() {
-    setDashboard(undefined);
     return run(async () => {
       const current = session.current;
       if (current) await request(current.origin, 'session', 'DELETE', { token: current.token });
-      await forget();
+      await revokeLocally();
       setMessage('The Core session was revoked.');
     }, 'Could not revoke the session. Retry here or revoke it on the Mac.');
   }
 
-  return { supported, dashboard, expiresAt, busy, message, connect, disconnect, refresh };
+  const status: 'offline' | 'live' | 'saved' = offline || unreachable ? 'offline' : fresh ? 'live' : 'saved';
+  return {
+    supported, dashboard: snapshot?.dashboard, status, expiresAt, busy, message, storageMessage,
+    connect, disconnect, refresh, offline,
+    removeSnapshot: () => run(clearSnapshot, 'Could not clear the saved Core snapshot.'),
+  };
 }

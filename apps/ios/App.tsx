@@ -14,6 +14,7 @@ import type { Tab } from './navigation-rail';
 import { inset, palettes, raised } from './theme';
 import type { Colors } from './theme';
 import { useMobileCore } from './mobile-core';
+import { formatCoreCapture } from './core-snapshot';
 
 type Screen = Tab | 'Treasury' | 'Intelligence' | 'Settings' | 'Action details';
 
@@ -93,6 +94,9 @@ function Dashboard() {
   }
 
   const ui = { colors, open };
+  const corePanelTitle = {
+    live: 'Live Core · Read only', offline: 'Offline Core · Read only', saved: 'Saved Core · Read only',
+  }[core.status];
 
   return (
     <SafeAreaView edges={['top', 'left', 'bottom']} style={[styles.root, { backgroundColor: colors.background }]}>
@@ -105,12 +109,13 @@ function Dashboard() {
               <Text style={[styles.wordmark, { color: colors.accent }]}>Empire</Text>
               <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{screen}</Text>
             </View>
-            {(screen === 'Overview' || screen === 'Projects') && core.expiresAt && (
-              <Panel title="Live Core · Read only" colors={colors}>
+            {(screen === 'Overview' || screen === 'Projects') && (core.expiresAt || core.dashboard) && (
+              <Panel title={corePanelTitle} colors={colors}>
                 {core.dashboard ? (
                   <>
-                    <Row colors={colors} label="Core" value="Reachable"
-                      detail={`${formatCapture(core.dashboard.captured_at)} (Stockholm)`} />
+                    <Row colors={colors} label="Core"
+                      value={core.status === 'live' ? 'Reachable' : 'Last known'}
+                      detail={`Captured ${formatCoreCapture(core.dashboard.captured_at)} (Stockholm)`} />
                     {core.dashboard.projects.map(({ id, name, status }) => (
                       <Row key={id} colors={colors} label={name} value={status} />
                     ))}
@@ -119,7 +124,9 @@ function Dashboard() {
                     )}
                   </>
                 ) : <Text style={{ color: colors.muted }}>Live data is unavailable.</Text>}
-                <Button title="Refresh Core" colors={colors} disabled={core.busy} onPress={core.refresh} />
+                {!!core.storageMessage && <Text style={{ color: colors.warning }}>{core.storageMessage}</Text>}
+                {core.expiresAt && <Button title="Refresh Core" colors={colors}
+                  disabled={core.busy || core.offline} onPress={core.refresh} />}
               </Panel>
             )}
             <View style={styles.notice}>
@@ -236,6 +243,10 @@ function CoreConnection({ colors, core }: { colors: Colors; core: ReturnType<typ
       )}
       {!!core.message && (
         <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.muted }]}>{core.message}</Text>
+      )}
+      {!!core.storageMessage && <Text style={{ color: colors.warning }}>{core.storageMessage}</Text>}
+      {(core.dashboard || core.storageMessage) && (
+        <Button title="Clear saved snapshot" colors={colors} disabled={core.busy} onPress={core.removeSnapshot} />
       )}
     </Panel>
   );

@@ -82,7 +82,9 @@ Apple signing, TestFlight upload, spending and external exposure require separat
 
 Use the [mobile Core contract](../../docs/contracts/mobile-core.md) and the existing iPhone-only Tailscale grant. With Core and its database configured, set `EMPIRE_MOBILE_ENABLED=1` for `npm run core:start`. Only forward private HTTPS to `http://127.0.0.1:4311`.
 
-In a private terminal on the Mac, run `npm run core:mobile -- issue` using the same `EMPIRE_CORE_TOKEN_FILE` as Core. Enter the Mac’s Tailscale hostname and the one-time code in Empire under **Settings → Private Core connection**. Keep the code out of chat and logs. With Wi-Fi off and Tailscale connected, open Overview and refresh **Live Core · Read only**. Check **Core → Reachable** and the project registry. The other dashboard panels show labelled examples. Live registry data is fetched on demand and is stored only in memory.
+In a private terminal on the Mac, run `npm run core:mobile -- issue` using the same `EMPIRE_CORE_TOKEN_FILE` as Core. Enter the Mac’s Tailscale hostname and the one-time code in Empire under **Settings → Private Core connection**. Keep the code out of chat and logs. With Wi-Fi off and Tailscale connected, open Overview and refresh **Live Core · Read only**. Check **Core → Reachable** and the project registry. The other dashboard panels show labelled examples.
+
+To verify offline storage, record the Core capture timestamp including seconds, enable airplane mode with Wi-Fi off, and return to Overview. **Offline Core · Read only** should show the same projects and timestamp. Force-quit and reopen Empire while still offline to verify the device saved the snapshot. Turn airplane mode off before verifying an online refresh or revocation.
 
 Run `npm run core:mobile -- revoke` from the Mac, then refresh again on the phone to verify the app no longer has a session. The app can also revoke its own session in Settings. Stop temporary Serve and restore its previous Shields Up state after a cellular drill. The Mac can issue a fresh code when a new session is needed.
 
