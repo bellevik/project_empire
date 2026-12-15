@@ -10,6 +10,8 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Last verified
 
+- [P04-01](P04-01.md#app-store-connect-account-blocker) recorded the owner’s retry, which stopped at Apple sign-in with `-900007`. Verified the installed Fastlane’s built-in Keychain command locally. Next, the owner saves the password through Fastlane and retries app record creation. The team’s earlier contract blocker remains unverified and no build was uploaded.
+
 - [P04-01](P04-01.md#app-store-connect-account-blocker) recorded Apple’s rejection of the first iOS app record due to the team’s contract state. The Account Holder needs to check the selected team’s status in App Store Connect Business before retrying. No build was uploaded.
 
 - [P04-01](P04-01.md#terminal-based-app-id-registration) added the owner-requested Fastlane command for first-time App ID registration and verified the portal-only arguments with a stub. The local Fastlane install is ready. Apple authentication and registration remain pending.
