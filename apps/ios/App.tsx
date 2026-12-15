@@ -9,22 +9,12 @@ import {
   formatCapture, health, ledger, opportunities, pendingAction, projects, sek, syntheticSnapshot, treasury,
 } from './snapshot';
 import { restorePreview, setPreviewOffline } from './snapshot-cache';
+import { NavigationRail } from './navigation-rail';
+import type { Tab } from './navigation-rail';
+import { inset, palettes, raised } from './theme';
+import type { Colors } from './theme';
 
-const tabs = ['Overview', 'Projects', 'Actions', 'Discover', 'Life'] as const;
-const tabRailWidth = 72;
-type Tab = typeof tabs[number];
 type Screen = Tab | 'Treasury' | 'Intelligence' | 'Settings' | 'Action details';
-
-const palettes = {
-  dark: {
-    background: '#101218', panel: '#181c26', feature: '#202d47', text: '#eef1f7',
-    muted: '#bbc6d9', border: '#394357', accent: '#aac6ff', warning: '#f3cb8b',
-  },
-  light: {
-    background: '#eef2f8', panel: '#ffffff', feature: '#dce7fb', text: '#182337',
-    muted: '#465670', border: '#b9c6db', accent: '#224889', warning: '#775019',
-  },
-};
 
 export default function App() {
   return (
@@ -35,16 +25,22 @@ export default function App() {
 }
 
 function Dashboard() {
-  const [trail, setTrail] = useState<Screen[]>(['Overview']);
+  const [navigation, setNavigation] = useState<{ tab: Tab; details: Screen[] }>({ tab: 'Overview', details: [] });
   const [preview, setPreview] = useState<Awaited<ReturnType<typeof restorePreview>>>();
   const [saving, setSaving] = useState(false);
   const writeInProgress = useRef(false);
   const dark = useColorScheme() === 'dark';
   const colors = palettes[dark ? 'dark' : 'light'];
-  const { width, fontScale } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const { left, right } = useSafeAreaInsets();
-  const wide = width - left - right - tabRailWidth >= 550 && fontScale <= 1.3;
-  const tab = trail[0];
+  // The Duo reports its system control column as a large, asymmetric safe-area inset.
+  const hasRightColumn = right >= 68 && right > left;
+  const railWidth = hasRightColumn ? right : 64;
+  const railTop = hasRightColumn ? Math.min(right * 2, height * 0.3) : 0;
+  const rightPadding = hasRightColumn ? 0 : right;
+  const wide = width - left - railWidth - rightPadding >= 550 && fontScale <= 1.3;
+  const { tab, details } = navigation;
+  const trail = [tab, ...details];
   const screen = trail[trail.length - 1];
 
   useEffect(() => {
@@ -80,33 +76,33 @@ function Dashboard() {
 
   function open(next: Screen) {
     if (next === 'Projects') {
-      setTrail([next]);
+      switchTab(next);
       return;
     }
-    setTrail((previous) => [...previous, next]);
+    setNavigation((previous) => ({ ...previous, details: [...previous.details, next] }));
+  }
+
+  function switchTab(next: Tab) {
+    setNavigation({ tab: next, details: [] });
   }
 
   function back() {
-    setTrail((previous) => previous.slice(0, -1));
+    setNavigation((previous) => ({ ...previous, details: previous.details.slice(0, -1) }));
   }
 
   const ui = { colors, open };
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]}>
+    <SafeAreaView edges={['top', 'left', 'bottom']} style={[styles.root, { backgroundColor: colors.background }]}>
       <StatusBar barStyle={dark ? 'light-content' : 'dark-content'} />
-      <View style={styles.workspace}>
+      <View style={[styles.workspace, { paddingRight: rightPadding }]}>
         <View style={styles.main}>
-          <View style={[styles.header, { borderColor: colors.border }]}>
-            <View style={[styles.frame, styles.bar]}>
-              <Text style={[styles.wordmark, { color: colors.text }]}>Empire</Text>
-              <Button title="Settings" colors={colors} onPress={() => open('Settings')} disabled={screen === 'Settings'} />
-            </View>
-          </View>
           <ScrollView key={screen} style={styles.root} contentContainerStyle={[styles.frame, styles.content]}>
-            {trail.length > 1 && <Button title={`Back to ${trail[trail.length - 2]}`} colors={colors} onPress={back} />}
-            <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{screen}</Text>
-            <View style={[styles.notice, { borderColor: colors.border }]}>
+            <View style={styles.pageHeading}>
+              <Text style={[styles.wordmark, { color: colors.accent }]}>Empire</Text>
+              <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{screen}</Text>
+            </View>
+            <View style={styles.notice}>
               <Text accessibilityLiveRegion="polite" style={[styles.label, { color: offline ? colors.warning : colors.accent }]}>
                 {offline ? 'Synthetic data · Offline example · Read only' : 'Synthetic data · Read only'}
               </Text>
@@ -184,26 +180,13 @@ function Dashboard() {
             )}
           </ScrollView>
         </View>
-        <ScrollView style={[styles.tabRail, { borderColor: colors.border }]}
-          contentContainerStyle={styles.tabRailContent} showsVerticalScrollIndicator={false}>
-          <View accessibilityRole="tablist" style={styles.tabs}>
-            {tabs.map((item) => (
-              <Pressable key={item} accessibilityRole="tab" aria-selected={item === tab}
-                onPress={() => setTrail([item])}
-                style={({ pressed }) => [styles.tab, {
-                  backgroundColor: item === tab || pressed ? colors.feature : colors.background,
-                }]}>
-                <Text style={[styles.tabText, { color: item === tab ? colors.accent : colors.text }]}>{item}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </ScrollView>
+        <NavigationRail colors={colors} tab={tab} width={railWidth} top={railTop}
+          settingsOpen={screen === 'Settings'} backTo={trail[trail.length - 2]}
+          onTab={switchTab} onSettings={() => open('Settings')} onBack={back} />
       </View>
     </SafeAreaView>
   );
 }
-
-type Colors = typeof palettes.dark;
 
 function Overview({ colors, open, wide }: { colors: Colors; open: (screen: Screen) => void; wide: boolean }) {
   const progress = Math.floor(ledger.qualifyingMinor / ledger.subscriptionTargetMinor * 100);
@@ -213,7 +196,7 @@ function Overview({ colors, open, wide }: { colors: Colors; open: (screen: Scree
         <Panel title={`Subscription coverage · ${ledger.month}`} colors={colors} column={wide} featured>
           <Text style={[styles.amount, { color: colors.text }]}>{sek(ledger.qualifyingMinor)}</Text>
           <Text style={[styles.body, { color: colors.muted }]}>{progress}% of {sek(ledger.subscriptionTargetMinor)} monthly target</Text>
-          <View aria-hidden style={[styles.track, { backgroundColor: colors.panel }]}>
+          <View aria-hidden style={[styles.track, { backgroundColor: colors.well, boxShadow: inset(colors) }]}>
             <View style={[styles.fill, { backgroundColor: colors.accent, width: `${Math.min(100, Math.max(0, progress))}%` }]} />
           </View>
           <Row colors={colors} label="Net after subscription, before tax" value={sek(ledger.afterSubscriptionMinor)} />
@@ -244,7 +227,9 @@ function Panel({ title, children, colors, featured, column }: {
   title: string; children: ReactNode; colors: Colors; featured?: boolean; column?: boolean;
 }) {
   return (
-    <View style={[styles.panel, column && styles.column, { backgroundColor: featured ? colors.feature : colors.panel, borderColor: colors.border }]}>
+    <View style={[styles.panel, column && styles.column, {
+      backgroundColor: featured ? colors.feature : colors.background, boxShadow: raised(colors, 'large'),
+    }]}>
       <Text accessibilityRole="header" style={[styles.heading, { color: colors.text }]}>{title}</Text>
       {children}
     </View>
@@ -269,7 +254,8 @@ function Button({ title, colors, onPress, disabled = false }: {
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled}
       onPress={onPress} style={({ pressed }) => [styles.button, {
-        borderColor: colors.border, backgroundColor: pressed ? colors.feature : colors.panel,
+        backgroundColor: pressed || disabled ? colors.well : colors.background,
+        boxShadow: pressed || disabled ? inset(colors) : raised(colors),
       }]}>
       <Text style={[styles.label, { color: disabled ? colors.muted : colors.accent }]}>{title}</Text>
     </Pressable>
@@ -281,31 +267,24 @@ const styles = StyleSheet.create({
   workspace: { flex: 1, flexDirection: 'row' },
   main: { flex: 1, minWidth: 0 },
   frame: { width: '100%', maxWidth: 1050, alignSelf: 'center' },
-  header: { borderBottomWidth: 1 },
-  bar: { paddingHorizontal: 20, paddingVertical: 8, flexDirection: 'row', flexWrap: 'wrap',
-    justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  content: { padding: 20, paddingBottom: 28, gap: 16 },
-  wordmark: { fontSize: 22, fontWeight: '800', letterSpacing: -0.5 },
+  content: { padding: 20, paddingBottom: 32, gap: 22 },
+  pageHeading: { gap: 4 },
+  wordmark: { fontSize: 16, fontWeight: '700' },
   title: { fontSize: 38, fontWeight: '800', letterSpacing: -1 },
-  notice: { borderLeftWidth: 2, paddingLeft: 12, gap: 4 },
-  grid: { gap: 16 },
+  notice: { gap: 4 },
+  grid: { gap: 22 },
   columns: { flexDirection: 'row', alignItems: 'stretch' },
-  panel: { gap: 12, padding: 16, borderWidth: 1, borderRadius: 16 },
+  panel: { gap: 12, padding: 18, borderRadius: 24, borderCurve: 'continuous' },
   column: { flex: 1, minWidth: 0 },
   heading: { fontSize: 20, fontWeight: '700' },
   amount: { fontSize: 38, fontWeight: '700' },
   label: { fontSize: 15, fontWeight: '600', flexShrink: 1 },
   body: { fontSize: 15, flexShrink: 1 },
-  track: { height: 6, borderRadius: 3, overflow: 'hidden' },
-  fill: { height: '100%' },
+  track: { height: 8, borderRadius: 4, padding: 1 },
+  fill: { height: '100%', borderRadius: 3 },
   row: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 10,
     flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
   rowCopy: { flexShrink: 1, gap: 4 },
   button: { minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center',
-    borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, maxWidth: '100%' },
-  tabRail: { width: tabRailWidth, flexGrow: 0, borderLeftWidth: StyleSheet.hairlineWidth },
-  tabRailContent: { flexGrow: 1, justifyContent: 'flex-end', paddingVertical: 8, paddingHorizontal: 4 },
-  tabs: { gap: 4 },
-  tab: { minHeight: 44, borderRadius: 8, justifyContent: 'center', paddingVertical: 6 },
-  tabText: { fontSize: 12, fontWeight: '700', textAlign: 'center' },
+    borderRadius: 15, borderCurve: 'continuous', paddingHorizontal: 14, paddingVertical: 8, maxWidth: '100%' },
 });
