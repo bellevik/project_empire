@@ -10,9 +10,9 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Last verified
 
-- [P04-01](P04-01.md#app-store-connect-account-blocker) records the owner’s confirmation that the Project Empire app record was created in App Store Connect. The owner’s next step is the [guided local Xcode archive](../apps/ios/README.md#plan-archive-and-upload), followed by an owner-approved internal TestFlight upload. Signing, upload and iPhone Duo installation are pending.
+- [P04-01](P04-01.md#first-signed-archive-and-default-upload-path) verified the owner’s signed Xcode archive for build 1 and linked it to the stable `apps/ios/dist/testflight/latest` path. Local stubs verified default upload selection and preservation after a failed archive. Next, the owner runs `npm --prefix apps/ios run testflight:upload` from the repository root, checks the owner-only group and installs on the iPhone Duo. Live upload and device verification are pending.
 
-- [P04-01](P04-01.md#terminal-based-app-id-registration) added the owner-requested Fastlane command for first-time App ID registration and verified the portal-only arguments with a stub. The local Fastlane install is ready. Apple authentication and registration remain pending.
+- [P04-01](P04-01.md#app-store-connect-account-blocker) records the owner’s confirmation that the app record was created in App Store Connect. The [Fastlane registration command](P04-01.md#terminal-based-app-id-registration) remains available for first-time App ID registration.
 
 - [P04-01](P04-01.md#owner-runnable-build-and-release) added documented npm commands for the unsigned Expo Simulator build, TestFlight plan, signed archive and internal-only upload at `fb6481f`. The real unsigned script and local release stubs passed. Guided local archive prompts and both stubbed Xcode upload authentication modes passed at `f7766b9`. Live Apple signing and upload remain pending owner approval. [AGENTS.md](../AGENTS.md) now records the rule to keep operational workflows runnable by the owner from Git.
 
