@@ -2,6 +2,12 @@
 
 The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the source of truth for task status, dependencies, and commit references.
 
+## Resume P04-01
+
+G1 is complete. Continue the private Expo iOS MVP in `apps/ios` on `codex/g0-foundation`. The owner asked for a neumorphic theme based on their other Expo project. `.dev/design-reference/` is Git-ignored and empty at this handoff. Once the owner supplies the project, review its theme and components before applying the design to Empire. Keep the vertical tabs on the right on both iPhone Duo displays. The unsigned simulator build passed in both poses and preserved the selected screen. [Task evidence](P04-01.md#duo-right-side-navigation-and-theme-reference)
+
+Build 1 predates the right-side navigation and the export-compliance setting. The revised layout is unverified on the physical Duo. Continue with local synthetic data at 0 SEK. Keep router settings unchanged and Codex dispatch manual. The owner handles Apple signing prompts. Obtain owner approval before any Apple signing, TestFlight upload, new spending, or external exposure. The [local release runbook](../apps/ios/README.md#owner-only-testflight-release) covers archiving and owner-only internal TestFlight upload.
+
 ## G2 and first experiment decisions
 
 IG04 and IG05 verified rules and defer and the three routine call sites. Both IG03 candidates remain ineligible. The iPhone and MacBook access tests passed, and the Mac recovered after an approved reboot with automatic login. The iPhone-only HTTPS grant is saved. The [external WAN check](P01-02.md#external-wan-check) on the newly assigned public IPv4 address passed on all nine scoped TCP ports. [P01-03](P01-03.md) is complete after the encrypted NAS restore and independent credential checks. [P21-01](P21-01.md) closed G1 and advanced the plan to G2. The Foundation private desk test met its stop rule and P14-01 remains blocked.
@@ -105,7 +111,7 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Open items
 
-- Continue [P04-01](P04-01.md) in `apps/ios`. The folded outer display rendered in the Duo Simulator. Use Device Hub or the approved owner-device build to verify the inner display, navigation continuity when folding or unfolding, and offline restoration. Then continue mobile sessions and live-data caching. Distribution is owner-only private TestFlight, and Apple signing, upload, spending and any external exposure require owner approval. P05-02 and P19-02 still follow P04-01. [P20-03](P20-03.md) still needs lost-device evidence.
+- Continue [P04-01](P04-01.md) with the theme reference and physical-device verification described above, then continue mobile sessions and live-data caching. P05-02 and P19-02 still follow P04-01. [P20-03](P20-03.md) still needs lost-device evidence.
 - Scheduled backups remain pending exact scope, verification of the long-lived job account's restricted permissions, archive retention, and a client check under the intended job identity with the graphical session closed. [Recovery runbook](../docs/runbooks/recovery.md#credential-setup-for-unattended-nas-backups).
 - The Foundation desk test is stopped. P14-01 needs a passing approved experiment and separate prototype approval.
 - P16-02 needs explicit real dispatch approval, authorized subscription access and a verified usage and reset snapshot. P07-01 needs the owner-designated existing repository or redacted contract.
