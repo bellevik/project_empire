@@ -3,6 +3,7 @@ set -euo pipefail
 
 app_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 repo_root="$(cd "$app_root/../.." && pwd)"
+release_root="$app_root/dist/testflight"
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 export CI=1 EXPO_NO_TELEMETRY=1 EXPO_NO_GIT_STATUS=1 COCOAPODS_DISABLE_STATS=true
 
@@ -19,8 +20,9 @@ testflight-archive [BUNDLE_ID TEAM_ID BUILD_NUMBER]
   Sign and archive the committed app locally using the configured Xcode team.
   Run without arguments in a terminal to enter the three values at prompts.
   Only run after signing and provisioning are authorized.
-testflight-upload /absolute/path/to/release-directory
+testflight-upload [ABSOLUTE_RELEASE_DIRECTORY]
   Upload the signed archive as a TestFlight Internal Only build.
+  Defaults to the latest successful local archive.
   Uses the Apple account configured in Xcode. For unattended authentication,
   supply APPLE_API_KEY_PATH, APPLE_API_KEY_ID and APPLE_API_ISSUER_ID together.
   Only run after upload is authorized.
@@ -127,8 +129,8 @@ case "${1:-}" in
 
     [[ -z "$(git -C "$repo_root" status --porcelain -- apps/ios)" ]] ||
       fail "Commit the iOS app changes before archiving."
-    mkdir -p "$app_root/dist/testflight"
-    release="$(mktemp -d "$app_root/dist/testflight/build-$build_number.XXXXXXXX")"
+    mkdir -p "$release_root"
+    release="$(mktemp -d "$release_root/build-$build_number.XXXXXXXX")"
     work="$(mktemp -d "${TMPDIR:-/tmp}/empire-ios.XXXXXXXX")"
     trap 'rm -rf -- "$work"' EXIT
     printf 'Release directory: %s\n' "$release"
@@ -153,11 +155,28 @@ JS
 
     printf '%s\n' "$revision" > "$release/source-commit"
     printf '%s\n' "$team_id" > "$release/apple-team"
+    [[ -f "$release/Empire.xcarchive/Products/Applications/Empire.app/Info.plist" &&
+      -f "$release/Empire.xcarchive/Info.plist" ]] || fail "Xcode did not produce an Empire archive."
+    # Atomically publish the new default after the archive and metadata are ready.
+    node - "$release" "$release_root/latest" <<'JS'
+const fs = require('node:fs');
+const path = require('node:path');
+const [release, latest] = process.argv.slice(2);
+const link = path.join(release, '.latest-link');
+fs.symlinkSync(path.basename(release), link);
+fs.renameSync(link, latest);
+JS
     printf 'Archive: %s/Empire.xcarchive\n' "$release"
+    printf 'Default archive: %s/latest/Empire.xcarchive\n' "$release_root"
     ;;
   testflight-upload)
-    [[ "$#" == 2 && "$2" == /* ]] || fail "Provide the absolute release directory printed during archiving."
-    release="$2"
+    if [[ "$#" == 1 ]]; then
+      release="$(cd "$release_root/latest" 2>/dev/null && pwd -P)" ||
+        fail "No default archive. Run testflight:archive or pass an absolute release directory."
+    else
+      [[ "$#" == 2 && "$2" == /* ]] || fail "Provide the absolute release directory printed during archiving."
+      release="$(cd "$2" && pwd -P)" || fail "Release directory does not exist: $2"
+    fi
     archive="$release/Empire.xcarchive"
     [[ -f "$archive/Info.plist" && -f "$release/apple-team" && -f "$release/source-commit" ]] ||
       fail "An Empire release archive and its metadata are required."

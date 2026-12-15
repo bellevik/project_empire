@@ -66,14 +66,14 @@ The plan prints the Git revision and Xcode upload options without building or co
 npm --prefix apps/ios run testflight:archive
 ```
 
-The archive command requires the iOS app changes to be committed. It keeps `Empire.xcarchive`, its source commit, team ID and `archive.log` in the printed directory under `apps/ios/dist/testflight`. Its working copy and derived data are temporary. The simulator project retains its preview bundle ID.
+The archive command requires the iOS app changes to be committed. It keeps `Empire.xcarchive`, its source commit, team ID and `archive.log` in the printed release directory. Each successful archive updates the stable path `apps/ios/dist/testflight/latest/Empire.xcarchive`. Earlier releases and their logs remain available. A failed build leaves the previous default in place. The archive command uses a temporary working copy and derived data.
 
-After reviewing the archive and approving the upload, pass the absolute release directory printed during archiving. By default Xcode uses its configured Apple account. To use a team API key instead, provide all three environment variables `APPLE_API_KEY_PATH` (absolute path to the `.p8`), `APPLE_API_KEY_ID` and `APPLE_API_ISSUER_ID`.
+After reviewing the archive and approving the upload, run the upload command. It selects the latest successful archive automatically. Xcode uses its configured Apple account by default. To use a team API key, provide all three environment variables `APPLE_API_KEY_PATH` (absolute path to the `.p8`), `APPLE_API_KEY_ID` and `APPLE_API_ISSUER_ID`.
 
 ```sh
-npm --prefix apps/ios run testflight:upload -- /absolute/path/to/the/release-directory
+npm --prefix apps/ios run testflight:upload
 ```
 
-The upload keeps its Xcode options and log in a new `delivery.*` directory under that release. Check App Store Connect for processing and confirm the build is in the owner-only group. After an interrupted upload, check whether Apple received the build before retrying.
+To select an earlier release, pass its absolute directory after `--`. The upload keeps its Xcode options and log in a new `delivery.*` directory under the selected release. Check App Store Connect for processing and confirm the build is in the owner-only group. After an interrupted upload, check whether Apple received the build before retrying.
 
 The app currently has no Core transport, tokens, cache of live data, push delivery or action submissions. Build targets use synthetic data until those features are integrated. Apple signing, TestFlight upload, spending and external exposure require separate owner approval.
