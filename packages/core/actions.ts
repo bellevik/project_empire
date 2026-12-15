@@ -1,4 +1,4 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
 import contract from '../../docs/contracts/core.openapi.json' with { type: 'json' };
 import { routeRoutine } from '../intelligence-gateway/routine.ts';
@@ -10,6 +10,7 @@ type ActionInput = Schemas['ActionInput'];
 type DecisionInput = Schemas['ActionDecisionInput'];
 type Decision = Schemas['ActionDecision'];
 type Params = { actionId: string };
+export type ActionDecisionInput = DecisionInput;
 type ActionRow = {
   id: string;
   document: ActionInput;
@@ -19,11 +20,12 @@ type ActionRow = {
   checked_at: Date;
   latest_decision: Decision | null;
 };
-type DecisionResult = { status: 200 | 201; body: Decision } |
+export type DecisionResult = { status: 200 | 201; body: Decision } |
   { status: 400 | 404 | 409 | 410; body: { error: string } };
 
 const { ActionInput: inputSchema, ActionDecisionInput: decisionSchema, Event } = contract.components.schemas;
-const params = { type: 'object', required: ['actionId'], properties: { actionId: Event.properties.event_id } };
+export { decisionSchema };
+export const params = { type: 'object', required: ['actionId'], properties: { actionId: Event.properties.event_id } };
 const path = '/v1/actions';
 const actor = 'local-operator';
 const decisionReceipt = `document || jsonb_build_object(
@@ -50,7 +52,7 @@ function canonicalDestination(value: string) {
   return { host, url: `https://${host}${pathname}` };
 }
 
-function actionDestinations(values: string[]) {
+export function actionDestinations(values: string[]) {
   const allowed = new Map<string, string>();
   for (const value of values) {
     const destination = canonicalDestination(value);
@@ -60,7 +62,7 @@ function actionDestinations(values: string[]) {
   return allowed;
 }
 
-function statusOf(row: ActionRow): Action['status'] {
+export function statusOf(row: ActionRow): Action['status'] {
   const decision = row.latest_decision;
   if (decision?.decision === 'complete_manually') return 'completed';
   if (decision?.decision === 'reject') return 'rejected';
@@ -73,7 +75,7 @@ function statusOf(row: ActionRow): Action['status'] {
   return 'pending';
 }
 
-function presentAction(row: ActionRow, allowed: ReadonlyMap<string, string>): Action {
+export function presentAction(row: ActionRow, allowed: ReadonlyMap<string, string>): Action {
   const url = row.document.external_url ?? null;
   const external_host = allowed.get(url ?? '') ?? null;
   return {
@@ -82,12 +84,13 @@ function presentAction(row: ActionRow, allowed: ReadonlyMap<string, string>): Ac
   };
 }
 
-async function findAction(pool: Pool, actionId: string) {
+export async function findAction(pool: Pool, actionId: string) {
   const { rows: [row] } = await pool.query<ActionRow>(`${actionRows} WHERE action.id = $1`, [actionId]);
   return row;
 }
 
-async function recordDecision(pool: Pool, actionId: string, input: DecisionInput): Promise<DecisionResult> {
+export async function recordDecision(pool: Pool, actionId: string, input: DecisionInput,
+  provenance = 'core-actions'): Promise<DecisionResult> {
   const client = await pool.connect();
   let committed = false;
   try {
@@ -137,13 +140,13 @@ async function recordDecision(pool: Pool, actionId: string, input: DecisionInput
       ), audited AS (
         INSERT INTO empire_core.audit_events
           (action, project_id, actor, action_id, action_decision_id, provenance)
-        SELECT 'action.' || recorded.decision, actions.project_id, $5, action_id, decision_id, 'core-actions'
+        SELECT 'action.' || recorded.decision, actions.project_id, $5, action_id, decision_id, $8
         FROM recorded JOIN empire_core.actions ON actions.id = recorded.action_id
       )
       SELECT (SELECT ${decisionReceipt} FROM recorded) AS receipt, decided_at
       FROM checked
     `, [actionId, input.decision_id, input, row.deadline_at, actor,
-      input.decision === 'approve' ? row.approval_expires_at : null, deferUntil]);
+      input.decision === 'approve' ? row.approval_expires_at : null, deferUntil, provenance]);
     if (!saved.receipt) {
       if (saved.decided_at >= row.deadline_at) return { status: 410, body: { error: 'action_expired' } };
       if (input.decision === 'approve') return { status: 410, body: { error: 'action_approval_expired' } };
@@ -160,6 +163,31 @@ async function recordDecision(pool: Pool, actionId: string, input: DecisionInput
       client.release();
     }
   }
+}
+
+export async function listActions(pool: Pool, allowed: ReadonlyMap<string, string>, log: FastifyBaseLogger) {
+  const { rows } = await pool.query<ActionRow>(`${actionRows} ORDER BY action.created_at DESC, action.id`);
+  const entries = rows.map((row) => {
+    const action = presentAction(row, allowed);
+    const awaitingApproval = (action.status === 'pending' || action.status === 'research_requested') &&
+      row.approval_expires_at !== null && row.checked_at < row.approval_expires_at;
+    const critical = action.risk === 'critical' && action.status === 'pending';
+    return { action, rank: critical ? 2 : awaitingApproval ? 1 : 0, awaitingApproval };
+  });
+  if (entries.some(({ awaitingApproval }) => awaitingApproval)) {
+    const gateway = await routeRoutine({ requires_approval: true });
+    log.info({ gateway, task: 'actions.triage' }, 'Action Center priority advice');
+    if (gateway.outcome === 'accepted') entries.sort((a, b) => b.rank - a.rank);
+  }
+  return entries.map(({ action }) => action);
+}
+
+export function invalidDecisionDetails(input: DecisionInput) {
+  const defers = input.decision === 'defer';
+  const completes = input.decision === 'complete_manually';
+  return defers !== (input.defer_until !== undefined) || (defers && !Number.isFinite(Date.parse(input.defer_until!))) ||
+    completes !== (input.completion_evidence_reference !== undefined) ||
+    (!completes && input.actual_minutes !== undefined);
 }
 
 export function registerActionRoutes(app: FastifyInstance, pool: Pool, destinations: string[]) {
@@ -215,20 +243,8 @@ export function registerActionRoutes(app: FastifyInstance, pool: Pool, destinati
   });
 
   app.get(path, async (request, reply) => {
-    const { rows } = await pool.query<ActionRow>(`${actionRows} ORDER BY action.created_at DESC, action.id`);
-    const entries = rows.map((row) => {
-      const action = presentAction(row, allowed);
-      const awaitingApproval = (action.status === 'pending' || action.status === 'research_requested') &&
-        row.approval_expires_at !== null && row.checked_at < row.approval_expires_at;
-      const critical = action.risk === 'critical' && action.status === 'pending';
-      return { action, rank: critical ? 2 : awaitingApproval ? 1 : 0, awaitingApproval };
-    });
-    if (entries.some(({ awaitingApproval }) => awaitingApproval)) {
-      const gateway = await routeRoutine({ requires_approval: true });
-      request.log.info({ gateway, task: 'actions.triage' }, 'Action Center priority advice');
-      if (gateway.outcome === 'accepted') entries.sort((a, b) => b.rank - a.rank);
-    }
-    return reply.header('Cache-Control', 'no-store').send({ actions: entries.map(({ action }) => action) });
+    const actions = await listActions(pool, allowed, request.log);
+    return reply.header('Cache-Control', 'no-store').send({ actions });
   });
 
   app.get<{ Params: Params }>(`${path}/:actionId`, { schema: { params } }, async (request, reply) => {
@@ -252,13 +268,7 @@ export function registerActionRoutes(app: FastifyInstance, pool: Pool, destinati
     schema: { params, body: decisionSchema },
   }, async (request, reply) => {
     const input = request.body;
-    const defers = input.decision === 'defer';
-    const completes = input.decision === 'complete_manually';
-    if (defers !== (input.defer_until !== undefined) || (defers && !Number.isFinite(Date.parse(input.defer_until!))) ||
-      completes !== (input.completion_evidence_reference !== undefined) ||
-      (!completes && input.actual_minutes !== undefined)) {
-      return reply.code(400).send({ error: 'action_invalid_decision_details' });
-    }
+    if (invalidDecisionDetails(input)) return reply.code(400).send({ error: 'action_invalid_decision_details' });
     const result = await recordDecision(pool, request.params.actionId, input);
     return reply.header('Cache-Control', 'no-store').code(result.status).send(result.body);
   });

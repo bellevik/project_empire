@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { generateKeyPairSync, randomBytes, randomUUID, sign } from 'node:crypto';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import { Pool } from 'pg';
 import { buildApp } from '../../packages/core/app.ts';
 import { migrate } from '../../packages/core/migrate.ts';
-import { buildMobileApp } from '../../packages/core/mobile.ts';
+import { approvalMessage, buildMobileApp } from '../../packages/core/mobile.ts';
+import { createCoreClient } from '../../packages/project-sdk/client.ts';
 
 const cellular = process.argv[2] === '--cellular';
 if (process.argv.length > 2 && (!cellular || process.argv.length > 3)) {
@@ -46,6 +47,7 @@ let serve: ReturnType<typeof spawn> | undefined;
 const pool = new Pool(config);
 const core = buildApp(pool, token, cellular);
 const mobile = buildMobileApp(core, pool, Date.now, cellular);
+const minutesFromNow = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
 try {
   await writeFile(join(scratch, 'core-token'), token + '\n', { mode: 0o600 });
   await writeFile(join(scratch, 'postgres-password'), password + '\n', { mode: 0o600 });
@@ -80,6 +82,83 @@ try {
   assert.equal((await fetch(operatorUrl + paths.pairing, { method: 'DELETE', headers: owner })).status, 204);
   assert.equal((await fetch(mobileUrl + paths.dashboard, { headers })).status, 401);
   console.log('Loopback verified: paired dashboard read, operator isolation, mutation denied, and revocation.');
+
+  // Synthetic actions reach Core the same way a project's would: an event, then an operator proposal.
+  const sdk = createCoreClient(token, operatorUrl);
+  const scoped = createCoreClient((await sdk.rotateProjectCredential(project.id)).token, operatorUrl);
+  const propose = async (title: string, approvalMinutes: number, amountMinor: string | null) => {
+    const event_id = randomUUID();
+    await scoped.sendEvent({ project_id: project.id, event_id, schema_version: 1, type: 'job.completed',
+      occurred_at: new Date().toISOString(), correlation_id: randomUUID(),
+      payload: { job_id: randomUUID(), result: 'failed', duration_ms: 10 } });
+    return sdk.createAction({ project_id: project.id, source_event_id: event_id, title,
+      reason: 'Synthetic action for P04 sensitive-action verification.', evidence_references: ['synthetic:p04-drill'],
+      estimated_minutes: 2, deadline_at: minutesFromNow(30), risk: 'high', instructions: 'Synthetic. No external step.',
+      amount: amountMinor === null ? null : { amount_minor: amountMinor, currency: 'SEK' },
+      approval: { scope: `${title} (synthetic only)`, expires_at: minutesFromNow(approvalMinutes) } });
+  };
+  const device = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const { x, y } = device.publicKey.export({ format: 'jwk' });
+  const device_key = Buffer.concat([Buffer.of(4), Buffer.from(x!, 'base64url'), Buffer.from(y!, 'base64url')]).toString('base64url');
+  const pairApproval = async () => {
+    const { token: approvalCode } = await (await fetch(operatorUrl + paths.pairing, { method: 'POST', headers: owner })).json();
+    const response = await fetch(mobileUrl + paths.session, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: approvalCode, device_key }),
+    });
+    assert.equal(response.status, 201);
+    const body = await response.json();
+    assert.equal(body.approvals, true);
+    return { authorization: `Bearer ${body.token}`, 'content-type': 'application/json' };
+  };
+  const decide = (auth: Record<string, string>, actionId: string, body: object) =>
+    fetch(`${mobileUrl}/v1/mobile/actions/${actionId}/decisions`, { method: 'POST', headers: auth, body: JSON.stringify(body) });
+  const signedApproval = async (auth: Record<string, string>, actionId: string) => {
+    const decision_id = randomUUID();
+    const issued = await fetch(`${mobileUrl}/v1/mobile/actions/${actionId}/approval-challenge`, {
+      method: 'POST', headers: auth, body: JSON.stringify({ decision_id }) });
+    assert.equal(issued.status, 201);
+    const { challenge } = await issued.json();
+    const signature = sign('sha256', approvalMessage(challenge, actionId, decision_id),
+      { key: device.privateKey, dsaEncoding: 'der' }).toString('base64url');
+    return { decision_id, decision: 'approve', signature };
+  };
+  const approved = await propose('Approve synthetic spend', 20, '12500');
+  const brief = await propose('Approval expires before decision', 0.05, null);
+  const rejected = await propose('Reject synthetic proposal', 20, null);
+  const auth = await pairApproval();
+  const listed = await (await fetch(mobileUrl + '/v1/mobile/actions', { headers: auth })).json();
+  assert.equal(listed.approvals, true);
+  assert.ok(listed.actions.some(({ action_id }: { action_id: string }) => action_id === approved.action_id));
+  const unsigned = await decide(auth, approved.action_id, { decision_id: randomUUID(), decision: 'approve' });
+  assert.equal(unsigned.status, 403);
+  const approval = await signedApproval(auth, approved.action_id);
+  assert.equal((await decide(auth, approved.action_id, approval)).status, 201);
+  assert.equal((await decide(auth, approved.action_id, approval)).status, 403);
+  const current = await fetch(`${operatorUrl}/v1/actions/${approved.action_id}/approval`, { headers: owner });
+  assert.equal(current.status, 200);
+  assert.deepEqual((await current.json()).amount, { amount_minor: '12500', currency: 'SEK' });
+  await setTimeout(3_500);
+  const late = await signedApproval(auth, brief.action_id);
+  assert.equal((await decide(auth, brief.action_id, late)).status, 410);
+  assert.equal((await decide(auth, rejected.action_id, { decision_id: randomUUID(), decision: 'reject' })).status, 201);
+  const { rows: audit } = await pool.query<{ action: string; provenance: string }>(`
+    SELECT action, provenance FROM empire_core.audit_events WHERE provenance LIKE 'core-mobile%' ORDER BY id
+  `);
+  assert.deepEqual(audit, [
+    { action: 'action.approve', provenance: 'core-mobile-touch-id' },
+    { action: 'action.reject', provenance: 'core-mobile' },
+  ]);
+  const revokedApproval = await signedApproval(auth, rejected.action_id);
+  assert.equal((await fetch(operatorUrl + paths.pairing, { method: 'DELETE', headers: owner })).status, 204);
+  assert.equal((await decide(auth, rejected.action_id, revokedApproval)).status, 401);
+  console.log('Loopback verified: signed approval, replay and unsigned denial, expired approval, audited rejection, revocation.');
+  if (cellular) {
+    for (const [title, amount] of [['Approve a synthetic 125 SEK test spend', '12500'], ['Decline a synthetic proposal', null],
+      ['Approve a synthetic zero-cost step', null]] as const) {
+      await propose(title, 25, amount);
+    }
+    console.log('Three synthetic actions are ready for the phone check.');
+  }
 
   if (cellular && !stop.signal.aborted) {
     assert.deepEqual(serveStatus(), {});

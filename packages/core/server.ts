@@ -7,7 +7,7 @@ const token = readCoreToken();
 const actionDestinations = (process.env.EMPIRE_ACTION_DESTINATIONS ?? '').split(/\s+/).filter(Boolean);
 const pool = new Pool({ ...databaseConfig(), max: 5 });
 const app = buildApp(pool, token, true, actionDestinations);
-const mobile = process.env.EMPIRE_MOBILE_ENABLED === '1' ? buildMobileApp(app, pool, Date.now, true) : undefined;
+const mobile = process.env.EMPIRE_MOBILE_ENABLED === '1' ? buildMobileApp(app, pool, Date.now, true, actionDestinations) : undefined;
 
 async function close() {
   try {

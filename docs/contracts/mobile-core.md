@@ -1,18 +1,33 @@
 # Mobile Core API
 
-The mobile API is opt-in. Start Core with `EMPIRE_MOBILE_ENABLED=1` to open a second IPv4 loopback listener on port 4311. Private HTTPS may target port 4311 through the existing iPhone-only Tailscale grant. The Core operator API stays on port 4310. The mobile listener does not register Core’s operator, project, action, or financial routes.
+The mobile API is opt-in. Start Core with `EMPIRE_MOBILE_ENABLED=1` to open a second IPv4 loopback listener on port 4311. Private HTTPS may target port 4311 through the existing iPhone-only Tailscale grant. The Core operator API stays on port 4310. The mobile listener does not register Core’s operator, project, or financial routes. It exposes a narrow view of the Action Center and records owner decisions through the same workflow as the operator API.
 
 | Listener | Method and path | Credential | Result |
 |---|---|---|---|
 | Operator | `POST /v1/mobile/pairing` | Core operator bearer | `201` with `token` and `expires_at`. Replaces any unused pairing code. |
 | Operator | `DELETE /v1/mobile/pairing` | Core operator bearer | `204`. Invalidates the code and current session. |
-| Mobile | `POST /v1/mobile/session` | JSON body with `code` | `201` with `token` and `expires_at`. Consumes the code and replaces any prior session. |
+| Mobile | `POST /v1/mobile/session` | JSON body with `code` and optional `device_key` | `201` with `token`, `expires_at` and `approvals`. Consumes the code and replaces any prior session. `approvals` is true only when a valid device key was registered. |
 | Mobile | `GET /v1/mobile/dashboard` | Mobile bearer | `200` with `captured_at`, `core_status: "reachable"`, and `projects`. Each project exposes only `id`, `name`, and the registry lifecycle `status`. |
+| Mobile | `GET /v1/mobile/actions` | Mobile bearer | `200` with `captured_at`, `approvals`, and up to 50 open actions. Closed and expired actions are omitted. |
+| Mobile | `POST /v1/mobile/actions/{action_id}/approval-challenge` | Mobile bearer, JSON body with `decision_id` | `201` with `challenge` and `expires_at`. Requires a registered device key, otherwise `403`. Replaces any outstanding challenge. |
+| Mobile | `POST /v1/mobile/actions/{action_id}/decisions` | Mobile bearer, `ActionDecisionInput`, and `signature` for approvals | The Action Center decision result. A missing, wrong, reused, expired or mismatched approval signature returns `403`. |
 | Mobile | `DELETE /v1/mobile/session` | Mobile bearer | `204`. Revokes that session. |
 
 Timestamps are UTC ISO 8601 strings. Random credentials contain 256 bits and use unpadded base64url. The code expires after five minutes. The device session expires after fifteen minutes and cannot refresh itself. Core stores only digests, in memory. Restarting Core invalidates both credentials. Missing, expired, used or revoked credentials return `401`; invalid JSON returns `400`. Mobile responses and operator pairing responses use `Cache-Control: no-store`. The app uses device-only Keychain storage, sends credentials only to the entered Tailscale HTTPS hostname, and rejects redirects.
 
-The status describes successful access to the project registry. Live financial information, approvals and command execution are outside this API.
+The status describes successful access to the project registry. Live financial information and command execution are outside this API.
+
+## Sensitive-action confirmation
+
+Every approval requires a fresh signature from a P-256 key held in the device’s Secure Enclave. Reject, defer, request research and manual completion do not. Only an approval grants authority to a project. The app creates a new key at each pairing, whose private key is usable only after Touch ID with the currently enrolled fingerprints, and sends its public key as `device_key`: the 65-byte uncompressed X9.63 point, in unpadded base64url. Core keeps the key with the session, in memory.
+
+To approve, the app requests a challenge for the action and a new `decision_id`. The challenge contains 256 random bits, expires after 60 seconds and belongs to that session, action and decision. The app shows Touch ID with the action title and any amount, then signs these UTF-8 bytes with ECDSA P-256 SHA-256 and sends the DER signature in unpadded base64url:
+
+```
+empire-mobile-approval-v1\n{challenge}\n{action_id}\n{decision_id}\napprove
+```
+
+Core consumes the challenge before it verifies the signature, so each challenge admits one attempt. Signature failures return `403`, which leaves the session in place. Action documents are append-only, so the action ID fixes the title, amount and scope the owner approved. The decision then passes through the Action Center workflow, which enforces the deadline, approval expiry, idempotency and audit. Audit events record `core-mobile-touch-id` for signed approvals and `core-mobile` for other mobile decisions. Approvals require a live connection; the app disables them offline.
 
 On iOS, the client stores the latest successful dashboard and its original Core timestamp in an atomic, device-protected application-support file excluded from backups. This local display copy contains no credentials. It can be read offline or after ordinary session expiry. A received Core `401`, successful session revocation in Settings, or pairing with a different Core hostname clears the saved snapshot. The user can also clear it in Settings. A revocation made while the phone is disconnected takes effect on the server immediately and clears the local copy when the app next receives a rejection.
 

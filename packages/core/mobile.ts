@@ -1,12 +1,26 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, createPublicKey, randomBytes, timingSafeEqual, verify } from 'node:crypto';
+import type { KeyObject } from 'node:crypto';
 import Fastify from 'fastify';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Pool } from 'pg';
+import {
+  actionDestinations, decisionSchema, findAction, invalidDecisionDetails, listActions, params, recordDecision,
+} from './actions.ts';
+import type { ActionDecisionInput } from './actions.ts';
 
 const pairingLifetime = 5 * 60_000;
 const sessionLifetime = 15 * 60_000;
+const challengeLifetime = 60_000;
 const credentialFormat = /^[A-Za-z0-9_-]{43}$/;
+// An uncompressed P-256 point (65 bytes) and a DER ECDSA signature (at most 72 bytes), unpadded base64url.
+const deviceKeyFormat = /^[A-Za-z0-9_-]{87}$/;
+const signatureFormat = /^[A-Za-z0-9_-]{8,96}$/;
+const openStatuses = new Set(['pending', 'deferred', 'research_requested', 'approved', 'approval_expired']);
 const digest = (token: string) => createHash('sha256').update(token).digest();
+
+type Session = { digest: Buffer; expiresAt: number; deviceKey?: KeyObject };
+type Challenge = { session: Session; actionId: string; decisionId: string; value: string; expiresAt: number };
+type MobileDecision = ActionDecisionInput & { signature?: string };
 
 function issue(now: number, lifetime: number) {
   const token = randomBytes(32).toString('base64url');
@@ -21,21 +35,44 @@ function unauthorized(reply: FastifyReply) {
   return reply.header('WWW-Authenticate', 'Bearer').code(401).send({ error: 'unauthorized' });
 }
 
-export function buildMobileApp(operator: FastifyInstance, pool: Pool, now = Date.now, logging = false) {
+/** The exact bytes the device signs for one approval. Core never accepts a signature over anything else. */
+export function approvalMessage(challenge: string, actionId: string, decisionId: string) {
+  return Buffer.from(`empire-mobile-approval-v1\n${challenge}\n${actionId}\n${decisionId}\napprove`, 'utf8');
+}
+
+function deviceKeyFrom(encoded: string) {
+  const point = Buffer.from(encoded, 'base64url');
+  if (point.length !== 65 || point[0] !== 0x04) return undefined;
+  try {
+    return createPublicKey({
+      format: 'jwk',
+      key: { kty: 'EC', crv: 'P-256', x: point.subarray(1, 33).toString('base64url'), y: point.subarray(33).toString('base64url') },
+    });
+  } catch {
+    return undefined;
+  }
+}
+
+export function buildMobileApp(operator: FastifyInstance, pool: Pool, now = Date.now, logging = false,
+  destinations: string[] = []) {
+  const allowed = actionDestinations(destinations);
   const app = Fastify({
-    bodyLimit: 1024,
+    bodyLimit: 4096,
     logger: logging && {
       serializers: { req: (request: FastifyRequest) => ({ method: request.method, url: request.url.split('?')[0] }) },
     },
+    ajv: { customOptions: { coerceTypes: false, removeAdditional: false } },
   });
   let pairing: ReturnType<typeof issue>['state'] | undefined;
-  let session: typeof pairing;
+  let session: Session | undefined;
+  let challenge: Challenge | undefined;
   function authorizedSession(request: FastifyRequest) {
     const bearer = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(request.headers.authorization ?? '')?.[1];
     if (session && session.expiresAt > now() && bearer && timingSafeEqual(session.digest, digest(bearer))) {
       return session;
     }
   }
+  const current = (lease: Session) => lease === session && lease.expiresAt > now();
   app.addHook('onRequest', async (_request, reply) => {
     reply.header('Cache-Control', 'no-store');
   });
@@ -52,27 +89,32 @@ export function buildMobileApp(operator: FastifyInstance, pool: Pool, now = Date
     return reply.header('Cache-Control', 'no-store').code(201).send(issued.response);
   });
   operator.delete('/v1/mobile/pairing', async (_request, reply) => {
-    pairing = session = undefined;
+    pairing = session = challenge = undefined;
     return reply.header('Cache-Control', 'no-store').code(204).send();
   });
 
-  app.post<{ Body: { code: string } }>('/v1/mobile/session', {
+  app.post<{ Body: { code: string; device_key?: string } }>('/v1/mobile/session', {
     schema: { body: {
       type: 'object', additionalProperties: false, required: ['code'],
-      properties: { code: { type: 'string', pattern: credentialFormat.source } },
+      properties: {
+        code: { type: 'string', pattern: credentialFormat.source },
+        device_key: { type: 'string', pattern: deviceKeyFormat.source },
+      },
     } },
   }, async (request, reply) => {
+    const deviceKey = request.body.device_key === undefined ? undefined : deviceKeyFrom(request.body.device_key);
+    if (request.body.device_key !== undefined && !deviceKey) return reply.code(400).send({ error: 'invalid_device_key' });
     if (!pairing || pairing.expiresAt <= now() || !timingSafeEqual(pairing.digest, digest(request.body.code))) {
       return unauthorized(reply);
     }
-    pairing = undefined;
+    pairing = challenge = undefined;
     const issued = issue(now(), sessionLifetime);
-    session = issued.state;
-    return reply.code(201).send(issued.response);
+    session = { ...issued.state, deviceKey };
+    return reply.code(201).send({ ...issued.response, approvals: deviceKey !== undefined });
   });
   app.delete('/v1/mobile/session', async (request, reply) => {
     if (!authorizedSession(request)) return unauthorized(reply);
-    session = undefined;
+    session = challenge = undefined;
     return reply.code(204).send();
   });
   app.get('/v1/mobile/dashboard', { exposeHeadRoute: false }, async (request, reply) => {
@@ -81,9 +123,81 @@ export function buildMobileApp(operator: FastifyInstance, pool: Pool, now = Date
     const { rows } = await pool.query<{ id: string; name: string; status: string }>(`
       SELECT id, name, lifecycle_state AS status FROM empire_core.projects ORDER BY id COLLATE "C"
     `);
-    if (lease !== session || lease.expiresAt <= now()) return unauthorized(reply);
+    if (!current(lease)) return unauthorized(reply);
     request.log.info({ tailnet: typeof request.headers['tailscale-user-login'] === 'string' }, 'Mobile dashboard read');
     return { captured_at: new Date(now()).toISOString(), core_status: 'reachable', projects: rows };
+  });
+
+  app.get('/v1/mobile/actions', { exposeHeadRoute: false }, async (request, reply) => {
+    const lease = authorizedSession(request);
+    if (!lease) return unauthorized(reply);
+    const actions = await listActions(pool, allowed, request.log);
+    if (!current(lease)) return unauthorized(reply);
+    return {
+      captured_at: new Date(now()).toISOString(),
+      approvals: lease.deviceKey !== undefined,
+      actions: actions.filter(({ status }) => openStatuses.has(status)).slice(0, 50).map((action) => ({
+        action_id: action.action_id, project_id: action.project_id, title: action.title, reason: action.reason,
+        instructions: action.instructions, evidence_references: action.evidence_references,
+        estimated_minutes: action.estimated_minutes, risk: action.risk, amount: action.amount ?? null,
+        deadline_at: action.deadline_at, approval: action.approval ?? null, status: action.status,
+        external_host: action.external_host, external_url: action.external_url ?? null,
+      })),
+    };
+  });
+
+  app.post<{ Params: { actionId: string }; Body: { decision_id: string } }>(
+    '/v1/mobile/actions/:actionId/approval-challenge', {
+      schema: { params, body: {
+        type: 'object', additionalProperties: false, required: ['decision_id'],
+        properties: { decision_id: decisionSchema.properties.decision_id },
+      } },
+    }, async (request, reply) => {
+      const lease = authorizedSession(request);
+      if (!lease) return unauthorized(reply);
+      if (!lease.deviceKey) return reply.code(403).send({ error: 'approval_key_missing' });
+      const row = await findAction(pool, request.params.actionId);
+      if (!current(lease)) return unauthorized(reply);
+      if (!row) return reply.code(404).send({ error: 'action_not_found' });
+      const value = randomBytes(32).toString('base64url');
+      const expiresAt = now() + challengeLifetime;
+      challenge = { session: lease, actionId: row.id, decisionId: request.body.decision_id, value, expiresAt };
+      return reply.code(201).send({ challenge: value, expires_at: new Date(expiresAt).toISOString() });
+    });
+
+  app.post<{ Params: { actionId: string }; Body: MobileDecision }>('/v1/mobile/actions/:actionId/decisions', {
+    schema: { params, body: {
+      ...decisionSchema,
+      properties: { ...decisionSchema.properties, signature: { type: 'string', pattern: signatureFormat.source } },
+    } },
+  }, async (request, reply) => {
+    const lease = authorizedSession(request);
+    if (!lease) return unauthorized(reply);
+    const { signature, ...input } = request.body;
+    const { actionId } = request.params;
+    if (invalidDecisionDetails(input) || (input.decision !== 'approve' && signature !== undefined)) {
+      return reply.code(400).send({ error: 'action_invalid_decision_details' });
+    }
+    let provenance = 'core-mobile';
+    if (input.decision === 'approve') {
+      // Consume the challenge before verifying, so every challenge admits at most one attempt.
+      const pending = challenge;
+      challenge = undefined;
+      const valid = signature !== undefined && lease.deviceKey !== undefined && pending !== undefined &&
+        pending.session === lease && pending.expiresAt > now() && pending.actionId === actionId &&
+        pending.decisionId === input.decision_id &&
+        verify('sha256', approvalMessage(pending.value, actionId, input.decision_id),
+          { key: lease.deviceKey, dsaEncoding: 'der' }, Buffer.from(signature, 'base64url'));
+      if (!valid) {
+        request.log.warn({ action: actionId }, 'Mobile approval signature rejected');
+        return reply.code(403).send({ error: 'approval_signature_invalid' });
+      }
+      provenance = 'core-mobile-touch-id';
+    }
+    if (!current(lease)) return unauthorized(reply);
+    const result = await recordDecision(pool, actionId, input, provenance);
+    request.log.info({ action: actionId, decision: input.decision, status: result.status }, 'Mobile action decision');
+    return reply.code(result.status).send(result.body);
   });
   return app;
 }
