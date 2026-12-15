@@ -6,7 +6,7 @@ The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the so
 
 G1 is complete. Continue the private Expo iOS MVP in `apps/ios` on `codex/g0-foundation`. The Codex-inspired icon dock and Uomi-inspired neumorphic theme are implemented at `9150b97`. The Uomi reference is under the Git-ignored `.temp/uomi/`. The unsigned Duo simulator verified both poses, detail navigation across unfolding, and offline preview restoration. The dedicated simulator is shut down. [Task evidence](P04-01.md#icon-dock-and-neumorphic-theme)
 
-App Store Connect accepted the redesigned build `0.1.0 (2)` as Internal Only and reported processing. The next check is availability in the owner-only group, then installation and navigation on both physical Duo displays. Continue with local synthetic data at 0 SEK. Keep router settings unchanged and Codex dispatch manual. The owner handles Apple signing prompts. Obtain owner approval before future Apple signing, TestFlight uploads, new spending, or external exposure. [Build 2 evidence](P04-01.md#testflight-build-2)
+The owner confirmed the physical Duo design check for TestFlight build `0.1.0 (2)`. Next, design a scoped, read-only Core session for iOS and last-known caching for live data. Real cellular access, authentication and live-data offline behavior are pending. Keep router settings unchanged and Codex dispatch manual. The owner handles Apple signing prompts. Obtain owner approval before future Apple signing, TestFlight uploads, new spending, or external exposure. [Build 2 evidence](P04-01.md#testflight-build-2)
 
 ## G2 and first experiment decisions
 
@@ -16,9 +16,9 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Last verified
 
-- [P04-01](P04-01.md#testflight-build-2) records the signed build 2 archive and successful Internal Only upload. Processing completion and physical installation remain unverified.
+- [P04-01](P04-01.md#testflight-build-2) records the owner-confirmed physical Duo design check on TestFlight build 2.
 
-- [P04-01](P04-01.md#icon-dock-and-neumorphic-theme) records the redesigned right-side icon dock, revised light and dark surfaces, and simulator checks. Captures are under `apps/ios/.expo/`. Physical verification through private TestFlight remains open.
+- [P04-01](P04-01.md#icon-dock-and-neumorphic-theme) records the redesigned right-side icon dock, revised light and dark surfaces, and simulator checks. Captures are under `apps/ios/.expo/`.
 
 - [P04-01](P04-01.md#testflight-export-compliance) records the owner-reported App Store Connect encryption prompt for build 1. The owner can select **None of the algorithms mentioned above**, then check the owner-only group and install on the iPhone Duo. An offline Expo prebuild verified `ITSAppUsesNonExemptEncryption=false` for future archives. Device verification is pending.
 
@@ -113,7 +113,7 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Open items
 
-- Continue [P04-01](P04-01.md) with physical-device verification described above, then continue mobile sessions and live-data caching. P05-02 and P19-02 still follow P04-01. [P20-03](P20-03.md) still needs lost-device evidence.
+- Continue [P04-01](P04-01.md) with a read-only mobile session and live-data caching. P05-02 and P19-02 still follow P04-01. [P20-03](P20-03.md) still needs lost-device evidence.
 - Scheduled backups remain pending exact scope, verification of the long-lived job account's restricted permissions, archive retention, and a client check under the intended job identity with the graphical session closed. [Recovery runbook](../docs/runbooks/recovery.md#credential-setup-for-unattended-nas-backups).
 - The Foundation desk test is stopped. P14-01 needs a passing approved experiment and separate prototype approval.
 - P16-02 needs explicit real dispatch approval, authorized subscription access and a verified usage and reset snapshot. P07-01 needs the owner-designated existing repository or redacted contract.
