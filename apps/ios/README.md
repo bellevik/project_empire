@@ -29,7 +29,7 @@ Install `dist/simulator/Build/Products/Release-iphonesimulator/Empire.app` on a 
 
 ## App icon
 
-`scripts/generate-icon.mjs` draws the teal crown and writes `assets/brand/empire-icon.svg` with the light, dark and tinted 1024 px iOS icons in `assets/images/`. To change the icon, edit the geometry or palette in the script and run `npm run generate:icon`. Then review the PNGs and commit them. Never edit the PNGs by hand. Rendering needs `rsvg-convert` from `brew install librsvg`. An offline Expo prebuild on 15 December 2026 produced an `AppIcon` set with all three appearances. The physical Duo check is pending TestFlight build 8.
+`scripts/generate-icon.mjs` draws the teal honeycomb: seven tiled hexagons, with Core as the bright centre cell and writes `assets/brand/empire-icon.svg` with the light, dark and tinted 1024 px iOS icons in `assets/images/`. To change the icon, edit the geometry or palette in the script and run `npm run generate:icon`. Then review the PNGs and commit them. Never edit the PNGs by hand. Rendering needs `rsvg-convert` from `brew install librsvg`. An offline Expo prebuild on 15 December 2026 produced an `AppIcon` set with all three appearances. The physical Duo check is pending TestFlight build 8.
 
 ## Owner-only TestFlight release
 

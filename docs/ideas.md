@@ -16,7 +16,7 @@ This file keeps the owner’s ideas until someone decides what to do with them. 
 
 ## Promoted
 
-- **2026-12-15 · Generated app icon** → [P04-02](../plan.yaml). The owner chose a teal crown, shipping in TestFlight build 8.
+- **2026-12-15 · Generated app icon** → [P04-02](../plan.yaml). The owner chose a teal honeycomb of seven tiled cells over a crown. It ships in the next TestFlight build.
 
 ## Dropped
 

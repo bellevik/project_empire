@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Generates every Empire app icon from one geometric source. Change the geometry or palette here,
+// Generates every Empire app icon, a honeycomb of seven cells, from one geometric source. Change the geometry or palette here,
 // run `npm run generate:icon`, and review the SVG and PNGs. Never edit the exported PNGs by hand.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -13,26 +13,40 @@ const imageDirectory = resolve(appRoot, 'assets/images');
 
 // Taken from theme.ts: the light accent teal and the dark-mode accent and surfaces.
 const palette = {
-  light: { backgroundStart: '#1E8A7E', backgroundEnd: '#0E554E', crown: '#F4FBFA', jewel: '#FFFFFF', shadow: '#073A35' },
-  dark: { backgroundStart: '#223034', backgroundEnd: '#121A1D', crown: '#89DDD1', jewel: '#C9F2EC', shadow: '#000000' },
-  tinted: { backgroundStart: '#000000', backgroundEnd: '#000000', crown: '#FFFFFF', jewel: '#FFFFFF', shadow: null },
+  light: { backgroundStart: '#1E8A7E', backgroundEnd: '#0E554E', cell: '#F4FBFA', shadow: '#073A35' },
+  dark: { backgroundStart: '#223034', backgroundEnd: '#121A1D', cell: '#89DDD1', shadow: '#000000' },
+  tinted: { backgroundStart: '#000000', backgroundEnd: '#000000', cell: '#FFFFFF', shadow: null },
 };
 
-function crown(color, jewel) {
-  // Three points rise from a body, with a separate band below. Round joins soften every corner.
-  return `
-  <path d="M272 604 L236 352 L398 476 L512 290 L626 476 L788 352 L752 604 Z"
-    fill="${color}" stroke="${color}" stroke-width="44" stroke-linejoin="round"/>
-  <circle cx="236" cy="322" r="46" fill="${jewel}"/>
-  <circle cx="512" cy="252" r="52" fill="${jewel}"/>
-  <circle cx="788" cy="322" r="46" fill="${jewel}"/>
-  <rect x="254" y="668" width="516" height="96" rx="34" fill="${color}"/>`;
+// Seven flat-topped hexagons tile like a honeycomb: neighbours share whole edges, so only an even
+// seam separates them. The centre cell is Core; the ring is the independent projects around it.
+const radius = 112;
+const seam = 18;
+const centre = 512;
+const cells = [[0, 0], ...Array.from({ length: 6 }, (_, index) => {
+  const angle = Math.PI / 6 + index * Math.PI / 3;
+  return [Math.sqrt(3) * radius * Math.cos(angle), Math.sqrt(3) * radius * Math.sin(angle)];
+})];
+// The ring alternates two strengths so the cells read individually at small sizes.
+const strength = [1, 0.78, 0.56, 0.78, 0.56, 0.78, 0.56];
+
+function hexagon(x, y) {
+  const inset = radius - seam / Math.sqrt(3);
+  return Array.from({ length: 6 }, (_, index) => {
+    const angle = index * Math.PI / 3;
+    return `${(centre + x + inset * Math.cos(angle)).toFixed(2)},${(centre + y + inset * Math.sin(angle)).toFixed(2)}`;
+  }).join(' ');
+}
+
+function comb(color, opacities) {
+  return cells.map(([x, y], index) =>
+    `<polygon points="${hexagon(x, y)}" fill="${color}" opacity="${opacities[index]}" />`).join('\n  ');
 }
 
 function iconSvg(theme) {
   const colors = palette[theme];
   const shadow = colors.shadow
-    ? `<g transform="translate(0 18)" opacity="0.28">${crown(colors.shadow, colors.shadow)}</g>`
+    ? `<g transform="translate(0 16)" opacity="0.3">${comb(colors.shadow, strength.map(() => 1))}</g>`
     : '';
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -44,7 +58,7 @@ function iconSvg(theme) {
   </defs>
   <rect width="1024" height="1024" fill="url(#background)"/>
   ${shadow}
-  ${crown(colors.crown, colors.jewel)}
+  ${comb(colors.cell, strength)}
 </svg>
 `;
 }
