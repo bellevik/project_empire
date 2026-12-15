@@ -6,7 +6,7 @@ The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the so
 
 G1 is complete. Continue the private Expo iOS MVP in `apps/ios` on `codex/g0-foundation`. The Codex-inspired icon dock and Uomi-inspired neumorphic theme are implemented at `9150b97`. The Uomi reference is under the Git-ignored `.temp/uomi/`. The unsigned Duo simulator verified both poses, detail navigation across unfolding, and offline preview restoration. The dedicated simulator is shut down. [Task evidence](P04-01.md#icon-dock-and-neumorphic-theme)
 
-TestFlight build `0.1.0 (5)` implements Touch ID unlock for live and saved Core data. App Store Connect accepted it as Internal Only and reported processing. Local checks and the simulator lock test passed. Next, verify Touch ID on the physical Duo for a live read and after force-quitting and reopening in airplane mode. Build 4 passed the offline snapshot relaunch and build 3 passed cellular read and revocation. The temporary route is closed, Shields Up is restored, and the disposable Core and database are stopped. [Touch ID evidence](P04-01.md#touch-id-unlock-for-core)
+TestFlight build `0.1.0 (5)` passed the owner’s offline Touch ID test. A force-quit and reopen in airplane mode required Touch ID, cancelling hid the saved project and timestamp, and authenticating restored them. Apple accepted Internal Only build 6, which corrects the pairing form reset across app switches. Next, complete the live pairing check after the owner installs build 6. The temporary route is closed, Shields Up is restored, and the disposable Core and database are stopped. [Touch ID evidence](P04-01.md#touch-id-unlock-for-core)
 
 ## G2 and first experiment decisions
 
@@ -16,7 +16,7 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Last verified
 
-- [P04-01](P04-01.md#touch-id-unlock-for-core) records the simulator's locked result and Internal Only build 5 delivery.
+- [P04-01](P04-01.md#touch-id-unlock-for-core) records the owner-confirmed offline Touch ID cancellation and unlock on the physical Duo, and the pairing draft fix.
 
 - [P04-01](P04-01.md#offline-core-snapshot) records the signed build 4, local checks and owner-confirmed offline relaunch with the original Core timestamp.
 
