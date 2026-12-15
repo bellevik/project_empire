@@ -2,17 +2,13 @@
 
 The working branch is `claude/p04-sensitive-actions`, created from `main` at `45cd620` after PR #1 merged `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the source of truth for task status, dependencies, and commit references.
 
-## Resume P04-01
+## Next: choose the next G2 task
 
-G1 is complete. Continue the private Expo iOS MVP in `apps/ios` on `claude/p04-sensitive-actions`. The Codex-inspired icon dock and Uomi-inspired neumorphic theme are implemented at `9150b97`. The Uomi reference is under the Git-ignored `.temp/uomi/`. The unsigned Duo simulator verified both poses, detail navigation across unfolding, and offline preview restoration. The dedicated simulator is shut down. [Task evidence](P04-01.md#icon-dock-and-neumorphic-theme)
+[P04-01](P04-01.md#acceptance-review) is complete. The owner closed it on 15 December 2026 after every acceptance item had phone evidence. The private iOS app is TestFlight build `0.1.0 (8)` from `2b11390`. It includes Touch ID unlock, Touch ID-signed approvals, the offline snapshot and the honeycomb icon from [P04-02](../plan.yaml). The next build number is 9. The archive command reuses the saved bundle and team IDs. [Release runbook](../apps/ios/README.md#plan-archive-and-upload)
 
-TestFlight build `0.1.0 (6)` passed the physical Duo checks for pairing, Live Core and offline Touch ID. [Touch ID evidence](P04-01.md#touch-id-unlock-for-core)
+G2 still needs [P05-02](../docs/plan/p05-actions.md): push notifications that open the exact action, with offline approval failing. It is unblocked. Before implementation, the owner chooses APNs direct or the Expo push service after a privacy and setup comparison. Either path needs the push entitlement in a new signed build. P19-02 (Life views) is also unblocked. IG06 still waits for P16-02.
 
-Touch ID-signed approvals are implemented at `a838f27`. Core requires a Secure Enclave signature over a single-use challenge for every mobile approval. Reject, defer and request research need no signature. Unit tests, the disposable PostgreSQL drill and an unsigned simulator launch passed. The simulator could not exercise Touch ID, so the key and prompt are unverified on a device. The owner installed build `0.1.0 (8)` from `2b11390` and confirmed the honeycomb icon. On the Duo, a Touch ID-signed approval and an unsigned rejection succeeded over cellular. Decisions were disabled offline. The route is closed and Shields Up is restored. Every P04-01 acceptance item now has phone evidence. The owner decides whether to close P04-01. [Acceptance review](P04-01.md#acceptance-review) [Evidence](P04-01.md#touch-id-signed-mobile-approvals)
-
-[P04-02](../plan.yaml) generated a teal honeycomb app icon from code at `1c21412`. The owner confirmed it on the Duo in build `0.1.0 (8)`. Owner ideas live in [docs/ideas.md](../docs/ideas.md).
-
-The owner will run future signed iOS builds and TestFlight submissions from Terminal. Hand off the verified revision and next build number using the [release runbook](../apps/ios/README.md#plan-archive-and-upload).
+Owner ideas live in [docs/ideas.md](../docs/ideas.md). The owner runs signed iOS builds and TestFlight uploads from Terminal. Agents commit and push the working branch.
 
 ## G2 and first experiment decisions
 

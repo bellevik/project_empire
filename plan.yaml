@@ -264,11 +264,11 @@ tasks:
     depends_on: ["P01-02", "P03-02", "P05-01", "P06-02", "P06A-02"]
     risk: "security"
     estimated_hours: 14
-    status: "running"
+    status: "complete"
     spec: "docs/plan/p04-ios.md"
     acceptance: ["Verify owner-only private TestFlight on iPhone Duo, layout and navigation on both displays, continuity when folding or unfolding, cellular access, stale state, authentication and biometric confirmation of sensitive actions."]
     evidence: ["tasks/P04-01.md"]
-    commit_ref: "a838f27036e80a913684b19dcc90e8c79fbf439c"
+    commit_ref: "e4f0976842a60d458a9cba30c2ffa1bbe9fdef39"
   - id: P04-02
     epic: "P04"
     title: "Generate the app icon from code"
