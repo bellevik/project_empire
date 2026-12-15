@@ -10,6 +10,8 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Last verified
 
+- [P04-01](P04-01.md#duo-right-side-navigation-and-theme-reference) records the first physical screenshots and verified the new right-side tabs, one- and two-column layouts and tab continuity in both iPhone Duo simulator poses. The dedicated simulator is shut down. Next, use the owner’s Expo reference project in `.dev/design-reference/` for the neumorphic theme, then verify the revised layout on the physical Duo through private TestFlight.
+
 - [P04-01](P04-01.md#testflight-export-compliance) records the owner-reported App Store Connect encryption prompt for build 1. The owner can select **None of the algorithms mentioned above**, then check the owner-only group and install on the iPhone Duo. An offline Expo prebuild verified `ITSAppUsesNonExemptEncryption=false` for future archives. Device verification is pending.
 
 - [P04-01](P04-01.md#first-signed-archive-and-default-upload-path) verified the owner’s signed Xcode archive for build 1 and linked it to the stable `apps/ios/dist/testflight/latest` path. Local stubs verified default upload selection and preservation after a failed archive.
