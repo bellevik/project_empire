@@ -6,7 +6,7 @@ The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the so
 
 G1 is complete. Continue the private Expo iOS MVP in `apps/ios` on `codex/g0-foundation`. The Codex-inspired icon dock and Uomi-inspired neumorphic theme are implemented at `9150b97`. The Uomi reference is under the Git-ignored `.temp/uomi/`. The unsigned Duo simulator verified both poses, detail navigation across unfolding, and offline preview restoration. The dedicated simulator is shut down. [Task evidence](P04-01.md#icon-dock-and-neumorphic-theme)
 
-TestFlight build `0.1.0 (4)` restored the latest successful Core snapshot after a force-quit and relaunch on the owner’s Duo in airplane mode. It showed the same project and original `14:16:55` Stockholm timestamp under **Offline Core · Read only**. Build 3 passed the private cellular read and revocation check. The temporary route is closed, Shields Up is restored, and the disposable Core and database are stopped. Continue the remaining P04 acceptance checks for local unlock and sensitive actions. [Offline evidence](P04-01.md#offline-core-snapshot)
+TestFlight build `0.1.0 (4)` restored the latest successful Core snapshot after a force-quit and relaunch on the owner’s Duo in airplane mode. It showed the same project and original `14:16:55` Stockholm timestamp under **Offline Core · Read only**. Build 3 passed the private cellular read and revocation check. The temporary route is closed, Shields Up is restored, and the disposable Core and database are stopped. Next, implement and verify Touch ID unlock for live and cached Core data on the Duo, followed by Touch ID confirmation for sensitive actions. [Offline evidence](P04-01.md#offline-core-snapshot)
 
 ## G2 and first experiment decisions
 
