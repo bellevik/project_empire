@@ -62,7 +62,7 @@ Run from the repository root. Replace the sample bundle ID and team ID with the 
 npm --prefix apps/ios run testflight:plan -- com.example.empire ABCD123456 42
 ```
 
-The plan prints the Git revision and Xcode upload options without building or contacting Apple. After approving signing and provisioning, run the guided local archive command. It asks for the registered bundle ID, Apple Team ID and build number. Xcode uses automatic signing for the selected team and handles any local account or Keychain prompts. Pass the same three values as positional arguments for a repeatable, prompt-free command.
+The plan prints the Git revision and Xcode upload options without building or contacting Apple. After approving signing and provisioning, run the guided local archive command. After the first archive, it reuses the bundle ID and Apple Team ID of the latest successful archive. It also selects a build number above every local archive and asks only for confirmation. Before the first archive, it asks for all three values. Xcode uses automatic signing for the selected team and handles any local account or Keychain prompts. Pass the same three values as positional arguments for a repeatable, prompt-free command.
 
 ```sh
 npm --prefix apps/ios run testflight:archive
