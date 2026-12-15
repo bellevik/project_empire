@@ -6,7 +6,9 @@ The working branch is `claude/p04-sensitive-actions`, created from `main` at `45
 
 G1 is complete. Continue the private Expo iOS MVP in `apps/ios` on `claude/p04-sensitive-actions`. The Codex-inspired icon dock and Uomi-inspired neumorphic theme are implemented at `9150b97`. The Uomi reference is under the Git-ignored `.temp/uomi/`. The unsigned Duo simulator verified both poses, detail navigation across unfolding, and offline preview restoration. The dedicated simulator is shut down. [Task evidence](P04-01.md#icon-dock-and-neumorphic-theme)
 
-TestFlight build `0.1.0 (6)` preserved the pairing hostname across a switch to Notes and a Touch ID unlock. The owner confirmed Live Core loaded, and the server recorded HTTP 201 for pairing and HTTP 200 for the dashboard over Tailscale. Build 5 passed Touch ID cancellation and unlock after an offline relaunch. The temporary route is closed, Shields Up is restored, and the disposable Core and database are stopped. Next, continue the P04 checks for exact-action notification routing and Touch ID confirmation for sensitive actions. Sensitive-action confirmation needs an approved change to the read-only mobile API boundary. The owner chose a Secure Enclave signature, gated by Touch ID and verified by Core, and moved exact-action notification routing to P05-02. The proposed rule, a signature for every approval and none for other decisions, awaits owner confirmation. [Scope](P04-01.md#sensitive-action-scope) [Touch ID evidence](P04-01.md#touch-id-unlock-for-core)
+TestFlight build `0.1.0 (6)` passed the physical Duo checks for pairing, Live Core and offline Touch ID. [Touch ID evidence](P04-01.md#touch-id-unlock-for-core)
+
+Touch ID-signed approvals are implemented at `a838f27`. Core requires a Secure Enclave signature over a single-use challenge for every mobile approval. Reject, defer and request research need no signature. Unit tests, the disposable PostgreSQL drill and an unsigned simulator launch passed. The simulator could not exercise Touch ID, so the key and prompt are unverified on a device. Next, the owner archives and uploads build `0.1.0 (7)` from `a838f27` or a later verified revision. With a new approval for the temporary iPhone-only route, run the cellular drill and the Duo approval check. [Evidence](P04-01.md#touch-id-signed-mobile-approvals)
 
 The owner will run future signed iOS builds and TestFlight submissions from Terminal. Hand off the verified revision and next build number using the [release runbook](../apps/ios/README.md#plan-archive-and-upload).
 
@@ -17,6 +19,8 @@ IG04 and IG05 verified rules and defer and the three routine call sites. Both IG
 Core, the worker, the mock scheduler and development PostgreSQL are stopped. The three temporary reboot jobs, isolated database and credentials were removed. Tailscale 1.106.5 is running with Shields Up restored, background Serve empty and the iPhone-only policy retained. Native PostgreSQL is 17.12. The development volume retains thirteen migrations. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets. The [synthetic dashboard preview](P04-PREVIEW.md) and [Expo prototype](P04-01.md) are available locally. Both preview servers and the disposable PostgreSQL test clusters are stopped.
 
 ## Last verified
+
+- [P04-01](P04-01.md#touch-id-signed-mobile-approvals) added Touch ID-signed mobile approvals at `b021686` and `a838f27`. The mobile route tests, the disposable PostgreSQL drill, ten iOS tests, type checks, exports and an unsigned Duo simulator launch passed. Two research triage tests deferred while the host load average was above the CPU count after the Xcode build, as the resource governor intends. The physical Duo check is pending build 7.
 
 - [P04-01](P04-01.md#touch-id-unlock-for-core) records the physical Duo checks for offline Touch ID, the build 6 pairing draft, and the successful Live Core read.
 
