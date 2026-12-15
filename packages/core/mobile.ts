@@ -7,6 +7,7 @@ import {
   actionDestinations, decisionSchema, findAction, invalidDecisionDetails, listActions, params, recordDecision,
 } from './actions.ts';
 import type { ActionDecisionInput } from './actions.ts';
+import { readProgression } from './life.ts';
 
 const pairingLifetime = 5 * 60_000;
 const sessionLifetime = 15 * 60_000;
@@ -54,7 +55,7 @@ function deviceKeyFrom(encoded: string) {
 }
 
 export function buildMobileApp(operator: FastifyInstance, pool: Pool, now = Date.now, logging = false,
-  destinations: string[] = []) {
+  destinations: string[] = [], progression: (pool: Pool) => Promise<unknown> = readProgression) {
   const allowed = actionDestinations(destinations);
   const app = Fastify({
     bodyLimit: 4096,
@@ -126,6 +127,15 @@ export function buildMobileApp(operator: FastifyInstance, pool: Pool, now = Date
     if (!current(lease)) return unauthorized(reply);
     request.log.info({ tailnet: typeof request.headers['tailscale-user-login'] === 'string' }, 'Mobile dashboard read');
     return { captured_at: new Date(now()).toISOString(), core_status: 'reachable', projects: rows };
+  });
+
+  // Read-only Empire Life progression. Core evaluates it exactly as for the operator route.
+  app.get('/v1/mobile/life', { exposeHeadRoute: false }, async (request, reply) => {
+    const lease = authorizedSession(request);
+    if (!lease) return unauthorized(reply);
+    const life = await progression(pool);
+    if (!current(lease)) return unauthorized(reply);
+    return { captured_at: new Date(now()).toISOString(), progression: life };
   });
 
   app.get('/v1/mobile/actions', { exposeHeadRoute: false }, async (request, reply) => {

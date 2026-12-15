@@ -2,11 +2,11 @@
 
 The working branch is `claude/p04-sensitive-actions`, created from `main` at `45cd620` after PR #1 merged `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the source of truth for task status, dependencies, and commit references.
 
-## Next: owner decisions for P19-02 and P05-02
+## Next: TestFlight build 9 for P19-02, then P05-02 with APNs direct
 
-[P19-02](P19-02.md) is in review. The Life tab and the Overview Life panel render a labeled synthetic progression in Core's exact `LifeProgression` shape. Showing real progression on the phone needs a new read-only `GET /v1/mobile/life` route, which changes the mobile security boundary. The owner decides whether to allow it and whether the offline snapshot may keep it. The physical Duo check needs TestFlight build 9. The archive command reuses the saved bundle and team IDs. [Release runbook](../apps/ios/README.md#plan-archive-and-upload)
+[P19-02](P19-02.md) is in review. The owner approved real Life progression on the phone, saved offline ([ADR 0003](../docs/decisions/0003-mobile-life-and-push.md)). Core serves `GET /v1/mobile/life`, and the app renders live, last-known or labeled synthetic progression. Physical acceptance needs TestFlight build 9. The archive command reuses the saved bundle and team IDs. [Release runbook](../apps/ios/README.md#plan-archive-and-upload) The phone check needs Core started with `EMPIRE_MOBILE_ENABLED=1` and a fresh pairing.
 
-[P05-02](../docs/plan/p05-actions.md) still waits for the owner's choice between APNs direct and the Expo push service. Either needs the push entitlement in a new signed build. [P04-01](P04-01.md#acceptance-review) is complete. The private iOS app is TestFlight build `0.1.0 (8)`. IG06 still waits for P16-02.
+[P05-02](../docs/plan/p05-actions.md) is unblocked: the owner chose APNs direct over Expo push. Start with device-token registration over the mobile session and a Core APNs sender using a token-signing key kept outside Git. The owner must create that key in the Apple Developer portal, and the push entitlement needs a new signed build. Combining it with build 9 saves a release. [P04-01](P04-01.md#acceptance-review) is complete; the installed app is build `0.1.0 (8)`. IG06 still waits for P16-02.
 
 Owner ideas live in [docs/ideas.md](../docs/ideas.md). The owner runs signed iOS builds and TestFlight uploads from Terminal. Agents commit and push the working branch.
 
@@ -18,7 +18,7 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Last verified
 
-- [P19-02](P19-02.md#verification) added the Life views. App type checking, 17 app tests, the web export at 390 px light and 1024 px dark with the Reduce Motion check, and an unsigned Duo simulator build and launch all passed. Simulator shut down; 0 SEK.
+- [P19-02](P19-02.md#verification) added the Life views and the approved mobile Life route. 18 app tests, three mobile route tests, all 38 Node tests on a disposable PostgreSQL cluster, TypeScript, the OpenAPI check and both Python suites passed. The web check covered 390 px light and 1024 px dark layouts with Reduce Motion. An unsigned Duo simulator build and launch passed. The simulator and cluster are stopped or removed. Cost: 0 SEK.
 
 - [P04-01](P04-01.md#physical-duo-approval-check-on-build-8) verified Touch ID-signed approval, unsigned rejection and offline-disabled decisions on build 8 over cellular. Cleanup was independently verified.
 

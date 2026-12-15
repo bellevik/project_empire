@@ -23,8 +23,9 @@ import type { LifeItem, LifeView, Meter as LifeMeter } from './life';
 import { syntheticLife } from './life-fixture';
 import { LifeScene } from './life-scene';
 
-// Labeled synthetic progression until the phone may read Core's Life model.
-const life = lifeView(syntheticLife);
+// Shown, and labeled, only until the app has read Core's progression.
+const syntheticLifeView = lifeView(syntheticLife);
+type LifeSource = { view: LifeView; label: string; live: boolean };
 
 type Screen = Tab | 'Treasury' | 'Intelligence' | 'Settings' | 'Action details' | 'Core action';
 type Navigation = { tab: Tab; details: Screen[]; actionId?: string };
@@ -125,6 +126,11 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
   }
 
   const ui = { colors, open };
+  const coreLife = core?.life;
+  const life: LifeSource = coreLife ? {
+    view: lifeView(coreLife.progression), live: true,
+    label: `${core?.status === 'live' ? 'Live Core' : 'Last known Core'} · Captured ${formatCoreCapture(coreLife.captured_at)} (Stockholm)`,
+  } : { view: syntheticLifeView, live: false, label: 'Synthetic example · Not your results' };
   const corePanelTitle = {
     live: 'Live Core · Read only', offline: 'Offline Core · Read only', saved: 'Saved Core · Read only',
   }[core?.status ?? 'saved'];
@@ -163,15 +169,16 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
                   disabled={core.busy || core.offline} onPress={core.refresh} />}
               </Panel>
             )}
-            <View style={styles.notice}>
+            {screen === 'Life' && !core && lock.hasSnapshot && <CoreLocked colors={colors} lock={lock} />}
+            {!(screen === 'Life' && life.live) && <View style={styles.notice}>
               <Text accessibilityLiveRegion="polite" style={[styles.label, { color: offline ? colors.warning : colors.accent }]}>
                 {offline ? 'Synthetic data · Offline example · Read only' : 'Synthetic data · Read only'}
               </Text>
               <Text style={[styles.body, { color: colors.muted }]}>
                 {offline ? 'Last known' : 'Example snapshot'} · {formatCapture(syntheticSnapshot.capturedAt)} (Stockholm)
               </Text>
-            </View>
-            {screen === 'Overview' && <Overview {...ui} wide={wide} dark={dark} />}
+            </View>}
+            {screen === 'Overview' && <Overview {...ui} wide={wide} dark={dark} life={life} />}
             {screen === 'Projects' && (
               <Panel title="Project registry" colors={colors}>
                 {projects.map(({ id, name, status, detail }) => (
@@ -208,7 +215,7 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
                 {opportunities.map((item) => <Row key={item.label} colors={colors} {...item} />)}
               </Panel>
             )}
-            {screen === 'Life' && <Life colors={colors} dark={dark} wide={wide} view={life}
+            {screen === 'Life' && <Life colors={colors} dark={dark} wide={wide} source={life}
               onTreasury={() => open('Treasury')} />}
             {screen === 'Treasury' && (
               <>
@@ -401,8 +408,8 @@ function CoreConnection({ colors, core, pairing, setPairing }: {
   );
 }
 
-function Overview({ colors, open, wide, dark }: {
-  colors: Colors; open: (screen: Screen) => void; wide: boolean; dark: boolean;
+function Overview({ colors, open, wide, dark, life: { view: life, label } }: {
+  colors: Colors; open: (screen: Screen) => void; wide: boolean; dark: boolean; life: LifeSource;
 }) {
   const progress = Math.floor(ledger.qualifyingMinor / ledger.subscriptionTargetMinor * 100);
   return (
@@ -447,20 +454,24 @@ function Overview({ colors, open, wide, dark }: {
             </View>
           )}
         </View>
+        <Text style={[styles.body, { color: colors.muted }]}>{label}</Text>
         <Button title="Open Life" colors={colors} onPress={() => open('Life')} />
       </Panel>
     </>
   );
 }
 
-function Life({ colors, dark, wide, view, onTreasury }: {
-  colors: Colors; dark: boolean; wide: boolean; view: LifeView; onTreasury: () => void;
+function Life({ colors, dark, wide, source: { view, label, live }, onTreasury }: {
+  colors: Colors; dark: boolean; wide: boolean; source: LifeSource; onTreasury: () => void;
 }) {
   const { lifestyle, next, reality } = view;
   return (
     <>
       <Panel title={lifestyle.title} colors={colors} featured>
         <LifeScene level={lifestyle.level} title={lifestyle.title} dark={dark} />
+        <Text accessibilityLiveRegion="polite" style={[styles.label, { color: live ? colors.accent : colors.warning }]}>
+          {label}
+        </Text>
         <Text style={[styles.body, { color: colors.muted }]}>
           Progression as of {formatDay(view.asOf)}. Core calculates every unlock; this app only displays them.
         </Text>

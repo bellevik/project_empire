@@ -28,11 +28,26 @@ test('ignores malformed snapshots and unsupported versions', () => {
   const saved = JSON.parse(serializeSnapshot({ origin, dashboard }));
   for (const payload of [
     '{',
-    JSON.stringify({ ...saved, version: 2 }),
+    JSON.stringify({ ...saved, version: 3 }),
     JSON.stringify({ ...saved, origin: origin.toUpperCase() }),
     JSON.stringify({ ...saved, dashboard: { ...dashboard, captured_at: 'invalid' } }),
     JSON.stringify({ ...saved, dashboard: { ...dashboard, projects: [null] } }),
   ]) {
     assert.equal(parseSnapshot(payload, normalize), undefined);
   }
+});
+
+test('keeps Core’s Life progression and its own timestamp for offline relaunch', async () => {
+  const { syntheticLife } = await import('./life-fixture.ts');
+  const life = { captured_at: '2026-12-15T10:52:01.000Z', progression: { ...syntheticLife, operator_note: 'unexpected' } };
+  const saved = serializeSnapshot({ origin, dashboard, life });
+  assert.equal(saved.includes('operator_note'), false);
+  const restored = parseSnapshot(saved, normalize);
+  assert.deepEqual(restored.life, { captured_at: life.captured_at, progression: syntheticLife });
+  const v1 = JSON.stringify({ version: 1, origin, dashboard });
+  assert.equal(parseSnapshot(v1, normalize).life, undefined);
+  const damaged = JSON.parse(saved);
+  damaged.life.progression.wealth_sek_minor = '12.5';
+  assert.equal(parseSnapshot(JSON.stringify(damaged), normalize), undefined);
+  assert.equal(parseSnapshot(JSON.stringify({ ...JSON.parse(saved), life: null }), normalize).life, undefined);
 });

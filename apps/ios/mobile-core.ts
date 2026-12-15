@@ -7,8 +7,8 @@ import { AppState, Platform } from 'react-native';
 import { actionsFrom, approvalMessage, approvalReason, decisionErrors, deferUntil } from './core-actions';
 import type { ActionList, Decision, MobileAction } from './core-actions';
 import { coreSnapshot as snapshotFile } from './core-unlock';
-import { dashboardFrom, parseSnapshot, serializeSnapshot } from './core-snapshot';
-import type { SavedSnapshot } from './core-snapshot';
+import { dashboardFrom, liveLifeFrom, parseSnapshot, serializeSnapshot } from './core-snapshot';
+import type { LiveLife, SavedSnapshot } from './core-snapshot';
 
 type Session = { origin: string; token: string; expires_at: string; approvals: boolean };
 type SignResult = { status: 'signed'; signature: string } |
@@ -77,6 +77,7 @@ export function useMobileCore() {
   useEffect(() => () => lifetime.abort(), [lifetime]);
   const session = useRef<Session | undefined>(undefined);
   const savedOrigin = useRef<string | undefined>(undefined);
+  const latestLife = useRef<LiveLife | undefined>(undefined);
   const inFlight = useRef(false);
   const { isConnected } = useNetworkState();
   const offline = isConnected === false;
@@ -100,6 +101,7 @@ export function useMobileCore() {
 
   const clearSnapshot = useCallback(async () => {
     savedOrigin.current = undefined;
+    latestLife.current = undefined;
     setSnapshot(undefined);
     setFresh(false);
     setStorageMessage('');
@@ -141,6 +143,7 @@ export function useMobileCore() {
     }
     let dashboard;
     let list: ActionList | undefined;
+    let life: LiveLife | undefined;
     try {
       dashboard = dashboardFrom(await request(current.origin, 'dashboard', 'GET', lifetime.signal, { token: current.token }));
       try {
@@ -149,14 +152,23 @@ export function useMobileCore() {
         // The registry view stays usable when only the action list fails.
         if (error instanceof SessionRejected) throw error;
       }
+      try {
+        life = liveLifeFrom(await request(current.origin, 'life', 'GET', lifetime.signal, { token: current.token }));
+      } catch (error) {
+        // Keep the last progression, which shows its own Core timestamp.
+        if (error instanceof SessionRejected) throw error;
+      }
     } catch (error) {
       setFresh(false);
       setUnreachable(true);
       throw error;
     }
     if (session.current !== current || lifetime.signal.aborted) return;
-    const next = { origin: current.origin, dashboard };
+    const next: SavedSnapshot = { origin: current.origin, dashboard };
+    const kept = life ?? (savedOrigin.current === current.origin ? latestLife.current : undefined);
+    if (kept) next.life = kept;
     savedOrigin.current = next.origin;
+    latestLife.current = next.life;
     setSnapshot(next);
     setActions(list);
     setUnreachable(false);
@@ -177,6 +189,7 @@ export function useMobileCore() {
       if (payload && !restored) await clearSnapshot();
       if (restored) {
         savedOrigin.current = restored.origin;
+        latestLife.current = restored.life;
         setSnapshot(restored);
       }
     } catch {
@@ -344,7 +357,7 @@ export function useMobileCore() {
 
   const status: 'offline' | 'live' | 'saved' = offline || unreachable ? 'offline' : fresh ? 'live' : 'saved';
   return {
-    dashboard: snapshot?.dashboard, status, expiresAt, busy, message, storageMessage,
+    dashboard: snapshot?.dashboard, life: snapshot?.life, status, expiresAt, busy, message, storageMessage,
     connect, disconnect, refresh, offline, actions, decide, decisionMessage,
     approvals: session.current?.approvals ?? false,
     removeSnapshot: () => run(clearSnapshot, 'Could not clear the saved Core snapshot.'),

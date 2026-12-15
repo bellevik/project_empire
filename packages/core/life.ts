@@ -162,21 +162,25 @@ async function evaluateProgression(client: PoolClient): Promise<Schemas['LifePro
   };
 }
 
+/** Evaluates and returns the authoritative progression. Both the operator and mobile listeners read it here. */
+export async function readProgression(pool: Pool) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
+    // Serialize evaluation before taking the evidence snapshot. Financial writers remain independent.
+    await client.query('LOCK TABLE empire_core.life_achievement_events IN SHARE ROW EXCLUSIVE MODE');
+    const progression = await evaluateProgression(client);
+    await client.query('COMMIT');
+    return progression;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 export function registerLifeRoutes(app: FastifyInstance, pool: Pool) {
-  app.get('/v1/life', async (_request, reply) => {
-    const client = await pool.connect();
-    try {
-      await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
-      // Serialize evaluation before taking the evidence snapshot. Financial writers remain independent.
-      await client.query('LOCK TABLE empire_core.life_achievement_events IN SHARE ROW EXCLUSIVE MODE');
-      const progression = await evaluateProgression(client);
-      await client.query('COMMIT');
-      return reply.header('Cache-Control', 'no-store').send(progression);
-    } catch (error) {
-      await client.query('ROLLBACK');
-      throw error;
-    } finally {
-      client.release();
-    }
-  });
+  app.get('/v1/life', async (_request, reply) =>
+    reply.header('Cache-Control', 'no-store').send(await readProgression(pool)));
 }
