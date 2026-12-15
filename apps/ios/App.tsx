@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
-  Pressable, ScrollView, StatusBar, StyleSheet, Text, View, useColorScheme, useWindowDimensions,
+  Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View, useColorScheme, useWindowDimensions,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -13,6 +13,7 @@ import { NavigationRail } from './navigation-rail';
 import type { Tab } from './navigation-rail';
 import { inset, palettes, raised } from './theme';
 import type { Colors } from './theme';
+import { useMobileCore } from './mobile-core';
 
 type Screen = Tab | 'Treasury' | 'Intelligence' | 'Settings' | 'Action details';
 
@@ -28,6 +29,7 @@ function Dashboard() {
   const [navigation, setNavigation] = useState<{ tab: Tab; details: Screen[] }>({ tab: 'Overview', details: [] });
   const [preview, setPreview] = useState<Awaited<ReturnType<typeof restorePreview>>>();
   const [saving, setSaving] = useState(false);
+  const core = useMobileCore();
   const writeInProgress = useRef(false);
   const dark = useColorScheme() === 'dark';
   const colors = palettes[dark ? 'dark' : 'light'];
@@ -97,11 +99,29 @@ function Dashboard() {
       <StatusBar barStyle={dark ? 'light-content' : 'dark-content'} />
       <View style={[styles.workspace, { paddingRight: rightPadding }]}>
         <View style={styles.main}>
-          <ScrollView key={screen} style={styles.root} contentContainerStyle={[styles.frame, styles.content]}>
+          <ScrollView key={screen} style={styles.root} contentContainerStyle={[styles.frame, styles.content]}
+            keyboardShouldPersistTaps="handled">
             <View style={styles.pageHeading}>
               <Text style={[styles.wordmark, { color: colors.accent }]}>Empire</Text>
               <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{screen}</Text>
             </View>
+            {(screen === 'Overview' || screen === 'Projects') && core.expiresAt && (
+              <Panel title="Live Core · Read only" colors={colors}>
+                {core.dashboard ? (
+                  <>
+                    <Row colors={colors} label="Core" value="Reachable"
+                      detail={`${formatCapture(core.dashboard.captured_at)} (Stockholm)`} />
+                    {core.dashboard.projects.map(({ id, name, status }) => (
+                      <Row key={id} colors={colors} label={name} value={status} />
+                    ))}
+                    {core.dashboard.projects.length === 0 && (
+                      <Text style={{ color: colors.muted }}>The Core registry is empty.</Text>
+                    )}
+                  </>
+                ) : <Text style={{ color: colors.muted }}>Live data is unavailable.</Text>}
+                <Button title="Refresh Core" colors={colors} disabled={core.busy} onPress={core.refresh} />
+              </Panel>
+            )}
             <View style={styles.notice}>
               <Text accessibilityLiveRegion="polite" style={[styles.label, { color: offline ? colors.warning : colors.accent }]}>
                 {offline ? 'Synthetic data · Offline example · Read only' : 'Synthetic data · Read only'}
@@ -165,7 +185,9 @@ function Dashboard() {
               </Panel>
             )}
             {screen === 'Settings' && (
-              <Panel title="Offline preview" colors={colors}>
+              <>
+                {core.supported && <CoreConnection colors={colors} core={core} />}
+                <Panel title="Offline preview" colors={colors}>
                 <Text style={[styles.body, { color: colors.muted }]}>
                   Simulate an interruption and keep reading the last synthetic snapshot.
                 </Text>
@@ -176,7 +198,8 @@ function Dashboard() {
                     Local storage is unavailable. This setting may reset when you reopen the app.
                   </Text>
                 )}
-              </Panel>
+                </Panel>
+              </>
             )}
           </ScrollView>
         </View>
@@ -185,6 +208,36 @@ function Dashboard() {
           onTab={switchTab} onSettings={() => open('Settings')} onBack={back} />
       </View>
     </SafeAreaView>
+  );
+}
+
+function CoreConnection({ colors, core }: { colors: Colors; core: ReturnType<typeof useMobileCore> }) {
+  const [host, setHost] = useState('');
+  const [code, setCode] = useState('');
+  const field = [styles.field, { color: colors.text, backgroundColor: colors.well, boxShadow: inset(colors) }];
+  return (
+    <Panel title="Private Core connection" colors={colors}>
+      {core.expiresAt ? (
+        <>
+          <Row colors={colors} label="Read-only session expires" value={formatCapture(core.expiresAt)} />
+          <Button title="Revoke session" colors={colors} disabled={core.busy} onPress={core.disconnect} />
+        </>
+      ) : (
+        <>
+          <TextInput value={host} onChangeText={setHost} autoCapitalize="none" autoCorrect={false}
+            accessibilityLabel="Tailscale HTTPS hostname" placeholder="Mac’s Tailscale hostname"
+            placeholderTextColor={colors.muted} keyboardType="url" style={field} />
+          <TextInput value={code} onChangeText={setCode} autoCapitalize="none" autoCorrect={false}
+            accessibilityLabel="Pairing code" placeholder="One-time pairing code" secureTextEntry
+            placeholderTextColor={colors.muted} style={field} />
+          <Button title="Connect read only" colors={colors} disabled={core.busy || !host.trim() || !code.trim()}
+            onPress={() => { void core.connect(host, code); setCode(''); }} />
+        </>
+      )}
+      {!!core.message && (
+        <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.muted }]}>{core.message}</Text>
+      )}
+    </Panel>
   );
 }
 
@@ -287,4 +340,5 @@ const styles = StyleSheet.create({
   rowCopy: { flexShrink: 1, gap: 4 },
   button: { minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center',
     borderRadius: 15, borderCurve: 'continuous', paddingHorizontal: 14, paddingVertical: 8, maxWidth: '100%' },
+  field: { minHeight: 44, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, fontSize: 16 },
 });

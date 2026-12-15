@@ -1,0 +1,15 @@
+# Mobile Core API
+
+The mobile API is opt-in. Start Core with `EMPIRE_MOBILE_ENABLED=1` to open a second IPv4 loopback listener on port 4311. Private HTTPS may target port 4311 through the existing iPhone-only Tailscale grant. The Core operator API stays on port 4310. The mobile listener does not register Core’s operator, project, action, or financial routes.
+
+| Listener | Method and path | Credential | Result |
+|---|---|---|---|
+| Operator | `POST /v1/mobile/pairing` | Core operator bearer | `201` with `token` and `expires_at`. Replaces any unused pairing code. |
+| Operator | `DELETE /v1/mobile/pairing` | Core operator bearer | `204`. Invalidates the code and current session. |
+| Mobile | `POST /v1/mobile/session` | JSON body with `code` | `201` with `token` and `expires_at`. Consumes the code and replaces any prior session. |
+| Mobile | `GET /v1/mobile/dashboard` | Mobile bearer | `200` with `captured_at`, `core_status: "reachable"`, and `projects`. Each project exposes only `id`, `name`, and the registry lifecycle `status`. |
+| Mobile | `DELETE /v1/mobile/session` | Mobile bearer | `204`. Revokes that session. |
+
+Timestamps are UTC ISO 8601 strings. Random credentials contain 256 bits and use unpadded base64url. The code expires after five minutes. The device session expires after fifteen minutes and cannot refresh itself. Core stores only digests, in memory. Restarting Core invalidates both credentials. Missing, expired, used or revoked credentials return `401`; invalid JSON returns `400`. Mobile responses and operator pairing responses use `Cache-Control: no-store`. The app uses device-only Keychain storage, sends credentials only to the entered Tailscale HTTPS hostname, and rejects redirects.
+
+The status describes successful access to the project registry. Live financial information, approval, command execution and persistent live snapshot storage are outside this API.

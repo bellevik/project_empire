@@ -76,6 +76,14 @@ npm --prefix apps/ios run testflight:upload
 
 To select an earlier release, pass its absolute directory after `--`. The upload keeps its Xcode options and log in a new `delivery.*` directory under the selected release. Check App Store Connect for processing and confirm the build is in the owner-only group. After an interrupted upload, check whether Apple received the build before retrying.
 
-The app currently has no Core transport, tokens, cache of live data, push delivery or action submissions. Build targets use synthetic data until those features are integrated. Apple signing, TestFlight upload, spending and external exposure require separate owner approval.
+Apple signing, TestFlight upload, spending and external exposure require separate owner approval.
+
+## Private Core connection
+
+Use the [mobile Core contract](../../docs/contracts/mobile-core.md) and the existing iPhone-only Tailscale grant. With Core and its database configured, set `EMPIRE_MOBILE_ENABLED=1` for `npm run core:start`. Only forward private HTTPS to `http://127.0.0.1:4311`.
+
+In a private terminal on the Mac, run `npm run core:mobile -- issue` using the same `EMPIRE_CORE_TOKEN_FILE` as Core. Enter the Mac’s Tailscale hostname and the one-time code in Empire under **Settings → Private Core connection**. Keep the code out of chat and logs. With Wi-Fi off and Tailscale connected, open Overview and refresh **Live Core · Read only**. Check **Core → Reachable** and the project registry. The other dashboard panels show labelled examples. Live registry data is fetched on demand and is stored only in memory.
+
+Run `npm run core:mobile -- revoke` from the Mac, then refresh again on the phone to verify the app no longer has a session. The app can also revoke its own session in Settings. Stop temporary Serve and restore its previous Shields Up state after a cellular drill. The Mac can issue a fresh code when a new session is needed.
 
 The Expo config sets `ios.config.usesNonExemptEncryption` to `false` for the synthetic MVP. Expo writes Apple's `ITSAppUsesNonExemptEncryption` Boolean to the generated `Info.plist`. Review the declaration if the app or a bundled dependency adds its own encryption. For build 1, which was archived before this setting was added, select **None of the algorithms mentioned above** under the build's export compliance prompt in App Store Connect. [Apple encryption declaration guidance](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations)
