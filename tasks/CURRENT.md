@@ -10,7 +10,9 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Last verified
 
-- [P04-01](P04-01.md#first-signed-archive-and-default-upload-path) verified the owner’s signed Xcode archive for build 1 and linked it to the stable `apps/ios/dist/testflight/latest` path. Local stubs verified default upload selection and preservation after a failed archive. Next, the owner runs `npm --prefix apps/ios run testflight:upload` from the repository root, checks the owner-only group and installs on the iPhone Duo. Live upload and device verification are pending.
+- [P04-01](P04-01.md#testflight-export-compliance) records the owner-reported App Store Connect encryption prompt for build 1. The owner can select **None of the algorithms mentioned above**, then check the owner-only group and install on the iPhone Duo. An offline Expo prebuild verified `ITSAppUsesNonExemptEncryption=false` for future archives. Device verification is pending.
+
+- [P04-01](P04-01.md#first-signed-archive-and-default-upload-path) verified the owner’s signed Xcode archive for build 1 and linked it to the stable `apps/ios/dist/testflight/latest` path. Local stubs verified default upload selection and preservation after a failed archive.
 
 - [P04-01](P04-01.md#app-store-connect-account-blocker) records the owner’s confirmation that the app record was created in App Store Connect. The [Fastlane registration command](P04-01.md#terminal-based-app-id-registration) remains available for first-time App ID registration.
 
