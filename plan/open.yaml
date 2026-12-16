@@ -50,10 +50,10 @@ tasks:
     depends_on: ["G0-06"]
     risk: "owner"
     estimated_hours: 4
-    status: "queued"
+    status: "running"
     spec: "docs/plan/p08-darkhorse.md"
     acceptance: ["Record whether required data is permitted and disable the project if permissions cannot be established."]
-    evidence: []
+    evidence: ["tasks/P08-01.md"]
     commit_ref: null
   - id: P08-02
     epic: "P08"

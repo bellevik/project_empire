@@ -2,9 +2,9 @@
 
 Branch `claude/p04-sensitive-actions`, created from `main` at `45cd620`. The [task index](../plan/index.yaml) holds task status and dependencies; full records for unfinished tasks are in [open.yaml](../plan/open.yaml). Older checkpoints are in [HISTORY.md](HISTORY.md), which sessions do not read at startup.
 
-## Next: P08-01 needs owner input
+## Next: P08-01 waits for the owner's data-permission choice
 
-The owner closed P04-03, [P21-05](P21-05.md#gate-closure) and gate G2 on 16 December 2026, and `current_gate` is G3. G3 needs [P07-02](../plan/open.yaml), which waits for P07-01 (blocked on the owner-designated investment repository or redacted contract), and [P08-01](../plan/open.yaml). P08-01 is the next task: verify current ATG and other racing-data terms and record whether DarkHorse may use the data, or disable it ([P08 specification](../docs/plan/p08-darkhorse.md)). It waits for the owner's answers on data sources, existing agreements and who contacts the rights holders. The three open ideas in [docs/ideas.md](../docs/ideas.md) still need the owner's promote, keep or drop answer. The installed app is build `0.1.0 (10)`; the next build number is 11, and build 10 expires around 16 March 2027. IG06 still waits for P16-02.
+G3 is current. [P08-01](P08-01.md) is running. ATG's terms (updated 29 October 2026) ban automated extraction and copying of its data, no permission is held, and the owner rules out paid data. The owner chooses: email ATG and Svensk Travsport for free written permission for private research, let an agent search for openly licensed datasets, or disable DarkHorse. Svensk Travsport's own terms page is still unread because the site served a bot check. P07-02 waits for P07-01 (owner-designated investment repository or redacted contract). The three open ideas in [docs/ideas.md](../docs/ideas.md) still need the owner's answer. The installed app is build `0.1.0 (10)`; the next build number is 11, and build 10 expires around 16 March 2027. IG06 still waits for P16-02.
 
 Owner ideas live in [docs/ideas.md](../docs/ideas.md). The owner runs signed iOS builds and TestFlight uploads from Terminal. Agents commit and push the working branch.
 
@@ -14,6 +14,8 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Last verified
 
+- [P08-01](P08-01.md#findings-16-december-2026-read-only-no-login-0-sek) read ATG's account terms: automated copying or extraction is banned and database rights are reserved, with no private-use exception. Owner answers and proposed scope recorded. 0 SEK.
+
 - The owner closed P04-03, P21-05 and G2 on 16 December 2026. Both records moved to `done.yaml`, the index lines are complete and `current_gate` is G3. Plan YAML parsed. 0 SEK.
 
 - [P04-03](P04-03.md#physical-check-on-build-10) passed on build 10 over cellular: live December coverage, Treasury **Not verified** with reasons and the Mac mini goal, **Last known Core** after an offline relaunch, and the build expiry in Settings. 0 SEK.
@@ -21,8 +23,6 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 - [P21-05](P21-05.md) reviewed G2 evidence. `npm run check` passed on a disposable PostgreSQL 17 cluster (43 Node, eight worker, 15 research tests), as did 18 app tests and the app type check. The cluster was removed. CI for the branch head was not checked because `gh` is not installed. 0 SEK.
 
 - The owner closed P05-02 and P19-02 after build 9 checks. Life showed Last known Core offline. The downloaded APNs key was deleted.
-
-- [P05-02](P05-02.md#verification) added the Core APNs sender, device registration, the test route and the CorePush app module. 43 Node tests on a disposable cluster, 18 app tests, the loopback drill and a warning-free simulator build passed. A probe with a zero device token got `BadDeviceToken` from production APNs, which shows Apple accepted the installed key. 0 SEK.
 
 Earlier checkpoints: [HISTORY.md](HISTORY.md).
 
