@@ -2,9 +2,9 @@
 
 Branch `claude/p04-sensitive-actions`, created from `main` at `45cd620`. The [task index](../plan/index.yaml) holds task status and dependencies; full records for unfinished tasks are in [open.yaml](../plan/open.yaml). Older checkpoints are in [HISTORY.md](HISTORY.md), which sessions do not read at startup.
 
-## Next: P08-01 waits for the owner's data-permission choice
+## Next: owner decides DarkHorse after the dataset search
 
-G3 is current. [P08-01](P08-01.md) is running. ATG's terms (updated 29 October 2026) ban automated extraction and copying of its data, no permission is held, and the owner rules out paid data. The owner chooses: email ATG and Svensk Travsport for free written permission for private research, let an agent search for openly licensed datasets, or disable DarkHorse. Svensk Travsport's own terms page is still unread because the site served a bot check. P07-02 waits for P07-01 (owner-designated investment repository or redacted contract). The three open ideas in [docs/ideas.md](../docs/ideas.md) still need the owner's answer. The installed app is build `0.1.0 (10)`; the next build number is 11, and build 10 expires around 16 March 2027. IG06 still waits for P16-02.
+G3 is current. [P08-01](P08-01.md#owner-decision-and-dataset-search-16-december-2026) is running. ATG's terms ban automated extraction and copying, the owner declines to email rights holders or pay for data, and no openly licensed Swedish race-by-race dataset exists among the candidates checked. The recommended outcome is to record DarkHorse as disabled for lack of compliant data, which completes P08-01; the owner decides. P07-02 waits for P07-01 (owner-designated investment repository or redacted contract). The three open ideas in [docs/ideas.md](../docs/ideas.md) still need the owner's answer. The installed app is build `0.1.0 (10)`; the next build number is 11, and build 10 expires around 16 March 2027. IG06 still waits for P16-02.
 
 Owner ideas live in [docs/ideas.md](../docs/ideas.md). The owner runs signed iOS builds and TestFlight uploads from Terminal. Agents commit and push the working branch.
 
@@ -14,7 +14,7 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Last verified
 
-- [P08-01](P08-01.md#findings-16-december-2026-read-only-no-login-0-sek) read ATG's account terms: automated copying or extraction is banned and database rights are reserved, with no private-use exception. Owner answers and proposed scope recorded. 0 SEK.
+- [P08-01](P08-01.md#findings-16-december-2026-read-only-no-login-0-sek) read ATG's account terms: automated copying or extraction is banned and database rights are reserved, with no private-use exception. Owner answers and proposed scope recorded. A dataset search on Kaggle, Hugging Face, Zenodo, Figshare and papers found no openly licensed Swedish race-by-race data. 0 SEK.
 
 - The owner closed P04-03, P21-05 and G2 on 16 December 2026. Both records moved to `done.yaml`, the index lines are complete and `current_gate` is G3. Plan YAML parsed. 0 SEK.
 
