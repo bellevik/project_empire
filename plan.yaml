@@ -297,7 +297,7 @@ tasks:
     depends_on: ["P05-01", "P04-01"]
     risk: "security"
     estimated_hours: 5
-    status: "running"
+    status: "review"
     spec: "docs/plan/p05-actions.md"
     acceptance: ["Verify a test push on the owner's iPhone Duo opens the exact action it names, and offline approval fails."]
     evidence: ["tasks/P05-02.md"]
