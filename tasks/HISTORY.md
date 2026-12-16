@@ -8,6 +8,7 @@ IG04 and IG05 verified rules and defer and the three routine call sites. Both IG
 
 ## Verified checkpoints
 
+- [P19-02](P19-02.md#verification) added the Life views and the approved mobile Life route. 18 app tests, three mobile route tests, all 38 Node tests on a disposable PostgreSQL cluster, TypeScript, the OpenAPI check and both Python suites passed. The web check covered 390 px light and 1024 px dark layouts with Reduce Motion. An unsigned Duo simulator build and launch passed. The simulator and cluster are stopped or removed. Cost: 0 SEK.
 - [P04-01](P04-01.md#physical-duo-approval-check-on-build-8) verified Touch ID-signed approval, unsigned rejection and offline-disabled decisions on build 8 over cellular. Cleanup was independently verified.
 
 - [P04-01](P04-01.md#touch-id-signed-mobile-approvals) added Touch ID-signed mobile approvals at `b021686` and `a838f27`. The mobile route tests, the disposable PostgreSQL drill, ten iOS tests, type checks, exports and an unsigned Duo simulator launch passed. Two research triage tests deferred while the host load average was above the CPU count after the Xcode build, as the resource governor intends. The physical Duo check is pending build 7.

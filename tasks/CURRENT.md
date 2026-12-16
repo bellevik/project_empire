@@ -2,9 +2,9 @@
 
 Branch `claude/p04-sensitive-actions`, created from `main` at `45cd620`. The [task index](../plan/index.yaml) holds task status and dependencies; full records for unfinished tasks are in [open.yaml](../plan/open.yaml). Older checkpoints are in [HISTORY.md](HISTORY.md), which sessions do not read at startup.
 
-## Next: G2 gate review
+## Next: owner decision on G2
 
-The owner closed [P05-02](P05-02.md#acceptance-review) and [P19-02](P19-02.md#physical-check-and-acceptance-review) on 16 December 2026. Every task listed for G2 in [plan/index.yaml](../plan/index.yaml) is now complete: P04-01, P05-02, P06-02 and P06A-02. The next step is a G2 evidence review modeled on [P21-01](P21-01.md). It would link the TestFlight MVP, Action Center, ledger, Treasury and break-even dashboard to observed evidence, and record exceptions before the owner closes the gate. The installed app is build `0.1.0 (9)`, and the next build number is 10. The automatic push policy is an [idea](../docs/ideas.md). P08-01, racing-data permissions for G3, is unblocked and needs owner input. IG06 still waits for P16-02.
+The [G2 evidence review](P21-05.md) is in review. The TestFlight MVP, Action Center and ledger are verified. One gap holds the gate: the phone's Treasury screen and break-even panel show synthetic fixtures, because Core serves ledger reporting and Treasury only to the operator. The owner chooses between a new task adding two read-only mobile routes and live screens in build 10 (recommended, about 4 hours, changes the mobile API boundary) or a recorded exception. The review also asks the owner to promote, keep or drop the three open ideas, and notes that no TestFlight expiry reminder exists (build 9 lapses around 16 March 2027). The installed app is build `0.1.0 (9)`, and the next build number is 10. P08-01, racing-data permissions for G3, is unblocked and needs owner input. IG06 still waits for P16-02.
 
 Owner ideas live in [docs/ideas.md](../docs/ideas.md). The owner runs signed iOS builds and TestFlight uploads from Terminal. Agents commit and push the working branch.
 
@@ -14,6 +14,8 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Last verified
 
+- [P21-05](P21-05.md) reviewed G2 evidence. `npm run check` passed on a disposable PostgreSQL 17 cluster (43 Node, eight worker, 15 research tests), as did 18 app tests and the app type check. The cluster was removed. CI for the branch head was not checked because `gh` is not installed. 0 SEK.
+
 - The owner closed P05-02 and P19-02 after build 9 checks. Life showed Last known Core offline. The downloaded APNs key was deleted.
 
 - [P05-02](P05-02.md#physical-check-on-build-9) passed the physical push check on build 9 over the private tailnet. Apple accepted two test pushes. The tap opened the exact action, and offline the action could not be decided. Shields Up was restored, Serve removed and the scratch cluster deleted. 0 SEK.
@@ -21,8 +23,6 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 - [P05-02](P05-02.md#verification) added the Core APNs sender, device registration, the test route and the CorePush app module. 43 Node tests on a disposable cluster, 18 app tests, the loopback drill and a warning-free simulator build passed. A probe with a zero device token got `BadDeviceToken` from production APNs, which shows Apple accepted the installed key. 0 SEK.
 
 - [P05-02](P05-02.md#progress) added `scripts/apns-key.py` and the push runbook. Throwaway keys verified the curve check, owner-only modes, deletion prompt and overwrite refusal. 0 SEK.
-
-- [P19-02](P19-02.md#verification) added the Life views and the approved mobile Life route. 18 app tests, three mobile route tests, all 38 Node tests on a disposable PostgreSQL cluster, TypeScript, the OpenAPI check and both Python suites passed. The web check covered 390 px light and 1024 px dark layouts with Reduce Motion. An unsigned Duo simulator build and launch passed. The simulator and cluster are stopped or removed. Cost: 0 SEK.
 
 Earlier checkpoints: [HISTORY.md](HISTORY.md).
 

@@ -9,7 +9,7 @@ gates:
   G1:
     tasks: ["P21-01"]
   G2:
-    tasks: ["P04-01", "P05-02", "P06-02", "P06A-02"]
+    tasks: ["P04-01", "P05-02", "P06-02", "P06A-02", "P21-05"]
   G3:
     tasks: ["P07-02", "P08-01"]
     criterion: "If compliant racing data is confirmed, require P08-02 as well."
@@ -87,5 +87,6 @@ tasks:
   - {id: P20-03, status: blocked, file: open, depends_on: ["P01-02", "P01-03", "P20-02"], title: "Exercise recovery and operational runbooks"}
   - {id: P21-01, status: complete, file: done, depends_on: ["P01-02", "P01-03", "P02-02", "P03-02", "IG03"], title: "Review G1 platform evidence"}
   - {id: P21-02, status: queued, file: open, depends_on: ["P15-02", "P06-02"], title: "Record first eligible revenue"}
+  - {id: P21-05, status: review, file: open, depends_on: ["P04-01", "P05-02", "P06-02", "P06A-02"], title: "Review G2 evidence"}
   - {id: P21-04, status: queued, file: open, depends_on: ["P21-02"], title: "Verify three closed qualifying months"}
   - {id: P21-03, status: queued, file: open, depends_on: ["P17-02", "P18-02", "P20-03", "P21-04"], title: "Hand off continuing operations"}

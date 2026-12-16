@@ -187,3 +187,14 @@ tasks:
     acceptance: ["Review operating capacity and record approved next discovery, optimization and recovery actions."]
     evidence: []
     commit_ref: null
+  - id: P21-05
+    epic: "P21"
+    title: "Review G2 evidence"
+    depends_on: ["P04-01", "P05-02", "P06-02", "P06A-02"]
+    risk: "local"
+    estimated_hours: 2
+    status: "review"
+    spec: "docs/plan/p21-delivery.md"
+    acceptance: ["Link observed evidence to every G2 criterion and record exceptions or blocked checks."]
+    evidence: ["tasks/P21-05.md"]
+    commit_ref: null
