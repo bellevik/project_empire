@@ -2,9 +2,9 @@
 
 The working branch is `claude/p04-sensitive-actions`, created from `main` at `45cd620` after PR #1 merged `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the source of truth for task status, dependencies, and commit references.
 
-## Next: P05-02 push notifications, then build 9
+## Next: TestFlight build 9, then the phone check for P05-02 and P19-02
 
-[P05-02](P05-02.md) is running. The owner wants push support in TestFlight build 9, so the build waits. The owner creates the APNs key and installs it with the [push runbook](../docs/runbooks/push-notifications.md). Next: Core device-token registration and the APNs sender, then the app entitlement, token registration and exact-action tap handling. [P19-02](P19-02.md) is in review, pending the same build. The installed app is build `0.1.0 (8)`, and the next build number is 9. [Release runbook](../apps/ios/README.md#plan-archive-and-upload) IG06 still waits for P16-02.
+[P05-02](P05-02.md) is implemented and verified up to the phone. The APNs key is installed and Apple accepted it. Build 9 carries the push entitlement, the push module and the [P19-02](P19-02.md) Life views. The owner runs `npm --prefix apps/ios run testflight:archive` and `testflight:upload` ([release runbook](../apps/ios/README.md#plan-archive-and-upload)). Xcode's automatic signing must include Push Notifications for `com.bellevik.projectempire`. After the owner installs build 9, run `node tasks/verification/p04-mobile.ts --cellular --push` and follow its prompts. The owner still needs to delete `~/Downloads/AuthKey_494UUZPWUX.p8`. IG06 still waits for P16-02.
 
 Owner ideas live in [docs/ideas.md](../docs/ideas.md). The owner runs signed iOS builds and TestFlight uploads from Terminal. Agents commit and push the working branch.
 
@@ -15,6 +15,8 @@ IG04 and IG05 verified rules and defer and the three routine call sites. Both IG
 Core, the worker, the mock scheduler and development PostgreSQL are stopped. The three temporary reboot jobs, isolated database and credentials were removed. Tailscale 1.106.5 is running with Shields Up restored, background Serve empty and the iPhone-only policy retained. Native PostgreSQL is 17.12. The development volume retains thirteen migrations. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets. The [synthetic dashboard preview](P04-PREVIEW.md) and [Expo prototype](P04-01.md) are available locally. Both preview servers and the disposable PostgreSQL test clusters are stopped.
 
 ## Last verified
+
+- [P05-02](P05-02.md#verification) added the Core APNs sender, device registration, the test route and the CorePush app module. 43 Node tests on a disposable cluster, 18 app tests, the loopback drill and a warning-free simulator build passed. A probe with a zero device token got `BadDeviceToken` from production APNs, which shows Apple accepted the installed key. 0 SEK.
 
 - [P05-02](P05-02.md#progress) added `scripts/apns-key.py` and the push runbook. Throwaway keys verified the curve check, owner-only modes, deletion prompt and overwrite refusal. 0 SEK.
 

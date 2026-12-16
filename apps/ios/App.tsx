@@ -13,7 +13,7 @@ import { NavigationRail } from './navigation-rail';
 import type { Tab } from './navigation-rail';
 import { inset, palettes, raised } from './theme';
 import type { Colors } from './theme';
-import { useMobileCore } from './mobile-core';
+import { useMobileCore, useNotificationTaps } from './mobile-core';
 import { formatCoreCapture } from './core-snapshot';
 import { useCoreUnlock } from './core-unlock';
 import { canApprove, canDecide, deferUntil, formatAmount } from './core-actions';
@@ -51,6 +51,8 @@ function CoreDashboard() {
   const [navigation, setNavigation] = useState<Navigation>({ tab: 'Overview', details: [] });
   const [pairing, setPairing] = useState<PairingDraft>({ host: '', code: '' });
   const lock = useCoreUnlock();
+  // A notification opens the exact action it names. Core details and decisions still need Touch ID and a live read.
+  useNotificationTaps((actionId) => setNavigation({ tab: 'Actions', details: ['Core action'], actionId }));
   const props = { navigation, setNavigation, lock, pairing, setPairing };
   return lock.unlocked ? <UnlockedDashboard {...props} /> : <Dashboard {...props} />;
 }
@@ -275,6 +277,9 @@ function CoreLocked({ colors, lock }: { colors: Colors; lock: DashboardProps['lo
   );
 }
 
+const pushLabel = {
+  registered: 'On', denied: 'Off in iOS Settings', failed: 'Not registered', unavailable: 'Unavailable', pending: 'Not yet set up',
+};
 const riskLabel = { low: 'Low', medium: 'Medium', high: 'High', critical: 'Critical' };
 const statusLabel = {
   pending: 'Awaiting owner', deferred: 'Deferred', research_requested: 'Research requested',
@@ -312,7 +317,9 @@ function CoreActionDetails({ colors, core, action }: {
     return (
       <Panel title="Action unavailable" colors={colors}>
         <Text style={[styles.body, { color: colors.muted }]}>
-          {core.decisionMessage || 'Core no longer lists this action as open. Go back to Actions to see the current list.'}
+          {core.decisionMessage || (core.actions
+            ? 'Core no longer lists this action as open. Go back to Actions to see the current list.'
+            : 'This action needs a live Core connection. Decisions are unavailable offline.')}
         </Text>
       </Panel>
     );
@@ -381,6 +388,8 @@ function CoreConnection({ colors, core, pairing, setPairing }: {
           <Row colors={colors} label={core.approvals ? 'Session expires' : 'Read-only session expires'}
             value={formatCapture(core.expiresAt)}
             detail={core.approvals ? 'Approvals need Touch ID each time.' : 'Approvals are unavailable for this pairing.'} />
+          <Row colors={colors} label="Notifications" value={pushLabel[core.push ?? 'pending']}
+            detail={core.push === 'denied' ? 'Allow notifications for Empire in iOS Settings, then pair again.' : undefined} />
           <Button title="Revoke session" colors={colors} disabled={core.busy} onPress={core.disconnect} />
         </>
       ) : (

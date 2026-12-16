@@ -76,7 +76,8 @@ export function buildApp(pool: Pool, token: string, logger: boolean | Writable =
           empire_core.treasury_goals, empire_core.treasury_goal_revisions, empire_core.treasury_goal_notices,
           empire_core.actions, empire_core.action_decisions,
           empire_core.financial_ledger_entries, empire_core.life_achievement_events,
-          empire_core.sentinel_incidents, empire_core.sentinel_control, empire_core.sentinel_targets LIMIT 0
+          empire_core.sentinel_incidents, empire_core.sentinel_control, empire_core.sentinel_targets,
+          empire_core.push_registration, empire_core.push_deliveries LIMIT 0
       `);
       return { status: 'ok' };
     } catch (error) {

@@ -9,10 +9,14 @@ import { buildApp } from '../../packages/core/app.ts';
 import { migrate } from '../../packages/core/migrate.ts';
 import { approvalMessage, buildMobileApp } from '../../packages/core/mobile.ts';
 import { createCoreClient } from '../../packages/project-sdk/client.ts';
+import { apnsSender, loadApnsKey } from '../../packages/core/push.ts';
 
-const cellular = process.argv[2] === '--cellular';
-if (process.argv.length > 2 && (!cellular || process.argv.length > 3)) {
-  throw new Error('Usage: node tasks/verification/p04-mobile.ts [--cellular]');
+const flags = process.argv.slice(2);
+const cellular = flags.includes('--cellular');
+const withPush = flags.includes('--push');
+if (flags.some((flag) => flag !== '--cellular' && flag !== '--push') || new Set(flags).size !== flags.length ||
+    (withPush && !cellular)) {
+  throw new Error('Usage: node tasks/verification/p04-mobile.ts [--cellular [--push]]');
 }
 const postgres = '/opt/homebrew/opt/postgresql@17/bin';
 const tailscale = '/opt/homebrew/opt/tailscale/bin/tailscale';
@@ -46,7 +50,9 @@ let exposed = false;
 let serve: ReturnType<typeof spawn> | undefined;
 const pool = new Pool(config);
 const core = buildApp(pool, token, cellular);
-const mobile = buildMobileApp(core, pool, Date.now, cellular);
+// Read the APNs key before anything starts, so a missing key fails early.
+const push = withPush ? apnsSender(loadApnsKey(process.env.EMPIRE_APNS_DIRECTORY)) : undefined;
+const mobile = buildMobileApp(core, pool, { logging: cellular, push });
 const minutesFromNow = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
 try {
   await writeFile(join(scratch, 'core-token'), token + '\n', { mode: 0o600 });
@@ -154,11 +160,17 @@ try {
   assert.equal((await decide(auth, rejected.action_id, revokedApproval)).status, 401);
   console.log('Loopback verified: signed approval, replay and unsigned denial, expired approval, audited rejection, revocation.');
   if (cellular) {
+    const ready = [];
     for (const [title, amount] of [['Approve a synthetic 125 SEK test spend', '12500'], ['Decline a synthetic proposal', null],
       ['Approve a synthetic zero-cost step', null]] as const) {
-      await propose(title, 25, amount);
+      ready.push(await propose(title, 25, amount));
     }
     console.log('Three synthetic actions are ready for the phone check.');
+    if (push) {
+      const target = ready[1];
+      console.log(`Test push target: "${target.title}". After pairing and allowing notifications, send it with`);
+      console.log(`EMPIRE_CORE_TOKEN_FILE=.dev/mobile-drill/core-token npm run core:push -- test ${target.action_id}`);
+    }
   }
 
   if (cellular && !stop.signal.aborted) {
@@ -210,8 +222,22 @@ try {
     console.log('Phone decisions recorded by Core:');
     for (const row of phone) console.log(`${row.created_at.toISOString()} ${row.action} ${row.provenance} ${row.title}`);
     if (!phone.length) console.log('None.');
+    if (push) {
+      const { rows: deliveries } = await pool.query<{ requested_at: Date; outcome: string; apns_status: number | null;
+        apns_reason: string | null; title: string }>(`
+        SELECT delivery.requested_at, delivery.outcome, delivery.apns_status, delivery.apns_reason,
+          action.document ->> 'title' AS title
+        FROM empire_core.push_deliveries AS delivery JOIN empire_core.actions AS action ON action.id = delivery.action_id
+        ORDER BY delivery.requested_at`);
+      console.log('Test pushes recorded by Core:');
+      for (const row of deliveries) {
+        console.log(`${row.requested_at.toISOString()} ${row.outcome} ${row.apns_status ?? '-'} ${row.apns_reason ?? ''} ${row.title}`);
+      }
+      if (!deliveries.length) console.log('None.');
+    }
   }
 } finally {
+  push?.close();
   await mobile.close();
   await core.close();
   if (started) command(join(postgres, 'pg_ctl'), ['-D', join(scratch, 'data'), '-m', 'fast', '-w', 'stop']);

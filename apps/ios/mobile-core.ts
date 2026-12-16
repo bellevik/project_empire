@@ -19,6 +19,33 @@ const approvalKey = Platform.OS === 'ios' ? requireOptionalNativeModule<{
   randomUUID(): Promise<string>;
   sign(message: string, reason: string): Promise<SignResult>;
 }>('CoreApproval') : null;
+type PushRegistration = { status: 'registered' | 'denied' | 'failed'; token?: string };
+const corePush = Platform.OS === 'ios' ? requireOptionalNativeModule<{
+  register(): Promise<PushRegistration>;
+  takeOpenedAction(): string | null;
+  addListener(event: 'onOpenAction', listener: () => void): { remove(): void };
+}>('CorePush') : null;
+const deviceToken = /^(?:[0-9a-f]{2}){32,100}$/;
+const actionId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+export type PushStatus = 'registered' | 'denied' | 'failed' | 'unavailable';
+
+/** Calls onOpen with the action a tapped notification names, including one that launched the app. */
+export function useNotificationTaps(onOpen: (actionId: string) => void) {
+  const handler = useRef(onOpen);
+  handler.current = onOpen;
+  useEffect(() => {
+    if (!corePush) return;
+    const take = () => {
+      const id = corePush.takeOpenedAction();
+      if (id && actionId.test(id)) handler.current(id);
+    };
+    take();
+    const tapped = corePush.addListener('onOpenAction', take);
+    const active = AppState.addEventListener('change', (state) => { if (state === 'active') take(); });
+    return () => { tapped.remove(); active.remove(); };
+  }, []);
+}
+
 const key = 'empire-core-session-v1';
 const keychainOptions = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 const credential = /^[A-Za-z0-9_-]{43}$/;
@@ -35,7 +62,7 @@ class CoreRefused extends Error {
   constructor(readonly code: string) { super(code); }
 }
 
-async function request(origin: string, route: string, method: 'POST' | 'GET' | 'DELETE',
+async function request(origin: string, route: string, method: 'POST' | 'GET' | 'PUT' | 'DELETE',
   lifetime: AbortSignal, options: { body?: object; token?: string } = {}) {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (options.token) headers.Authorization = `Bearer ${options.token}`;
@@ -90,12 +117,47 @@ export function useMobileCore() {
   const [busy, setBusy] = useState(true);
   const [actions, setActions] = useState<ActionList>();
   const [decisionMessage, setDecisionMessage] = useState('');
+  const [push, setPush] = useState<PushStatus>();
+  const pushRegistered = useRef<string | undefined>(undefined);
+
+  // Registers this phone for notifications once per session. Core keeps the registration until access is revoked.
+  const registerPush = useCallback(async (current: Session) => {
+    if (!corePush) {
+      setPush('unavailable');
+      return;
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // The permission prompt waits for the owner; Apple's token answer normally takes seconds.
+    const result = await Promise.race([
+      corePush.register(),
+      new Promise<PushRegistration>((resolve) => { timer = setTimeout(() => resolve({ status: 'failed' }), 60_000); }),
+    ]).catch((): PushRegistration => ({ status: 'failed' })).finally(() => clearTimeout(timer));
+    if (session.current !== current || lifetime.signal.aborted) return;
+    if (result.status !== 'registered' || !result.token || !deviceToken.test(result.token)) {
+      setPush(result.status === 'denied' ? 'denied' : 'failed');
+      return;
+    }
+    const registration = `${current.token}:${result.token}`;
+    if (pushRegistered.current === registration) return;
+    try {
+      await request(current.origin, 'push-registration', 'PUT', lifetime.signal,
+        { token: current.token, body: { device_token: result.token } });
+    } catch (error) {
+      if (error instanceof SessionRejected) throw error;
+      setPush('failed');
+      return;
+    }
+    pushRegistered.current = registration;
+    setPush('registered');
+  }, [lifetime]);
 
   const forgetSession = useCallback(async () => {
     session.current = undefined;
+    pushRegistered.current = undefined;
     setExpiresAt(undefined);
     setFresh(false);
     setActions(undefined);
+    setPush(undefined);
     await SecureStore.deleteItemAsync(key, keychainOptions);
   }, []);
 
@@ -220,9 +282,12 @@ export function useMobileCore() {
       if (savedOrigin.current && savedOrigin.current !== restored.origin) await clearSnapshot();
       session.current = restored;
       setExpiresAt(restored.expires_at);
-      if (!networkRef.current) await read(restored);
+      if (!networkRef.current) {
+        await read(restored);
+        void registerPush(restored).catch(() => setPush('failed'));
+      }
     }, 'Could not restore a live Core dashboard.');
-  }, [clearSnapshot, forgetSession, lifetime, read, restoreSnapshot, run]);
+  }, [clearSnapshot, forgetSession, lifetime, read, registerPush, restoreSnapshot, run]);
 
   const refresh = useCallback(() => run(async () => {
     if (session.current && !networkRef.current) await read(session.current);
@@ -284,6 +349,7 @@ export function useMobileCore() {
       session.current = current;
       setExpiresAt(current.expires_at);
       await read(current);
+      void registerPush(current).catch(() => setPush('failed'));
     }, 'Could not connect to Core. Check the private connection and issue a new code if needed.');
   }
 
@@ -357,7 +423,7 @@ export function useMobileCore() {
 
   const status: 'offline' | 'live' | 'saved' = offline || unreachable ? 'offline' : fresh ? 'live' : 'saved';
   return {
-    dashboard: snapshot?.dashboard, life: snapshot?.life, status, expiresAt, busy, message, storageMessage,
+    dashboard: snapshot?.dashboard, life: snapshot?.life, push, status, expiresAt, busy, message, storageMessage,
     connect, disconnect, refresh, offline, actions, decide, decisionMessage,
     approvals: session.current?.approvals ?? false,
     removeSnapshot: () => run(clearSnapshot, 'Could not clear the saved Core snapshot.'),

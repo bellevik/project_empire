@@ -13,7 +13,7 @@ test('mobile pairing and read-only sessions enforce both listener boundaries', a
   const operatorToken = randomBytes(32).toString('hex');
   const core = buildApp(pool, operatorToken);
   let now = Date.now();
-  const mobile = buildMobileApp(core, pool, () => now);
+  const mobile = buildMobileApp(core, pool, { now: () => now });
   t.after(async () => { await mobile.close(); await core.close(); });
   const operator = { authorization: `Bearer ${operatorToken}` };
   const dashboard = '/v1/mobile/dashboard';
@@ -82,11 +82,11 @@ test('mobile Life reads Core progression only within a current session', async (
   const operatorToken = randomBytes(32).toString('hex');
   const core = buildApp(pool, operatorToken);
   let now = Date.now();
-  const mobile = buildMobileApp(core, pool, () => now, false, [], async (used) => {
+  const mobile = buildMobileApp(core, pool, { now: () => now, progression: async (used) => {
     reads.push(used);
     await release;
     return progression;
-  });
+  } });
   t.after(async () => { await mobile.close(); await core.close(); });
   const operator = { authorization: `Bearer ${operatorToken}` };
   const life = '/v1/mobile/life';
@@ -143,7 +143,7 @@ test('mobile approvals require a fresh device signature bound to the action and 
   const operatorToken = randomBytes(32).toString('hex');
   const core = buildApp(pool, operatorToken);
   let now = Date.now();
-  const mobile = buildMobileApp(core, pool, () => now);
+  const mobile = buildMobileApp(core, pool, { now: () => now });
   t.after(async () => { await mobile.close(); await core.close(); });
   const operator = { authorization: `Bearer ${operatorToken}` };
   const device = generateKeyPairSync('ec', { namedCurve: 'P-256' });

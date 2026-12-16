@@ -8,6 +8,8 @@ import {
 } from './actions.ts';
 import type { ActionDecisionInput } from './actions.ts';
 import { readProgression } from './life.ts';
+import { deviceTokenFormat, forgetDevice, pushAction, registerDevice } from './push.ts';
+import type { PushSender } from './push.ts';
 
 const pairingLifetime = 5 * 60_000;
 const sessionLifetime = 15 * 60_000;
@@ -54,8 +56,18 @@ function deviceKeyFrom(encoded: string) {
   }
 }
 
-export function buildMobileApp(operator: FastifyInstance, pool: Pool, now = Date.now, logging = false,
-  destinations: string[] = [], progression: (pool: Pool) => Promise<unknown> = readProgression) {
+export type MobileOptions = {
+  now?: () => number;
+  logging?: boolean;
+  destinations?: string[];
+  progression?: (pool: Pool) => Promise<unknown>;
+  /** The APNs sender, when Core was started with push enabled. */
+  push?: PushSender;
+};
+
+export function buildMobileApp(operator: FastifyInstance, pool: Pool, {
+  now = Date.now, logging = false, destinations = [], progression = readProgression, push,
+}: MobileOptions = {}) {
   const allowed = actionDestinations(destinations);
   const app = Fastify({
     bodyLimit: 4096,
@@ -91,7 +103,24 @@ export function buildMobileApp(operator: FastifyInstance, pool: Pool, now = Date
   });
   operator.delete('/v1/mobile/pairing', async (_request, reply) => {
     pairing = session = challenge = undefined;
+    // Revoking phone access also stops notifications to it.
+    await forgetDevice(pool);
     return reply.header('Cache-Control', 'no-store').code(204).send();
+  });
+  operator.post<{ Body: { action_id: string } }>('/v1/push/test', {
+    schema: { body: {
+      type: 'object', additionalProperties: false, required: ['action_id'],
+      properties: { action_id: params.properties.actionId },
+    } },
+  }, async (request, reply) => {
+    reply.header('Cache-Control', 'no-store');
+    if (!push) return reply.code(503).send({ error: 'push_unavailable' });
+    const result = await pushAction(pool, push, request.body.action_id);
+    if (result === 'action_not_found') return reply.code(404).send({ error: result });
+    if (typeof result === 'string') return reply.code(409).send({ error: result });
+    request.log.info({ outcome: result.outcome, apns_status: result.apns_status, apns_reason: result.apns_reason },
+      'Test push requested');
+    return reply.code(201).send(result);
   });
 
   app.post<{ Body: { code: string; device_key?: string } }>('/v1/mobile/session', {
@@ -116,6 +145,24 @@ export function buildMobileApp(operator: FastifyInstance, pool: Pool, now = Date
   app.delete('/v1/mobile/session', async (request, reply) => {
     if (!authorizedSession(request)) return unauthorized(reply);
     session = challenge = undefined;
+    await forgetDevice(pool);
+    return reply.code(204).send();
+  });
+  // The registration outlives the fifteen-minute session so notifications can arrive later.
+  app.put<{ Body: { device_token: string } }>('/v1/mobile/push-registration', {
+    schema: { body: {
+      type: 'object', additionalProperties: false, required: ['device_token'],
+      properties: { device_token: { type: 'string', pattern: deviceTokenFormat.source } },
+    } },
+  }, async (request, reply) => {
+    const lease = authorizedSession(request);
+    if (!lease) return unauthorized(reply);
+    await registerDevice(pool, request.body.device_token);
+    // A revocation during the write wins.
+    if (!current(lease)) {
+      await forgetDevice(pool);
+      return unauthorized(reply);
+    }
     return reply.code(204).send();
   });
   app.get('/v1/mobile/dashboard', { exposeHeadRoute: false }, async (request, reply) => {

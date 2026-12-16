@@ -22,3 +22,16 @@ python3 -B scripts/apns-key.py check
 The install command reads the Key ID from the file name, and the team and bundle IDs from the latest TestFlight archive. It accepts only a P-256 APNs key. It writes `AuthKey.p8` and a non-secret `apns.json` to `~/Library/Application Support/Empire/apns/`, with mode `0700` on the directory and `0600` on both files. It then offers to delete the download. Answer `y`, and empty the Trash if the file was moved there earlier. Pass `--key-id`, `--team-id` or `--topic` to override a value, and `--directory` for another location outside the repository. The check verifies permissions and the key format without contacting Apple.
 
 Keep no other copy. A lost key causes no damage: revoke it on the Keys page, create a new one and install it. If the key may have leaked, revoke it at Apple first. Then run `rm -r ~/Library/Application\ Support/Empire/apns` and install the replacement. Core reads the key at startup, so restart Core after a replacement.
+
+## Send a test notification
+
+Core needs the mobile listener and push enabled:
+
+```sh
+EMPIRE_MOBILE_ENABLED=1 EMPIRE_PUSH_ENABLED=1 npm run core:start
+npm run core:push -- test ACTION_ID
+```
+
+The phone must be paired with notifications allowed; Settings shows **Notifications: On**. For the synthetic phone check, run `node tasks/verification/p04-mobile.ts --cellular --push`. It prints the pairing step and the exact `core:push` command for one synthetic action. At the end it lists the decisions and push outcomes that Core recorded.
+
+`accepted` means Apple took the notification; delivery to the phone is not confirmed. `rejected` gives Apple's reason. `BadDeviceToken`, `Unregistered` and `DeviceTokenNotForTopic` remove the registration, so the phone must pair again. `InvalidProviderToken` or `ExpiredProviderToken` means the key, Key ID or team does not match: run `python3 -B scripts/apns-key.py check` and verify the key at Apple.
