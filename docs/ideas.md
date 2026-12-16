@@ -13,6 +13,7 @@ This file keeps the owner’s ideas until someone decides what to do with them. 
 
 - **2026-12-15 · Manual completion on the phone.** Mark an action manually completed from the Duo. Excluded from P04 because it needs an evidence reference field.
 - **2026-12-15 · Touch ID for more decisions.** The owner chose Touch ID for approvals only. Revisit whether reject or defer should also need a fingerprint once real actions exist.
+- **2026-12-16 · Automatic push policy.** Send notifications automatically for urgent security, failure and budget events and for genuine human blockers. Add configurable quiet hours, with critical alerts bypassing them only with owner consent, batching of low-priority opportunities, and a weekly digest. P05-02 delivered the sender and an operator test route only.
 
 ## Promoted
 

@@ -297,11 +297,11 @@ tasks:
     depends_on: ["P05-01", "P04-01"]
     risk: "security"
     estimated_hours: 5
-    status: "review"
+    status: "complete"
     spec: "docs/plan/p05-actions.md"
     acceptance: ["Verify a test push on the owner's iPhone Duo opens the exact action it names, and offline approval fails."]
     evidence: ["tasks/P05-02.md"]
-    commit_ref: null
+    commit_ref: "ab75e58954536d23f87607f77e5ebccf5c31a494"
   - id: P06-01
     epic: "P06"
     title: "Create journal and currency records"
@@ -594,11 +594,11 @@ tasks:
     depends_on: ["P19-01", "P04-01"]
     risk: "local"
     estimated_hours: 9
-    status: "review"
+    status: "complete"
     spec: "docs/plan/p19-empire-life.md"
     acceptance: ["Render authoritative state, reduce motion and preserve accessibility."]
     evidence: ["tasks/P19-02.md"]
-    commit_ref: null
+    commit_ref: "598450295f521cf8ef4429dfa79ab15a3297edb6"
   - id: P20-01
     epic: "P20"
     title: "Translate threat model into boundary tests"
