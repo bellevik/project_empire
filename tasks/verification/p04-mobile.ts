@@ -85,9 +85,28 @@ try {
   assert.deepEqual((await live.json()).projects, [{ ...project, status: 'active' }]);
   assert.equal((await fetch(operatorUrl + '/v1/projects', { headers })).status, 401);
   assert.equal((await fetch(mobileUrl + '/v1/projects/register', { method: 'POST', headers })).status, 404);
+  // An empty ledger reads as zero, and Treasury withholds the balance until evidence exists.
+  const ledgerRead = await fetch(mobileUrl + '/v1/mobile/ledger', { headers });
+  assert.equal(ledgerRead.status, 200);
+  const { ledger } = await ledgerRead.json();
+  assert.equal(ledger.qualifying_profit_sek_minor, '0');
+  assert.equal(ledger.target_sek_minor, '90000');
+  const treasuryRead = await fetch(mobileUrl + '/v1/mobile/treasury', { headers });
+  assert.equal(treasuryRead.status, 200);
+  const { treasury } = await treasuryRead.json();
+  assert.equal(treasury.available_for_withdrawal_sek_minor, null);
+  assert.deepEqual(treasury.blockers, ['cash_evidence_missing', 'tax_evidence_missing']);
+  assert.deepEqual(treasury.goals.map(({ name }: { name: string }) => name), ['New Mac mini']);
+  for (const route of ['/v1/ledger/summary', '/v1/treasury/availability', '/v1/treasury/withdrawals']) {
+    assert.equal((await fetch(operatorUrl + route, { headers })).status, 401);
+    assert.equal((await fetch(mobileUrl + route, { headers })).status, 404);
+  }
+  for (const route of ['/v1/mobile/treasury', '/v1/mobile/ledger']) {
+    assert.equal((await fetch(mobileUrl + route, { method: 'POST', headers })).status, 404);
+  }
   assert.equal((await fetch(operatorUrl + paths.pairing, { method: 'DELETE', headers: owner })).status, 204);
   assert.equal((await fetch(mobileUrl + paths.dashboard, { headers })).status, 401);
-  console.log('Loopback verified: paired dashboard read, operator isolation, mutation denied, and revocation.');
+  console.log('Loopback verified: paired dashboard, ledger and Treasury reads, operator isolation, mutation denied, and revocation.');
 
   // Synthetic actions reach Core the same way a project's would: an event, then an operator proposal.
   const sdk = createCoreClient(token, operatorUrl);

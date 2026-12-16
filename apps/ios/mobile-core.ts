@@ -8,7 +8,8 @@ import { actionsFrom, approvalMessage, approvalReason, decisionErrors, deferUnti
 import type { ActionList, Decision, MobileAction } from './core-actions';
 import { coreSnapshot as snapshotFile } from './core-unlock';
 import { dashboardFrom, liveLifeFrom, parseSnapshot, serializeSnapshot } from './core-snapshot';
-import type { LiveLife, SavedSnapshot } from './core-snapshot';
+import type { SavedSnapshot } from './core-snapshot';
+import { liveLedgerFrom, liveTreasuryFrom } from './core-finance';
 
 type Session = { origin: string; token: string; expires_at: string; approvals: boolean };
 type SignResult = { status: 'signed'; signature: string } |
@@ -104,7 +105,8 @@ export function useMobileCore() {
   useEffect(() => () => lifetime.abort(), [lifetime]);
   const session = useRef<Session | undefined>(undefined);
   const savedOrigin = useRef<string | undefined>(undefined);
-  const latestLife = useRef<LiveLife | undefined>(undefined);
+  // The last good Life, ledger and Treasury reads, each kept with its own Core timestamp if a later read fails.
+  const latest = useRef<Pick<SavedSnapshot, 'life' | 'ledger' | 'treasury'>>({});
   const inFlight = useRef(false);
   const { isConnected } = useNetworkState();
   const offline = isConnected === false;
@@ -163,7 +165,7 @@ export function useMobileCore() {
 
   const clearSnapshot = useCallback(async () => {
     savedOrigin.current = undefined;
-    latestLife.current = undefined;
+    latest.current = {};
     setSnapshot(undefined);
     setFresh(false);
     setStorageMessage('');
@@ -205,7 +207,7 @@ export function useMobileCore() {
     }
     let dashboard;
     let list: ActionList | undefined;
-    let life: LiveLife | undefined;
+    const parts: Pick<SavedSnapshot, 'life' | 'ledger' | 'treasury'> = {};
     try {
       dashboard = dashboardFrom(await request(current.origin, 'dashboard', 'GET', lifetime.signal, { token: current.token }));
       try {
@@ -214,11 +216,15 @@ export function useMobileCore() {
         // The registry view stays usable when only the action list fails.
         if (error instanceof SessionRejected) throw error;
       }
-      try {
-        life = liveLifeFrom(await request(current.origin, 'life', 'GET', lifetime.signal, { token: current.token }));
-      } catch (error) {
-        // Keep the last progression, which shows its own Core timestamp.
-        if (error instanceof SessionRejected) throw error;
+      const optional = [['life', liveLifeFrom], ['ledger', liveLedgerFrom], ['treasury', liveTreasuryFrom]] as const;
+      for (const [route, parse] of optional) {
+        try {
+          (parts as Record<string, unknown>)[route] = parse(
+            await request(current.origin, route, 'GET', lifetime.signal, { token: current.token }));
+        } catch (error) {
+          // Keep the last good view, which shows its own Core timestamp.
+          if (error instanceof SessionRejected) throw error;
+        }
       }
     } catch (error) {
       setFresh(false);
@@ -227,10 +233,13 @@ export function useMobileCore() {
     }
     if (session.current !== current || lifetime.signal.aborted) return;
     const next: SavedSnapshot = { origin: current.origin, dashboard };
-    const kept = life ?? (savedOrigin.current === current.origin ? latestLife.current : undefined);
-    if (kept) next.life = kept;
+    const previous = savedOrigin.current === current.origin ? latest.current : {};
+    for (const field of ['life', 'ledger', 'treasury'] as const) {
+      const kept = parts[field] ?? previous[field];
+      if (kept) (next as Record<string, unknown>)[field] = kept;
+    }
     savedOrigin.current = next.origin;
-    latestLife.current = next.life;
+    latest.current = { life: next.life, ledger: next.ledger, treasury: next.treasury };
     setSnapshot(next);
     setActions(list);
     setUnreachable(false);
@@ -251,7 +260,7 @@ export function useMobileCore() {
       if (payload && !restored) await clearSnapshot();
       if (restored) {
         savedOrigin.current = restored.origin;
-        latestLife.current = restored.life;
+        latest.current = { life: restored.life, ledger: restored.ledger, treasury: restored.treasury };
         setSnapshot(restored);
       }
     } catch {
@@ -423,7 +432,7 @@ export function useMobileCore() {
 
   const status: 'offline' | 'live' | 'saved' = offline || unreachable ? 'offline' : fresh ? 'live' : 'saved';
   return {
-    dashboard: snapshot?.dashboard, life: snapshot?.life, push, status, expiresAt, busy, message, storageMessage,
+    dashboard: snapshot?.dashboard, life: snapshot?.life, ledger: snapshot?.ledger, treasury: snapshot?.treasury, push, status, expiresAt, busy, message, storageMessage,
     connect, disconnect, refresh, offline, actions, decide, decisionMessage,
     approvals: session.current?.approvals ?? false,
     removeSnapshot: () => run(clearSnapshot, 'Could not clear the saved Core snapshot.'),

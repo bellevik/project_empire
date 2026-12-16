@@ -22,10 +22,23 @@ import { formatDay, lifeView } from './life';
 import type { LifeItem, LifeView, Meter as LifeMeter } from './life';
 import { syntheticLife } from './life-fixture';
 import { LifeScene } from './life-scene';
+import { coverageView, treasuryView } from './core-finance';
+import { buildExpiry } from './build-expiry';
+import { buildInfo } from './build-info';
 
 // Shown, and labeled, only until the app has read Core's progression.
 const syntheticLifeView = lifeView(syntheticLife);
 type LifeSource = { view: LifeView; label: string; live: boolean };
+type Coverage = ReturnType<typeof coverageView>;
+type CoverageSource = { view: Coverage; label: string };
+
+// The synthetic break-even panel, shown and labeled only until the app has read Core's ledger.
+const syntheticCoverage: Coverage = {
+  title: `Subscription coverage · ${ledger.month}`, qualifying: sek(ledger.qualifyingMinor),
+  progress: Math.floor(ledger.qualifyingMinor / ledger.subscriptionTargetMinor * 100),
+  target: sek(ledger.subscriptionTargetMinor), afterSubscription: sek(ledger.afterSubscriptionMinor),
+  afterTax: 'Unavailable', status: 'Synthetic', streak: `${ledger.closedMonthsAtTarget} of 3`,
+};
 
 type Screen = Tab | 'Treasury' | 'Intelligence' | 'Settings' | 'Action details' | 'Core action';
 type Navigation = { tab: Tab; details: Screen[]; actionId?: string };
@@ -133,6 +146,13 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
     view: lifeView(coreLife.progression), live: true,
     label: `${core?.status === 'live' ? 'Live Core' : 'Last known Core'} · Captured ${formatCoreCapture(coreLife.captured_at)} (Stockholm)`,
   } : { view: syntheticLifeView, live: false, label: 'Synthetic example · Not your results' };
+  const captureLabel = (captured: string) =>
+    `${core?.status === 'live' ? 'Live Core' : 'Last known Core'} · Captured ${formatCoreCapture(captured)} (Stockholm)`;
+  const coverage: CoverageSource = core?.ledger
+    ? { view: coverageView(core.ledger.ledger), label: captureLabel(core.ledger.captured_at) }
+    : { view: syntheticCoverage, label: 'Synthetic example · Not your results' };
+  const liveTreasury = core?.treasury;
+  const expiry = buildExpiry(buildInfo.archivedAt, buildInfo.buildNumber, Date.now());
   const corePanelTitle = {
     live: 'Live Core · Read only', offline: 'Offline Core · Read only', saved: 'Saved Core · Read only',
   }[core?.status ?? 'saved'];
@@ -172,7 +192,13 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
               </Panel>
             )}
             {screen === 'Life' && !core && lock.hasSnapshot && <CoreLocked colors={colors} lock={lock} />}
-            {!(screen === 'Life' && life.live) && <View style={styles.notice}>
+            {screen === 'Treasury' && !core && lock.hasSnapshot && <CoreLocked colors={colors} lock={lock} />}
+            {screen === 'Overview' && expiry?.warn && (
+              <Panel title="TestFlight build" colors={colors}>
+                <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.warning }]}>{expiry.message}</Text>
+              </Panel>
+            )}
+            {!(screen === 'Life' && life.live) && !(screen === 'Treasury' && liveTreasury) && <View style={styles.notice}>
               <Text accessibilityLiveRegion="polite" style={[styles.label, { color: offline ? colors.warning : colors.accent }]}>
                 {offline ? 'Synthetic data · Offline example · Read only' : 'Synthetic data · Read only'}
               </Text>
@@ -180,7 +206,7 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
                 {offline ? 'Last known' : 'Example snapshot'} · {formatCapture(syntheticSnapshot.capturedAt)} (Stockholm)
               </Text>
             </View>}
-            {screen === 'Overview' && <Overview {...ui} wide={wide} dark={dark} life={life} />}
+            {screen === 'Overview' && <Overview {...ui} wide={wide} dark={dark} life={life} coverage={coverage} />}
             {screen === 'Projects' && (
               <Panel title="Project registry" colors={colors}>
                 {projects.map(({ id, name, status, detail }) => (
@@ -219,7 +245,10 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
             )}
             {screen === 'Life' && <Life colors={colors} dark={dark} wide={wide} source={life}
               onTreasury={() => open('Treasury')} />}
-            {screen === 'Treasury' && (
+            {screen === 'Treasury' && (liveTreasury ? (
+              <CoreTreasury colors={colors} view={treasuryView(liveTreasury.treasury)}
+                label={captureLabel(liveTreasury.captured_at)} />
+            ) : (
               <>
                 <Panel title="Available funds" colors={colors} featured>
                   <Text style={[styles.amount, { color: colors.text }]}>{sek(treasury.availableMinor)}</Text>
@@ -230,7 +259,7 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
                   <Text style={[styles.body, { color: colors.muted }]}>No withdrawals recorded.</Text>
                 </Panel>
               </>
-            )}
+            ))}
             {screen === 'Intelligence' && (
               <Panel title="Gateway status" colors={colors}>
                 <Row colors={colors} label="Routing" value="Rules and defer" />
@@ -242,6 +271,13 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
               <>
                 {core ? <CoreConnection colors={colors} core={core} pairing={pairing} setPairing={setPairing} /> :
                   lock.supported && <CoreLocked colors={colors} lock={lock} />}
+                {expiry && (
+                  <Panel title="TestFlight build" colors={colors}>
+                    <Row colors={colors} label={`Build ${buildInfo.buildNumber ?? 'unknown'}`}
+                      value={expiry.daysLeft > 0 ? `${expiry.daysLeft} days left` : 'Expired'}
+                      detail={`Expires about ${expiry.expiresOn}. TestFlight builds last 90 days from upload.`} />
+                  </Panel>
+                )}
                 <Panel title="Offline preview" colors={colors}>
                 <Text style={[styles.body, { color: colors.muted }]}>
                   Simulate an interruption and keep reading the last synthetic snapshot.
@@ -417,22 +453,58 @@ function CoreConnection({ colors, core, pairing, setPairing }: {
   );
 }
 
-function Overview({ colors, open, wide, dark, life: { view: life, label } }: {
-  colors: Colors; open: (screen: Screen) => void; wide: boolean; dark: boolean; life: LifeSource;
+function CoreTreasury({ colors, view, label }: { colors: Colors; view: ReturnType<typeof treasuryView>; label: string }) {
+  return (
+    <>
+      <Panel title="Available funds · Read only" colors={colors} featured>
+        <Text style={[styles.amount, { color: view.verified ? colors.text : colors.warning }]}>{view.available}</Text>
+        {view.blockers.map((text) => <Text key={text} style={[styles.body, { color: colors.warning }]}>{text}</Text>)}
+        <Row colors={colors} label="Lifetime profit after subscription" value={view.lifetimeProfit} />
+        <Row colors={colors} label="Eligible profit after tax" value={view.afterTax} />
+        <Row colors={colors} label="Tax provision" value={view.taxProvision} />
+        <Row colors={colors} label="Protected reserves" value={view.reserves} />
+        <Row colors={colors} label="Cumulative withdrawals" value={view.withdrawn} />
+        <Text style={[styles.body, { color: colors.muted }]}>{label}</Text>
+      </Panel>
+      <Panel title="Personal goals" colors={colors}>
+        {view.goals.map((goal) => (
+          <Row key={goal.id} colors={colors} label={`${goal.name} · ${goal.target}`} value={goal.state} detail={goal.detail} />
+        ))}
+        {view.goals.length === 0 && <Text style={[styles.body, { color: colors.muted }]}>No goals recorded.</Text>}
+      </Panel>
+      <Panel title="Withdrawal history" colors={colors}>
+        {view.withdrawals.map((item) => (
+          <Row key={item.id} colors={colors} label={item.label} value={item.amount} detail={item.day} />
+        ))}
+        {view.withdrawals.length === 0 && (
+          <Text style={[styles.body, { color: colors.muted }]}>No withdrawals recorded.</Text>
+        )}
+        <Text style={[styles.body, { color: colors.muted }]}>
+          Empire never moves money. Record a withdrawal on the Mac after it happens.
+        </Text>
+      </Panel>
+    </>
+  );
+}
+
+function Overview({ colors, open, wide, dark, life: { view: life, label }, coverage: { view: coverage, label: source } }: {
+  colors: Colors; open: (screen: Screen) => void; wide: boolean; dark: boolean; life: LifeSource; coverage: CoverageSource;
 }) {
-  const progress = Math.floor(ledger.qualifyingMinor / ledger.subscriptionTargetMinor * 100);
+  const { progress } = coverage;
   return (
     <>
       <View style={[styles.grid, wide && styles.columns]}>
-        <Panel title={`Subscription coverage · ${ledger.month}`} colors={colors} column={wide} featured>
-          <Text style={[styles.amount, { color: colors.text }]}>{sek(ledger.qualifyingMinor)}</Text>
-          <Text style={[styles.body, { color: colors.muted }]}>{progress}% of {sek(ledger.subscriptionTargetMinor)} monthly target</Text>
+        <Panel title={coverage.title} colors={colors} column={wide} featured>
+          <Text style={[styles.amount, { color: colors.text }]}>{coverage.qualifying}</Text>
+          <Text style={[styles.body, { color: colors.muted }]}>{progress}% of {coverage.target} monthly target</Text>
           <View aria-hidden style={[styles.track, { backgroundColor: colors.well, boxShadow: inset(colors) }]}>
             <View style={[styles.fill, { backgroundColor: colors.accent, width: `${Math.min(100, Math.max(0, progress))}%` }]} />
           </View>
-          <Row colors={colors} label="Net after subscription, before tax" value={sek(ledger.afterSubscriptionMinor)} />
-          <Row colors={colors} label="Net after tax" value={ledger.afterTaxMinor === null ? 'Unavailable' : sek(ledger.afterTaxMinor)} />
-          <Row colors={colors} label="Consecutive qualifying closed months" value={`${ledger.closedMonthsAtTarget} of 3`} />
+          <Row colors={colors} label="Net after subscription, before tax" value={coverage.afterSubscription} />
+          <Row colors={colors} label="Net after tax" value={coverage.afterTax} />
+          <Row colors={colors} label="Consecutive qualifying closed months" value={coverage.streak} />
+          <Row colors={colors} label="Month status" value={coverage.status} />
+          <Text style={[styles.body, { color: colors.muted }]}>{source}</Text>
           <Button title="Open Treasury" colors={colors} onPress={() => open('Treasury')} />
         </Panel>
         <Panel title="Next owner decision" colors={colors} column={wide}>

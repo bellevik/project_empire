@@ -190,11 +190,22 @@ tasks:
   - id: P21-05
     epic: "P21"
     title: "Review G2 evidence"
-    depends_on: ["P04-01", "P05-02", "P06-02", "P06A-02"]
+    depends_on: ["P04-01", "P05-02", "P06-02", "P06A-02", "P04-03"]
     risk: "local"
     estimated_hours: 2
     status: "review"
     spec: "docs/plan/p21-delivery.md"
     acceptance: ["Link observed evidence to every G2 criterion and record exceptions or blocked checks."]
     evidence: ["tasks/P21-05.md"]
+    commit_ref: null
+  - id: P04-03
+    epic: "P04"
+    title: "Show live ledger and Treasury on the phone"
+    depends_on: ["P04-01", "P06-02", "P06A-02"]
+    risk: "security"
+    estimated_hours: 4
+    status: "verifying"
+    spec: "docs/plan/p06a-treasury.md"
+    acceptance: ["Two read-only mobile routes serve the break-even month and the Treasury view without account or evidence references; Overview and Treasury render them live and from the offline snapshot; a withheld balance is never shown as spendable; the app warns before the 90-day TestFlight expiry. Verified on the owner's iPhone Duo with build 10."]
+    evidence: ["tasks/P04-03.md"]
     commit_ref: null

@@ -172,6 +172,10 @@ const [bundleIdentifier, appleTeamId, buildNumber] = process.argv.slice(2);
 const config = JSON.parse(fs.readFileSync('app.json', 'utf8'));
 Object.assign(config.expo.ios, { bundleIdentifier, appleTeamId, buildNumber });
 fs.writeFileSync('app.json', JSON.stringify(config, null, 2) + '\n');
+// The app estimates its 90-day TestFlight expiry from this time and warns in its last 14 days.
+const archivedAt = new Date().toISOString();
+fs.writeFileSync('build-info.ts', '// Written by scripts/ios.sh testflight-archive.\n' +
+  `export const buildInfo: { archivedAt: string | null; buildNumber: string | null } = ${JSON.stringify({ archivedAt, buildNumber })};\n`);
 JS
       npm ci --ignore-scripts --no-audit --no-fund
       prepare_ios

@@ -121,6 +121,66 @@ test('mobile Life reads Core progression only within a current session', async (
   assert.equal(reads.length, 2);
 });
 
+test('mobile ledger and Treasury reads stay inside a current session', async (t) => {
+  const pool = new Pool();
+  t.mock.method(pool, 'query', async () => ({ rows: [] }));
+  const views = { ledger: { month: '2026-12', qualifying_profit_sek_minor: '0' }, treasury: { available_for_withdrawal_sek_minor: null } };
+  const reads: string[] = [];
+  let release = Promise.resolve();
+  const reader = (name: keyof typeof views) => async (used: Pool) => {
+    assert.equal(used, pool);
+    reads.push(name);
+    await release;
+    return views[name];
+  };
+  const operatorToken = randomBytes(32).toString('hex');
+  const core = buildApp(pool, operatorToken);
+  let now = Date.now();
+  const mobile = buildMobileApp(core, pool, { now: () => now, ledger: reader('ledger'), treasury: reader('treasury') });
+  t.after(async () => { await mobile.close(); await core.close(); });
+  const operator = { authorization: `Bearer ${operatorToken}` };
+  const pair = async () => {
+    const code = (await core.inject({ method: 'POST', url: '/v1/mobile/pairing', headers: operator })).json().token;
+    const response = await mobile.inject({ method: 'POST', url: '/v1/mobile/session', payload: { code } });
+    return { authorization: `Bearer ${response.json().token}` };
+  };
+
+  for (const name of ['ledger', 'treasury'] as const) {
+    const url = `/v1/mobile/${name}`;
+    assert.equal((await mobile.inject({ url })).statusCode, 401);
+    assert.equal((await mobile.inject({ url, headers: operator })).statusCode, 401);
+    assert.equal((await mobile.inject({ method: 'HEAD', url, headers: operator })).statusCode, 404);
+    assert.equal((await mobile.inject({ method: 'POST', url, headers: operator })).statusCode, 404);
+  }
+  // The operator routes are not on the mobile listener.
+  const session = await pair();
+  for (const url of ['/v1/ledger/summary', '/v1/treasury/availability', '/v1/treasury/goals', '/v1/treasury/withdrawals']) {
+    assert.equal((await mobile.inject({ url, headers: session })).statusCode, 404);
+    assert.equal((await core.inject({ url, headers: session })).statusCode, 401);
+  }
+  assert.deepEqual(reads, []);
+  for (const name of ['ledger', 'treasury'] as const) {
+    const read = await mobile.inject({ url: `/v1/mobile/${name}`, headers: session });
+    assert.equal(read.statusCode, 200);
+    assert.equal(read.headers['cache-control'], 'no-store');
+    assert.deepEqual(read.json(), { captured_at: new Date(now).toISOString(), [name]: views[name] });
+  }
+  assert.deepEqual(reads, ['ledger', 'treasury']);
+
+  const held = Promise.withResolvers<void>();
+  release = held.promise;
+  const pending = mobile.inject({ url: '/v1/mobile/treasury', headers: session });
+  while (reads.length < 3) await new Promise((resolve) => setImmediate(resolve));
+  assert.equal((await core.inject({ method: 'DELETE', url: '/v1/mobile/pairing', headers: operator })).statusCode, 204);
+  held.resolve();
+  assert.equal((await pending).statusCode, 401);
+  release = Promise.resolve();
+  const expiring = await pair();
+  now += 15 * 60_000;
+  assert.equal((await mobile.inject({ url: '/v1/mobile/ledger', headers: expiring })).statusCode, 401);
+  assert.equal(reads.length, 3);
+});
+
 test('mobile approvals require a fresh device signature bound to the action and decision', async (t) => {
   const actionId = '11111111-1111-4111-8111-111111111111';
   const otherAction = '22222222-2222-4222-8222-222222222222';

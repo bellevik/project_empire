@@ -18,6 +18,8 @@ import { runNextMockTask } from '../scheduler/runner.ts';
 import { enqueueMockTask, inspectMockTask, resumeMockScheduler } from '../scheduler/store.ts';
 import { buildApp } from './app.ts';
 import { databaseConfig } from './config.ts';
+import { readMobileLedger } from './ledger-report.ts';
+import { readMobileTreasury } from './treasury.ts';
 import { claimNextJob, processNextJob, publishJob } from './jobs.ts';
 import { migrate } from './migrate.ts';
 
@@ -1160,6 +1162,31 @@ test('Core on a fresh PostgreSQL database', async (t) => {
     await review('2400000');
     assert.equal((await sdk.getTreasuryAvailability()).available_for_withdrawal_sek_minor, '2400000');
     assert.equal((await sdk.listTreasuryWithdrawals()).withdrawals.length, 5);
+
+    // The phone's projections carry the operator's figures, without account or evidence references.
+    const phone = await readMobileTreasury(treasuryPool);
+    const [availability, { goals }, { withdrawals }] = await Promise.all([
+      sdk.getTreasuryAvailability(), sdk.listTreasuryGoals(), sdk.listTreasuryWithdrawals(),
+    ]);
+    assert.equal(phone.available_for_withdrawal_sek_minor, availability.available_for_withdrawal_sek_minor);
+    assert.equal(phone.cumulative_withdrawals_sek_minor, availability.cumulative_withdrawals_sek_minor);
+    assert.equal(phone.protected_operating_reserves_sek_minor,
+      availability.evidence?.cash?.protected_operating_reserves_sek_minor ?? null);
+    assert.deepEqual(phone.blockers, availability.blockers);
+    assert.deepEqual(phone.goals.map(({ goal_id, state, reserved_sek_minor }) => [goal_id, state, reserved_sek_minor]),
+      goals.map(({ goal_id, state, reserved_sek_minor }) => [goal_id, state, reserved_sek_minor]));
+    assert.deepEqual(phone.withdrawals.map(({ withdrawal_id }) => withdrawal_id),
+      withdrawals.map(({ withdrawal_id }) => withdrawal_id));
+    const serialized = JSON.stringify(phone);
+    for (const { evidence_reference, source_account_reference } of withdrawals) {
+      assert.ok(!serialized.includes(evidence_reference) && !serialized.includes(source_account_reference));
+    }
+    const ledger = await readMobileLedger(treasuryPool);
+    const summary = await sdk.getLedgerSummary();
+    assert.equal(ledger.qualifying_profit_sek_minor, summary.month.qualifying_profit_sek_minor);
+    assert.equal(ledger.profit_after_subscription_sek_minor, summary.month.profit_after_subscription_sek_minor);
+    assert.equal(ledger.current_streak, summary.current_streak);
+    assert.equal(ledger.month, summary.month.month);
     assert.equal((await treasuryPool.query('SELECT count(*)::int AS count FROM empire_core.treasury_goal_notices')).rows[0].count, 1);
     await assert.rejects(treasuryPool.query('DELETE FROM empire_core.treasury_withdrawals'), { code: '55000' });
 

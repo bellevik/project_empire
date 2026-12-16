@@ -82,6 +82,8 @@ npm --prefix apps/ios run testflight:upload
 
 To select an earlier release, pass its absolute directory after `--`. The upload keeps its Xcode options and log in a new `delivery.*` directory under the selected release. Check App Store Connect for processing and confirm the build is in the owner-only group. After an interrupted upload, check whether Apple received the build before retrying.
 
+TestFlight builds stop opening 90 days after upload. The archive command records the archive time and build number in its temporary copy of `build-info.ts`. Settings shows the estimated expiry, and Overview shows a warning in the last 14 days. The estimate counts from the archive, so it errs a little early. Development and simulator builds show no expiry.
+
 Apple signing, TestFlight upload, spending and external exposure require separate owner approval.
 
 ## Private Core connection
