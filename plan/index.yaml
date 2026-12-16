@@ -50,7 +50,7 @@ tasks:
   - {id: IG07, status: queued, file: open, depends_on: ["IG06"], title: "Add drift review and model rollback"}
   - {id: P03-01, status: complete, file: done, depends_on: ["P02-01", "P02-02"], title: "Publish API contract and mock adapter"}
   - {id: P03-02, status: complete, file: done, depends_on: ["P03-01", "P02-02"], title: "Scope credentials and commands"}
-  - {id: P04-03, status: verifying, file: open, depends_on: ["P04-01", "P06-02", "P06A-02"], title: "Show live ledger and Treasury on the phone"}
+  - {id: P04-03, status: review, file: open, depends_on: ["P04-01", "P06-02", "P06A-02"], title: "Show live ledger and Treasury on the phone"}
   - {id: P04-PREVIEW, status: complete, file: done, depends_on: [], title: "Show a local synthetic dashboard preview"}
   - {id: P04-01, status: complete, file: done, depends_on: ["P01-02", "P03-02", "P05-01", "P06-02", "P06A-02"], title: "Build the private iOS MVP"}
   - {id: P04-02, status: complete, file: done, depends_on: [], title: "Generate the app icon from code"}
