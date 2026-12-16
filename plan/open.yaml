@@ -44,24 +44,13 @@ tasks:
     acceptance: ["Reconcile sample data, surface stale prices and verify the adapter cannot place orders."]
     evidence: []
     commit_ref: null
-  - id: P08-01
-    epic: "P08"
-    title: "Verify racing-data permissions"
-    depends_on: ["G0-06"]
-    risk: "owner"
-    estimated_hours: 4
-    status: "running"
-    spec: "docs/plan/p08-darkhorse.md"
-    acceptance: ["Record whether required data is permitted and disable the project if permissions cannot be established."]
-    evidence: ["tasks/P08-01.md"]
-    commit_ref: null
   - id: P08-02
     epic: "P08"
     title: "Build historical DarkHorse evaluation"
     depends_on: ["P08-01", "P03-02", "P06-02"]
     risk: "local"
     estimated_hours: 10
-    status: "queued"
+    status: "blocked"
     spec: "docs/plan/p08-darkhorse.md"
     acceptance: ["Reproduce chronological evaluation, report uncertainty and confirm no betting execution capability."]
     evidence: []

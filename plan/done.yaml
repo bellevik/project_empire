@@ -484,3 +484,14 @@ tasks:
     acceptance: ["Two read-only mobile routes serve the break-even month and the Treasury view without account or evidence references; Overview and Treasury render them live and from the offline snapshot; a withheld balance is never shown as spendable; the app warns before the 90-day TestFlight expiry. Verified on the owner's iPhone Duo with build 10."]
     evidence: ["tasks/P04-03.md"]
     commit_ref: "08379c7b2de43ffdea47cf98b3f71175f3a29509"
+  - id: P08-01
+    epic: "P08"
+    title: "Verify racing-data permissions"
+    depends_on: ["G0-06"]
+    risk: "owner"
+    estimated_hours: 4
+    status: "complete"
+    spec: "docs/plan/p08-darkhorse.md"
+    acceptance: ["Record whether required data is permitted and disable the project if permissions cannot be established."]
+    evidence: ["tasks/P08-01.md"]
+    commit_ref: "3b9b03b742ce686ae0c42301fa7a75e07fc7e840"

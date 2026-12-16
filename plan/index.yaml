@@ -62,8 +62,8 @@ tasks:
   - {id: P06A-02, status: complete, file: done, depends_on: ["P06A-01"], title: "Record confirmed withdrawals and reward goals"}
   - {id: P07-01, status: blocked, file: open, depends_on: ["G0-06"], title: "Inspect investment contracts"}
   - {id: P07-02, status: queued, file: open, depends_on: ["P07-01", "P03-02", "P06-02"], title: "Implement read-only investment adapter"}
-  - {id: P08-01, status: running, file: open, depends_on: ["G0-06"], title: "Verify racing-data permissions"}
-  - {id: P08-02, status: queued, file: open, depends_on: ["P08-01", "P03-02", "P06-02"], title: "Build historical DarkHorse evaluation"}
+  - {id: P08-01, status: complete, file: done, depends_on: ["G0-06"], title: "Verify racing-data permissions"}
+  - {id: P08-02, status: blocked, file: open, depends_on: ["P08-01", "P03-02", "P06-02"], title: "Build historical DarkHorse evaluation"}
   - {id: P09-01, status: complete, file: done, depends_on: ["G0-06"], title: "Build local evidence store"}
   - {id: P09-02, status: complete, file: done, depends_on: ["P09-01", "IG02"], title: "Add bounded research collection and triage"}
   - {id: P10-01, status: complete, file: done, depends_on: ["P09-01"], title: "Research Foundation opportunities"}

@@ -8,6 +8,7 @@ IG04 and IG05 verified rules and defer and the three routine call sites. Both IG
 
 ## Verified checkpoints
 
+- The owner closed P05-02 and P19-02 after build 9 checks. Life showed Last known Core offline. The downloaded APNs key was deleted.
 - [P05-02](P05-02.md#verification) added the Core APNs sender, device registration, the test route and the CorePush app module. 43 Node tests on a disposable cluster, 18 app tests, the loopback drill and a warning-free simulator build passed. A probe with a zero device token got `BadDeviceToken` from production APNs, which shows Apple accepted the installed key. 0 SEK.
 - [P05-02](P05-02.md#progress) added `scripts/apns-key.py` and the push runbook. Throwaway keys verified the curve check, owner-only modes, deletion prompt and overwrite refusal. 0 SEK.
 - [P04-03](P04-03.md#verification) added `GET /v1/mobile/ledger` and `GET /v1/mobile/treasury`, live Overview and Treasury screens, snapshot version 3 and the build expiry reminder. `npm run check` passed on a disposable cluster (44 Node, 8 worker, 15 research tests), as did the loopback drill, 23 app tests, the app type check and both exports. The cluster was removed. 0 SEK.
