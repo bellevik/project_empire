@@ -6,7 +6,7 @@ This file keeps the owner’s ideas until someone decides what to do with them. 
 
 - **Capture.** When the owner says something like “idea:”, “later”, “we shouldn’t forget”, or rejects something for now that may matter later, add it under **Open**. Record the date, the owner’s words in short form, and why it matters if known. Commit it with the next checkpoint.
 - **Review.** At each gate review, and when the owner asks, list the open ideas and ask which to promote, keep, or drop.
-- **Promote.** When the owner approves an idea, add a task to [plan.yaml](../plan.yaml) and move the idea to **Promoted** with the task ID.
+- **Promote.** When the owner approves an idea, add its record to [plan/open.yaml](../plan/open.yaml) and its line to [the task index](../plan/index.yaml), and move the idea to **Promoted** with the task ID.
 - **Drop.** Move dropped ideas to **Dropped** with the date and reason. Do not delete them.
 
 ## Open
@@ -17,7 +17,7 @@ This file keeps the owner’s ideas until someone decides what to do with them. 
 
 ## Promoted
 
-- **2026-12-15 · Generated app icon** → [P04-02](../plan.yaml). The owner chose a teal honeycomb of seven tiled cells over a crown. It ships in the next TestFlight build.
+- **2026-12-15 · Generated app icon** → [P04-02](../plan/index.yaml). The owner chose a teal honeycomb of seven tiled cells over a crown. It ships in the next TestFlight build.
 
 ## Dropped
 
