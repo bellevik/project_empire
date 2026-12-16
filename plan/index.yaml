@@ -2,7 +2,7 @@
 # and done.yaml (complete, archive). When a task completes, move its record to done.yaml and
 # update its line here. Read done.yaml only when a selected task depends on a specific record.
 schema_version: 2
-current_gate: G2
+current_gate: G3
 gates:
   G0:
     tasks: ["G0-06"]
@@ -50,7 +50,7 @@ tasks:
   - {id: IG07, status: queued, file: open, depends_on: ["IG06"], title: "Add drift review and model rollback"}
   - {id: P03-01, status: complete, file: done, depends_on: ["P02-01", "P02-02"], title: "Publish API contract and mock adapter"}
   - {id: P03-02, status: complete, file: done, depends_on: ["P03-01", "P02-02"], title: "Scope credentials and commands"}
-  - {id: P04-03, status: review, file: open, depends_on: ["P04-01", "P06-02", "P06A-02"], title: "Show live ledger and Treasury on the phone"}
+  - {id: P04-03, status: complete, file: done, depends_on: ["P04-01", "P06-02", "P06A-02"], title: "Show live ledger and Treasury on the phone"}
   - {id: P04-PREVIEW, status: complete, file: done, depends_on: [], title: "Show a local synthetic dashboard preview"}
   - {id: P04-01, status: complete, file: done, depends_on: ["P01-02", "P03-02", "P05-01", "P06-02", "P06A-02"], title: "Build the private iOS MVP"}
   - {id: P04-02, status: complete, file: done, depends_on: [], title: "Generate the app icon from code"}
@@ -88,6 +88,6 @@ tasks:
   - {id: P20-03, status: blocked, file: open, depends_on: ["P01-02", "P01-03", "P20-02"], title: "Exercise recovery and operational runbooks"}
   - {id: P21-01, status: complete, file: done, depends_on: ["P01-02", "P01-03", "P02-02", "P03-02", "IG03"], title: "Review G1 platform evidence"}
   - {id: P21-02, status: queued, file: open, depends_on: ["P15-02", "P06-02"], title: "Record first eligible revenue"}
-  - {id: P21-05, status: review, file: open, depends_on: ["P04-01", "P05-02", "P06-02", "P06A-02", "P04-03"], title: "Review G2 evidence"}
+  - {id: P21-05, status: complete, file: done, depends_on: ["P04-01", "P05-02", "P06-02", "P06A-02", "P04-03"], title: "Review G2 evidence"}
   - {id: P21-04, status: queued, file: open, depends_on: ["P21-02"], title: "Verify three closed qualifying months"}
   - {id: P21-03, status: queued, file: open, depends_on: ["P17-02", "P18-02", "P20-03", "P21-04"], title: "Hand off continuing operations"}
