@@ -2,9 +2,9 @@
 
 Branch `claude/p04-sensitive-actions`, created from `main` at `45cd620`. The [task index](../plan/index.yaml) holds task status and dependencies; full records for unfinished tasks are in [open.yaml](../plan/open.yaml). Older checkpoints are in [HISTORY.md](HISTORY.md), which sessions do not read at startup.
 
-## Next: G3 waits for owner input on P07-01
+## Next: core readiness
 
-G3 is current. The owner disabled DarkHorse on 16 December 2026 without removing it: [P08-01](P08-01.md#outcome-16-december-2026) is complete and P08-02 is blocked until a licensed or permitted data source exists. G3 now needs only P07-02, which waits for [P07-01](P07-01.md): the owner must name the investment repository or provide a redacted or synthetic export. Four open ideas in [docs/ideas.md](../docs/ideas.md) need the owner's promote, keep or drop answer. The installed app is build `0.1.0 (10)`; the next build number is 11, and build 10 expires around 16 March 2027. IG06 still waits for P16-02.
+On 17 December 2026 the owner decided to finish the core platform before adding income integrations; finding such ideas is the research pipeline's job. G3 (P07-01, P07-02) is deferred and DarkHorse stays disabled ([P08-01](P08-01.md#outcome-16-december-2026)). The `focus` block in the [index](../plan/index.yaml) lists the core tasks: [P16-02](P16-02.md) needs the owner's approval for one harmless read-only Codex dispatch and a usage and reset snapshot; [P20-03](P20-03.md) needs the owner-run lost-device drill and the scheduled-backup decisions; IG06 and IG07 follow P16-02. Recommended addition without owner input: promote the automatic push policy idea. Four open ideas in [docs/ideas.md](../docs/ideas.md) need the owner's answer. The installed app is build `0.1.0 (10)`; the next build number is 11, and build 10 expires around 16 March 2027.
 
 Owner ideas live in [docs/ideas.md](../docs/ideas.md). The owner runs signed iOS builds and TestFlight uploads from Terminal. Agents commit and push the working branch.
 
