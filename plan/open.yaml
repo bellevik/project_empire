@@ -186,4 +186,4 @@ tasks:
     spec: "docs/plan/p05-actions.md"
     acceptance: ["Core notifies automatically for security incidents, failures, usage-limit pauses and open actions, suppresses routine successes, sends each source at most once, holds non-critical notices during configurable quiet hours, lets critical notices bypass quiet hours only with recorded owner consent, batches low-priority items into one weekly digest, and keeps notification text generic. Verified with tests on a disposable PostgreSQL cluster."]
     evidence: ["tasks/P05-03.md"]
-    commit_ref: null
+    commit_ref: "b8f88d4140d4222c8dbb6f9281798bf78d087652"
