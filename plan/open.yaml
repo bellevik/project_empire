@@ -176,3 +176,14 @@ tasks:
     acceptance: ["Review operating capacity and record approved next discovery, optimization and recovery actions."]
     evidence: []
     commit_ref: null
+  - id: P05-03
+    epic: "P05"
+    title: "Send notifications automatically under the owner's push policy"
+    depends_on: ["P05-02", "P20-02", "P16-01"]
+    risk: "local"
+    estimated_hours: 6
+    status: "review"
+    spec: "docs/plan/p05-actions.md"
+    acceptance: ["Core notifies automatically for security incidents, failures, usage-limit pauses and open actions, suppresses routine successes, sends each source at most once, holds non-critical notices during configurable quiet hours, lets critical notices bypass quiet hours only with recorded owner consent, batches low-priority items into one weekly digest, and keeps notification text generic. Verified with tests on a disposable PostgreSQL cluster."]
+    evidence: ["tasks/P05-03.md"]
+    commit_ref: null

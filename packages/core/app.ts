@@ -16,6 +16,7 @@ import { inTransaction, readEmergencyIncident } from './project-control.ts';
 import { registerLifecycleRoutes } from './project-lifecycle.ts';
 import { registerReportRoutes } from './reports.ts';
 import { registerSentinelRoutes } from './sentinel.ts';
+import { registerPushPolicyRoutes } from './push-policy.ts';
 import { registerTreasuryRoutes } from './treasury.ts';
 
 type ProjectInput = components['schemas']['ProjectRegistration'];
@@ -77,7 +78,8 @@ export function buildApp(pool: Pool, token: string, logger: boolean | Writable =
           empire_core.actions, empire_core.action_decisions,
           empire_core.financial_ledger_entries, empire_core.life_achievement_events,
           empire_core.sentinel_incidents, empire_core.sentinel_control, empire_core.sentinel_targets,
-          empire_core.push_registration, empire_core.push_deliveries LIMIT 0
+          empire_core.push_registration, empire_core.push_deliveries, empire_core.push_policy,
+          empire_core.push_notices, empire_core.push_digests LIMIT 0
       `);
       return { status: 'ok' };
     } catch (error) {
@@ -147,6 +149,7 @@ export function buildApp(pool: Pool, token: string, logger: boolean | Writable =
   registerCommandRoutes(app, pool);
   registerLifecycleRoutes(app, pool);
   registerSentinelRoutes(app, pool);
+  registerPushPolicyRoutes(app, pool);
   registerLedgerRoutes(app, pool);
   registerLedgerReconciliation(app, pool);
   registerLedgerReports(app, pool);

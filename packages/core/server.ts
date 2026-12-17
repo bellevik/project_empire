@@ -3,6 +3,7 @@ import { buildApp } from './app.ts';
 import { databaseConfig, readCoreToken } from './config.ts';
 import { buildMobileApp } from './mobile.ts';
 import { apnsSender, loadApnsKey } from './push.ts';
+import { startNotifier } from './push-policy.ts';
 
 const token = readCoreToken();
 const actionDestinations = (process.env.EMPIRE_ACTION_DESTINATIONS ?? '').split(/\s+/).filter(Boolean);
@@ -14,8 +15,11 @@ const push = process.env.EMPIRE_MOBILE_ENABLED === '1' && process.env.EMPIRE_PUS
 const mobile = process.env.EMPIRE_MOBILE_ENABLED === '1'
   ? buildMobileApp(app, pool, { logging: true, destinations: actionDestinations, push }) : undefined;
 
+let stopNotifier: (() => void) | undefined;
+
 async function close() {
   try {
+    stopNotifier?.();
     push?.close();
     await mobile?.close();
   } finally {
@@ -35,6 +39,8 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 try {
   await app.listen({ host: '127.0.0.1', port: 4310 });
   await mobile?.listen({ host: '127.0.0.1', port: 4311 });
+  // The owner's push policy decides what is sent and when. Core is the only process that sends.
+  if (push) stopNotifier = startNotifier(pool, push, (fields) => app.log.info(fields, 'Push policy'));
 } catch (error) {
   await close();
   throw error;

@@ -98,6 +98,7 @@ test('Core on a fresh PostgreSQL database', async (t) => {
       '0012-project-lifecycle.sql',
       '0013-sentinel.sql',
       '0014-push-notifications.sql',
+      '0015-push-policy.sql',
     ]);
     assert.deepEqual(await migrate(testConfig), []);
     const ready = await app.inject({ url: '/v1/health', headers });

@@ -24,7 +24,23 @@ export type ApnsTransport = {
   post(path: string, headers: Record<string, string>, body: string): Promise<ApnsResponse>;
   close(): void;
 };
-export type PushSender = { send(deviceToken: string, actionId: string, expiresAt: Date): Promise<ApnsResponse>; close(): void };
+/** One notification. Text stays generic: Apple and the lock screen see it. */
+export type PushMessage = {
+  body: string;
+  collapseId: string;
+  expiresAt: Date;
+  /** Opens this action when tapped. Without it, a tap opens the app. */
+  actionId?: string;
+  /** 10 delivers now; 5 lets the phone deliver when convenient. */
+  priority?: 10 | 5;
+};
+export type PushSender = {
+  send(deviceToken: string, actionId: string, expiresAt: Date): Promise<ApnsResponse>;
+  sendMessage(deviceToken: string, message: PushMessage): Promise<ApnsResponse>;
+  close(): void;
+};
+export const actionWaitingText = 'An action is waiting for your decision.';
+const collapseFormat = /^[A-Za-z0-9:-]{1,64}$/;
 
 function ownerOnly(path: string, mode: number, directory: boolean) {
   const info = lstatSync(path);
@@ -104,7 +120,7 @@ export function http2Transport(origin = 'https://api.push.apple.com'): ApnsTrans
   };
 }
 
-/** Sends generic alert text that names only the action. The app reads the details over the private connection. */
+/** Sends generic alert text. A notification names at most an action; the app reads details over the private connection. */
 export function apnsSender(credentials: ApnsKey, transport: ApnsTransport = http2Transport(), now = Date.now): PushSender {
   let cached: { token: string; issuedAt: number } | undefined;
   const bearer = () => {
@@ -114,21 +130,26 @@ export function apnsSender(credentials: ApnsKey, transport: ApnsTransport = http
     }
     return cached.token;
   };
+  const sendMessage = async (deviceToken: string, message: PushMessage) => {
+    if (!deviceTokenFormat.test(deviceToken)) throw new Error('Invalid device token');
+    if (!collapseFormat.test(message.collapseId)) throw new Error('Invalid collapse ID');
+    const body = JSON.stringify({
+      aps: { alert: { title: 'Empire', body: message.body }, sound: 'default' },
+      ...(message.actionId ? { action_id: message.actionId } : {}),
+    });
+    const response = await transport.post(`/3/device/${deviceToken}`, {
+      authorization: `bearer ${bearer()}`, 'apns-topic': credentials.topic, 'apns-push-type': 'alert',
+      'apns-priority': String(message.priority ?? 10),
+      'apns-expiration': String(Math.floor(message.expiresAt.valueOf() / 1000)),
+      'apns-collapse-id': message.collapseId, 'content-type': 'application/json',
+    }, body);
+    if (response.reason === 'ExpiredProviderToken' || response.reason === 'InvalidProviderToken') cached = undefined;
+    return response;
+  };
   return {
-    async send(deviceToken, actionId, expiresAt) {
-      if (!deviceTokenFormat.test(deviceToken)) throw new Error('Invalid device token');
-      const body = JSON.stringify({
-        aps: { alert: { title: 'Empire', body: 'An action is waiting for your decision.' }, sound: 'default' },
-        action_id: actionId,
-      });
-      const response = await transport.post(`/3/device/${deviceToken}`, {
-        authorization: `bearer ${bearer()}`, 'apns-topic': credentials.topic, 'apns-push-type': 'alert',
-        'apns-priority': '10', 'apns-expiration': String(Math.floor(expiresAt.valueOf() / 1000)),
-        'apns-collapse-id': actionId, 'content-type': 'application/json',
-      }, body);
-      if (response.reason === 'ExpiredProviderToken' || response.reason === 'InvalidProviderToken') cached = undefined;
-      return response;
-    },
+    send: (deviceToken, actionId, expiresAt) =>
+      sendMessage(deviceToken, { body: actionWaitingText, collapseId: actionId, expiresAt, actionId }),
+    sendMessage,
     close: () => transport.close(),
   };
 }

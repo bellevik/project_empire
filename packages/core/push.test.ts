@@ -74,6 +74,19 @@ test('sends generic text naming only the action and reuses the provider token fo
   assert.equal(calls.length, 5);
 });
 
+test('a message without an action carries no action ID and may ask for low priority', async () => {
+  const { calls, transport } = recorder();
+  const sender = apnsSender(credentials, transport);
+  await sender.sendMessage(deviceToken, { body: 'Weekly digest: 2 items are waiting.', collapseId: 'digest',
+    expiresAt: new Date('2026-12-20T18:00:00Z'), priority: 5 });
+  assert.deepEqual(JSON.parse(calls[0].body),
+    { aps: { alert: { title: 'Empire', body: 'Weekly digest: 2 items are waiting.' }, sound: 'default' } });
+  assert.equal(calls[0].headers['apns-priority'], '5');
+  assert.equal(calls[0].headers['apns-collapse-id'], 'digest');
+  await assert.rejects(sender.sendMessage(deviceToken, { body: 'x', collapseId: 'bad id', expiresAt: new Date() }),
+    /Invalid collapse ID/);
+});
+
 test('loads only an owner-only P-256 key with complete settings', (t) => {
   const directory = mkdtempSync(join(tmpdir(), 'empire-apns-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));

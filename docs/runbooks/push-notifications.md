@@ -35,3 +35,18 @@ npm run core:push -- test ACTION_ID
 The phone must be paired with notifications allowed; Settings shows **Notifications: On**. For the synthetic phone check, run `node tasks/verification/p04-mobile.ts --cellular --push`. It prints the pairing step and the exact `core:push` command for one synthetic action. At the end it lists the decisions and push outcomes that Core recorded.
 
 `accepted` means Apple took the notification; delivery to the phone is not confirmed. `rejected` gives Apple's reason. `BadDeviceToken`, `Unregistered` and `DeviceTokenNotForTopic` remove the registration, so the phone must pair again. `InvalidProviderToken` or `ExpiredProviderToken` means the key, Key ID or team does not match: run `python3 -B scripts/apns-key.py check` and verify the key at Apple.
+
+## Automatic notifications and the policy
+
+When Core runs with `EMPIRE_MOBILE_ENABLED=1` and `EMPIRE_PUSH_ENABLED=1`, it sends notifications by itself under the push policy ([what it sends](../contracts/mobile-core.md#automatic-notifications-p05-03)). With Core running, show or change the policy from the repository:
+
+```sh
+npm run core:push -- policy
+npm run core:push -- policy --quiet 22:00-07:00 --digest sun 18:00
+npm run core:push -- policy --critical-bypass on    # records your consent; "off" withdraws it
+npm run core:push -- policy --off                   # stop automatic notifications; "--on" resumes
+npm run core:push -- policy --time-zone Europe/Stockholm
+```
+
+Defaults: on, quiet hours 22:00–07:00 Stockholm time, critical notices held during quiet hours, weekly digest on Sunday at 18:00. Apply migration `0015-push-policy.sql` with `npm run core:migrate` before starting Core. Changing the policy needs no new app build.
+

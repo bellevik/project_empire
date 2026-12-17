@@ -6,6 +6,8 @@ The mobile API is opt-in. Start Core with `EMPIRE_MOBILE_ENABLED=1` to open a se
 |---|---|---|---|
 | Operator | `POST /v1/mobile/pairing` | Core operator bearer | `201` with `token` and `expires_at`. Replaces any unused pairing code. |
 | Operator | `DELETE /v1/mobile/pairing` | Core operator bearer | `204`. Invalidates the code and current session, and removes the push registration. |
+| Operator | `GET /v1/push/policy` | Core operator bearer | `200` with the push policy: `enabled`, `time_zone`, `quiet_start`, `quiet_end`, `critical_bypass`, `critical_bypass_consented_at`, `digest_weekday` (1 = Monday) and `digest_time`. |
+| Operator | `PATCH /v1/push/policy` | Core operator bearer, JSON body with one or more of `enabled`, `time_zone`, `quiet_start`, `quiet_end` (`HH:MM`), `critical_bypass`, `digest_weekday`, `digest_time` | `200` with the updated policy. Turning `critical_bypass` on records the consent time; turning it off clears it. `400` with `invalid_time_zone` or `invalid_request`. |
 | Operator | `POST /v1/push/test` | Core operator bearer, JSON body with `action_id` | `201` with `delivery_id`, `outcome` (`accepted`, `rejected` or `failed`), `apns_status` and `apns_reason`. `404` for an unknown action, `409` with `action_closed` or `no_device`, `503` with `push_unavailable` when Core runs without push. |
 | Mobile | `POST /v1/mobile/session` | JSON body with `code` and optional `device_key` | `201` with `token`, `expires_at` and `approvals`. Consumes the code and replaces any prior session. `approvals` is true only when a valid device key was registered. |
 | Mobile | `GET /v1/mobile/dashboard` | Mobile bearer | `200` with `captured_at`, `core_status: "reachable"`, and `projects`. Each project exposes only `id`, `name`, and the registry lifecycle `status`. |
@@ -42,4 +44,22 @@ On the Duo, Touch ID is required before the app loads the saved dashboard or sta
 
 Core sends notifications directly to APNs, using the token-signing key in the [push runbook](../runbooks/push-notifications.md) ([ADR 0003](../decisions/0003-mobile-life-and-push.md)). Start Core with `EMPIRE_MOBILE_ENABLED=1` and `EMPIRE_PUSH_ENABLED=1`. `EMPIRE_APNS_DIRECTORY` selects a key directory other than the default. Core refuses to start if push is enabled and the key is missing or not owner-only.
 
-The notification text is always "Empire: An action is waiting for your decision." The payload carries only `action_id`. The collapse ID is the action ID, and the notification expires at the action's deadline. Core sends only for an action the phone can open: pending, deferred, research requested, approved or approval expired. It records each outcome in `push_deliveries`, without the device token or provider token. If Apple reports the device token as invalid, unregistered or for another topic, Core removes the registration. The app asks for notification permission after pairing. A tap opens that action; reading it still needs Touch ID and a live Core read, and approval still needs Touch ID. Offline, the action cannot be decided.
+The operator test sends "Empire: An action is waiting for your decision." The payload carries only `action_id`. The collapse ID is the action ID, and the notification expires at the action's deadline. The test sends only for an action the phone can open: pending, deferred, research requested, approved or approval expired. It records each outcome in `push_deliveries`, without the device token or provider token. If Apple reports the device token as invalid, unregistered or for another topic, Core removes the registration. The app asks for notification permission after pairing. A tap opens that action; reading it still needs Touch ID and a live Core read, and approval still needs Touch ID. Offline, the action cannot be decided.
+
+### Automatic notifications (P05-03)
+
+With push enabled, Core checks once a minute and sends under the owner's push policy. Each fact notifies at most once; routine successes never notify.
+
+| Fact | Priority | Text after "Empire:" | Tap |
+| --- | --- | --- | --- |
+| Active Sentinel security incident | critical | A security incident needs your attention. | Opens the app |
+| Active Sentinel drill or resource-limit pause | urgent | Sentinel paused your projects. | Opens the app |
+| Core job given up after its retries, or failed scheduler task | urgent | Something failed and needs a look. | Opens the app |
+| Codex scheduler paused at the usage limit | urgent | Codex work paused at the usage limit. | Opens the app |
+| Undecided action, critical or high risk | critical or urgent | An action is waiting for your decision. | Opens the action |
+| Undecided action, medium or low risk | low | Counted in the weekly digest | Opens the app |
+
+Quiet hours hold urgent notices, and critical ones too unless the owner has turned on the critical bypass; held notices go out when quiet hours end. Low-priority items wait for the weekly digest ("Weekly digest: N items are waiting."), sent once per week within a day of its time and outside quiet hours, at APNs priority 5. A slot missed by more than a day is skipped and its items roll into the next digest. A notice whose fact ends first (action decided or expired, incident cleared, scheduler resumed) is never sent. A failed send is retried at the next pass, at most three times. Facts older than seven days are not replayed when push is first enabled. Outcomes are recorded in `push_notices`, `push_digests` and `push_deliveries`, without device or provider tokens.
+
+The critical bypass controls only when Core sends. A Focus mode on the phone may still silence the notification: Apple's Critical Alerts need a separate entitlement and a new app build, which this task does not include.
+
