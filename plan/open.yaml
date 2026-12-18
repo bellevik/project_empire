@@ -175,7 +175,7 @@ tasks:
     spec: "docs/plan/p16-orchestration.md"
     acceptance: ["Codex and Claude Code adapters share one interface selected by configuration; runs close stdin, pass no billing variables, stay inside a work root, fail closed on approvals, record agent and usage, complete only on a deterministic check, pause on a usage limit, and run only when dispatch is enabled. Verified with tests on a disposable PostgreSQL cluster."]
     evidence: ["tasks/P16-03.md", "docs/decisions/0004-replaceable-coding-agent.md"]
-    commit_ref: null
+    commit_ref: "9feeba212b73ff8abb9b41510c26952013f8cafe"
   - id: P16-04
     epic: "P16"
     title: "Pace agent work from the owner's usage snapshots"
