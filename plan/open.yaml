@@ -105,10 +105,10 @@ tasks:
     depends_on: ["P16-01", "IG04", "G0-06"]
     risk: "security"
     estimated_hours: 9
-    status: "blocked"
+    status: "review"
     spec: "docs/plan/p16-orchestration.md"
     acceptance: ["Check official CLI support, run one harmless task, and verify quota pause and estimated usage handling."]
-    evidence: ["tasks/P16-02.md"]
+    evidence: ["tasks/P16-02.md", "tasks/verification/p16-02-codex-smoke.jsonl"]
     commit_ref: null
   - id: P17-01
     epic: "P17"

@@ -1,0 +1,4 @@
+{"type":"thread.started","thread_id":"01a289da-e6c4-7e10-9e87-a21b38ad6f7c"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"EMPIRE_SMOKE_OK","phase":"final_answer"}}
+{"type":"turn.completed","usage":{"input_tokens":12148,"cached_input_tokens":9472,"cache_write_input_tokens":0,"output_tokens":9,"reasoning_output_tokens":0}}

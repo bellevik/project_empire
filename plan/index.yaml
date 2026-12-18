@@ -84,7 +84,7 @@ tasks:
   - {id: P15-01, status: queued, file: open, depends_on: ["P14-01", "P20-02"], title: "Deploy the approved isolated experiment"}
   - {id: P15-02, status: queued, file: open, depends_on: ["P15-01", "P06-02"], title: "Verify experiment analytics and stop rules"}
   - {id: P16-01, status: complete, file: done, depends_on: ["IG01", "P02-02"], title: "Implement deterministic scheduler with fake CLI"}
-  - {id: P16-02, status: blocked, file: open, depends_on: ["P16-01", "IG04", "G0-06"], title: "Verify CLI integration and usage governor"}
+  - {id: P16-02, status: review, file: open, depends_on: ["P16-01", "IG04", "G0-06"], title: "Verify CLI integration and usage governor"}
   - {id: P17-01, status: queued, file: open, depends_on: ["P06-02", "P02-02", "P15-02"], title: "Build portfolio health and reconciliation review"}
   - {id: P17-02, status: queued, file: open, depends_on: ["P17-01", "IG07"], title: "Review measured improvements"}
   - {id: P18-01, status: complete, file: done, depends_on: ["P03-02", "P06-02"], title: "Implement reversible pause and termination states"}

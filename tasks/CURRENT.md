@@ -2,9 +2,9 @@
 
 Branch `claude/p04-sensitive-actions`, created from `main` at `45cd620`. The [task index](../plan/index.yaml) holds task status and dependencies; full records for unfinished tasks are in [open.yaml](../plan/open.yaml). Older checkpoints are in [HISTORY.md](HISTORY.md), which sessions do not read at startup.
 
-## Next: owner reviews P05-03, then P16-02
+## Next: owner reviews P05-03 and P16-02
 
-The owner set a core-first focus on 17 December 2026: G3 (P07-01, P07-02) is deferred and DarkHorse stays disabled. The `focus` block in the [index](../plan/index.yaml) lists the core tasks. [P05-03](P05-03.md) (automatic push policy) is implemented and verified locally and waits for the owner's review, with an optional five-minute phone check. Next is [P16-02](P16-02.md), which needs the owner's approval for one harmless read-only Codex dispatch and a usage and reset snapshot. [P20-03](P20-03.md) needs the owner-run lost-device drill and the scheduled-backup decisions; IG06 and IG07 follow P16-02. Three open ideas in [docs/ideas.md](../docs/ideas.md) need the owner's answer. The installed app is build `0.1.0 (10)`; the next build number is 11, and build 10 expires around 16 March 2027.
+The owner set a core-first focus on 17 December 2026: G3 (P07-01, P07-02) is deferred and DarkHorse stays disabled. The `focus` block in the [index](../plan/index.yaml) lists the core tasks. [P05-03](P05-03.md) (automatic push policy) is implemented and verified locally and waits for the owner's review, with an optional five-minute phone check. [P16-02](P16-02.md#real-harmless-task-18-december-2026) ran one real harmless Codex task on 18 December 2026 and waits for review. The proposed follow-up is a task that wires the real CLI into the scheduler with stdin closed and approvals failing closed, and a governor that stores the owner's usage snapshot and reset times; it needs owner approval and the exact reset times. IG06 and IG07 follow P16-02. [P20-03](P20-03.md) needs the owner-run lost-device drill and the scheduled-backup decisions. Three open ideas in [docs/ideas.md](../docs/ideas.md) need the owner's answer. The installed app is build `0.1.0 (10)`; the next build number is 11, and build 10 expires around 16 March 2027.
 
 Owner ideas live in [docs/ideas.md](../docs/ideas.md). The owner runs signed iOS builds and TestFlight uploads from Terminal. Agents commit and push the working branch.
 
@@ -14,6 +14,8 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Last verified
 
+- [P16-02](P16-02.md#real-harmless-task-18-december-2026) ran one owner-approved read-only Codex task: CLI 0.179.0-alpha.5.1 signed in with ChatGPT, no API key, exit 0 in 3 s, exact `EMPIRE_SMOKE_OK`, 12,148 input and 9 output tokens. Found that stdin must be closed. Owner snapshot: both windows at 100% after a reset. 0 SEK.
+
 - [P05-03](P05-03.md#verification-17-december-2026) added the automatic push policy: quiet hours, consented critical bypass, weekly digest and one notice per fact. `npm run check` passed on a disposable PostgreSQL 17 cluster (48 Node, eight worker, 15 research tests); the cluster was removed. 0 SEK.
 
 - [P08-01](P08-01.md#outcome-16-december-2026) is complete: DarkHorse is disabled, not removed, for lack of compliant data, and P08-02 is blocked. The specification carries the status and an idea records possible future approaches. 0 SEK.
@@ -22,8 +24,6 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 - The owner closed P04-03, P21-05 and G2 on 16 December 2026. Both records moved to `done.yaml`, the index lines are complete and `current_gate` is G3. Plan YAML parsed. 0 SEK.
 
-- [P04-03](P04-03.md#physical-check-on-build-10) passed on build 10 over cellular: live December coverage, Treasury **Not verified** with reasons and the Mac mini goal, **Last known Core** after an offline relaunch, and the build expiry in Settings. 0 SEK.
-
 Earlier checkpoints: [HISTORY.md](HISTORY.md).
 
 ## Open items
@@ -31,4 +31,4 @@ Earlier checkpoints: [HISTORY.md](HISTORY.md).
 - [P20-03](P20-03.md) still needs lost-device evidence.
 - Scheduled backups remain pending exact scope, verification of the long-lived job account's restricted permissions, archive retention, and a client check under the intended job identity with the graphical session closed. [Recovery runbook](../docs/runbooks/recovery.md#credential-setup-for-unattended-nas-backups).
 - The Foundation desk test is stopped. P14-01 needs a passing approved experiment and separate prototype approval.
-- P16-02 needs explicit real dispatch approval, authorized subscription access and a verified usage and reset snapshot. P07-01 needs the owner-designated existing repository or redacted contract.
+P07-01 needs the owner-designated existing repository or redacted contract.
