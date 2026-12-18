@@ -53,7 +53,7 @@ tasks:
   - {id: IG03, status: complete, file: done, depends_on: ["IG02", "G0-06"], title: "Benchmark viable local candidates"}
   - {id: IG04, status: complete, file: done, depends_on: ["IG02", "IG03"], title: "Add calibration, fallback and resource governor"}
   - {id: IG05, status: complete, file: done, depends_on: ["IG04", "P09-01"], title: "Integrate routine routing"}
-  - {id: IG06, status: queued, file: open, depends_on: ["IG05", "P04-01", "P16-02"], title: "Record routing and usage dashboard"}
+  - {id: IG06, status: running, file: open, depends_on: ["IG05", "P04-01", "P16-02"], title: "Record routing and usage dashboard"}
   - {id: IG07, status: queued, file: open, depends_on: ["IG06"], title: "Add drift review and model rollback"}
   - {id: P03-01, status: complete, file: done, depends_on: ["P02-01", "P02-02"], title: "Publish API contract and mock adapter"}
   - {id: P03-02, status: complete, file: done, depends_on: ["P03-01", "P02-02"], title: "Scope credentials and commands"}
@@ -85,8 +85,8 @@ tasks:
   - {id: P15-02, status: queued, file: open, depends_on: ["P15-01", "P06-02"], title: "Verify experiment analytics and stop rules"}
   - {id: P16-01, status: complete, file: done, depends_on: ["IG01", "P02-02"], title: "Implement deterministic scheduler with fake CLI"}
   - {id: P16-02, status: complete, file: done, depends_on: ["P16-01", "IG04", "G0-06"], title: "Verify CLI integration and usage governor"}
-  - {id: P16-03, status: review, file: open, depends_on: ["P16-02"], title: "Run replaceable coding-agent adapters from the scheduler"}
-  - {id: P16-04, status: review, file: open, depends_on: ["P16-03"], title: "Pace agent work from the owner's usage snapshots"}
+  - {id: P16-03, status: complete, file: done, depends_on: ["P16-02"], title: "Run replaceable coding-agent adapters from the scheduler"}
+  - {id: P16-04, status: complete, file: done, depends_on: ["P16-03"], title: "Pace agent work from the owner's usage snapshots"}
   - {id: P17-01, status: queued, file: open, depends_on: ["P06-02", "P02-02", "P15-02"], title: "Build portfolio health and reconciliation review"}
   - {id: P17-02, status: queued, file: open, depends_on: ["P17-01", "IG07"], title: "Review measured improvements"}
   - {id: P18-01, status: complete, file: done, depends_on: ["P03-02", "P06-02"], title: "Implement reversible pause and termination states"}

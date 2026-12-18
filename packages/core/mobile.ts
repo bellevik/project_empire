@@ -7,6 +7,7 @@ import {
   actionDestinations, decisionSchema, findAction, invalidDecisionDetails, listActions, params, recordDecision,
 } from './actions.ts';
 import type { ActionDecisionInput } from './actions.ts';
+import { readIntelligence } from './intelligence.ts';
 import { readMobileLedger } from './ledger-report.ts';
 import { readProgression } from './life.ts';
 import { deviceTokenFormat, forgetDevice, pushAction, registerDevice } from './push.ts';
@@ -65,13 +66,14 @@ export type MobileOptions = {
   progression?: (pool: Pool) => Promise<unknown>;
   ledger?: (pool: Pool) => Promise<unknown>;
   treasury?: (pool: Pool) => Promise<unknown>;
+  intelligence?: (pool: Pool) => Promise<unknown>;
   /** The APNs sender, when Core was started with push enabled. */
   push?: PushSender;
 };
 
 export function buildMobileApp(operator: FastifyInstance, pool: Pool, {
   now = Date.now, logging = false, destinations = [], progression = readProgression, push,
-  ledger = readMobileLedger, treasury = readMobileTreasury,
+  ledger = readMobileLedger, treasury = readMobileTreasury, intelligence = readIntelligence,
 }: MobileOptions = {}) {
   const allowed = actionDestinations(destinations);
   const app = Fastify({
@@ -190,8 +192,10 @@ export function buildMobileApp(operator: FastifyInstance, pool: Pool, {
     return { captured_at: new Date(now()).toISOString(), progression: life };
   });
 
-  // Read-only break-even and Treasury views, approved for the phone on 16 December 2026 (P04-03).
-  for (const [route, field, load] of [['ledger', 'ledger', ledger], ['treasury', 'treasury', treasury]] as const) {
+  // Read-only break-even and Treasury views, approved for the phone on 16 December 2026 (P04-03), and the
+  // aggregate Intelligence dashboard (IG06): counts, versions, latency and usage figures, no request content.
+  for (const [route, field, load] of [['ledger', 'ledger', ledger], ['treasury', 'treasury', treasury],
+    ['intelligence', 'intelligence', intelligence]] as const) {
     app.get(`/v1/mobile/${route}`, { exposeHeadRoute: false }, async (request, reply) => {
       const lease = authorizedSession(request);
       if (!lease) return unauthorized(reply);

@@ -2,17 +2,19 @@
 
 Branch `claude/p04-sensitive-actions`, created from `main` at `45cd620`. The [task index](../plan/index.yaml) holds task status and dependencies; full records for unfinished tasks are in [open.yaml](../plan/open.yaml). Older checkpoints are in [HISTORY.md](HISTORY.md), which sessions do not read at startup.
 
-## Next: owner reviews P16-03 and P16-04
+## Next: IG06 phone screen
 
-The owner set a core-first focus on 17 December 2026: G3 (P07-01, P07-02) is deferred and DarkHorse stays disabled. The `focus` block in the [index](../plan/index.yaml) lists the core tasks. [P16-03](P16-03.md) (replaceable Codex and Claude Code adapters, [ADR 0004](../docs/decisions/0004-replaceable-coding-agent.md)) and [P16-04](P16-04.md) (pacing from owner usage snapshots) are verified locally and wait for review. The owner's 18 December `/status` reading was Claude Code's, not Codex's; a Codex reading is still needed before normal Codex tasks run. IG06 and IG07 follow. [P20-03](P20-03.md) needs the owner-run lost-device drill and the scheduled-backup decisions. Three open ideas in [docs/ideas.md](../docs/ideas.md) need the owner's answer. The installed app is build `0.1.0 (10)`; the next build number is 11, and build 10 expires around 16 March 2027.
+The owner set a core-first focus on 17 December 2026: G3 is deferred and DarkHorse stays disabled. The owner closed P16-03 and P16-04 on 18 December 2026. [IG06](IG06.md) is running: Core records routing decisions and serves the Intelligence view at `GET /v1/intelligence` and `GET /v1/mobile/intelligence`; the phone screen in build 11 is next. A Codex `/status` reading is still needed before normal Codex tasks run. IG07 follows IG06. [P20-03](P20-03.md) needs the owner-run lost-device drill and the scheduled-backup decisions. Three open ideas in [docs/ideas.md](../docs/ideas.md) need the owner's answer. The installed app is build `0.1.0 (10)`; the next build number is 11, and build 10 expires around 16 March 2027.
 
 Owner ideas live in [docs/ideas.md](../docs/ideas.md). The owner runs signed iOS builds and TestFlight uploads from Terminal. Agents commit and push the working branch.
 
 ## Local state
 
-Core, the worker, the mock scheduler and development PostgreSQL are stopped. The three temporary reboot jobs, isolated database and credentials were removed. Tailscale 1.106.5 is running with Shields Up restored, background Serve empty and the iPhone-only policy retained. Native PostgreSQL is 17.12. The development volume retains thirteen migrations. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets. The [synthetic dashboard preview](P04-PREVIEW.md) and [Expo prototype](P04-01.md) are available locally. Both preview servers and the disposable PostgreSQL test clusters are stopped. Migrations `0014-push-notifications.sql`, `0015-push-policy.sql`, `0016-agent-runs.sql` and `0017-agent-usage.sql` are committed but not yet applied to the development volume; `npm run core:migrate` applies them. The APNs key is installed at `~/Library/Application Support/Empire/apns/` ([runbook](../docs/runbooks/push-notifications.md)). The installed app is TestFlight build `0.1.0 (10)`. The build 10 cellular drill was stopped on 16 December 2026 at about 09:10 Stockholm time. Afterwards ports 4310, 4311 and 55433 were free, `.dev/mobile-drill/` was gone, Shields Up was on and Serve had no configuration.
+Core, the worker, the mock scheduler and development PostgreSQL are stopped. The three temporary reboot jobs, isolated database and credentials were removed. Tailscale 1.106.5 is running with Shields Up restored, background Serve empty and the iPhone-only policy retained. Native PostgreSQL is 17.12. The development volume retains thirteen migrations. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets. The [synthetic dashboard preview](P04-PREVIEW.md) and [Expo prototype](P04-01.md) are available locally. Both preview servers and the disposable PostgreSQL test clusters are stopped. Migrations `0014-push-notifications.sql`, `0015-push-policy.sql`, `0016-agent-runs.sql`, `0017-agent-usage.sql` and `0018-gateway-routes.sql` are committed but not yet applied to the development volume; `npm run core:migrate` applies them. The APNs key is installed at `~/Library/Application Support/Empire/apns/` ([runbook](../docs/runbooks/push-notifications.md)). The installed app is TestFlight build `0.1.0 (10)`. The build 10 cellular drill was stopped on 16 December 2026 at about 09:10 Stockholm time. Afterwards ports 4310, 4311 and 55433 were free, `.dev/mobile-drill/` was gone, Shields Up was on and Serve had no configuration.
 
 ## Last verified
+
+- [IG06](IG06.md#core-18-december-2026) Core side: routing decisions recorded and an aggregate Intelligence view for operator and phone. `npm run check` passed on a disposable PostgreSQL 17 cluster (56 Node, eight worker, 15 research tests); the cluster was removed. 0 SEK.
 
 - [P16-04](P16-04.md#verification-18-december-2026) added the usage governor: owner snapshots per agent and window, a 20% critical reserve, pacing against elapsed time, and unknown use after a reset. `npm run check` passed on a disposable PostgreSQL 17 cluster (55 Node, eight worker, 15 research tests); the cluster was removed. 0 SEK.
 
@@ -21,8 +23,6 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 - [P16-02](P16-02.md#real-harmless-task-18-december-2026) ran one owner-approved read-only Codex task: CLI 0.179.0-alpha.5.1 signed in with ChatGPT, no API key, exit 0 in 3 s, exact `EMPIRE_SMOKE_OK`, 12,148 input and 9 output tokens. Found that stdin must be closed. Owner snapshot: both windows at 100% after a reset. 0 SEK.
 
 - [P05-03](P05-03.md#verification-17-december-2026) added the automatic push policy: quiet hours, consented critical bypass, weekly digest and one notice per fact. `npm run check` passed on a disposable PostgreSQL 17 cluster (48 Node, eight worker, 15 research tests); the cluster was removed. 0 SEK.
-
-- [P08-01](P08-01.md#outcome-16-december-2026) is complete: DarkHorse is disabled, not removed, for lack of compliant data, and P08-02 is blocked. The specification carries the status and an idea records possible future approaches. 0 SEK.
 
 Earlier checkpoints: [HISTORY.md](HISTORY.md).
 

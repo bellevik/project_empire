@@ -11,10 +11,31 @@ type Receipt =
   | { route: 'rules'; outcome: 'accepted'; decision: 'alert' | 'human_review';
       reason: 'classified'; cost_sek_minor: 0 }
   | { route: null; outcome: 'defer'; reason: string; cost_sek_minor: 0 };
+/** What Core keeps about one routing decision for the Intelligence dashboard (IG06). No request content. */
+export type RouteRecord = { task_type: string; route: string | null; outcome: 'accepted' | 'defer'; reason: string;
+  policy_version: number; model_version: string | null; latency_ms: number };
 
 let inFlight = false;
+let recorder: ((record: RouteRecord) => Promise<void>) | undefined;
+
+/** Core registers one recorder. A failing recorder never changes the routing result. */
+export function setRouteRecorder(record: ((record: RouteRecord) => Promise<void>) | undefined) {
+  recorder = record;
+}
 
 export async function routeRoutine(observation: Observation): Promise<Receipt> {
+  const started = performance.now();
+  const task = 'event' in observation ? 'logs.severity' : 'actions.triage';
+  const receipt = await decide(observation);
+  if (recorder && receipt.reason !== 'gateway_busy') {
+    await recorder({ task_type: task, route: receipt.route, outcome: receipt.outcome, reason: receipt.reason,
+      policy_version: 1, model_version: receipt.route === 'rules' ? '1' : null,
+      latency_ms: Math.round(performance.now() - started) }).catch(() => {});
+  }
+  return receipt;
+}
+
+async function decide(observation: Observation): Promise<Receipt> {
   const defer = (reason: string): Receipt => ({ route: null, outcome: 'defer', reason, cost_sek_minor: 0 });
   if (inFlight) return defer('gateway_busy');
 
