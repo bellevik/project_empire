@@ -53,7 +53,7 @@ tasks:
   - {id: IG03, status: complete, file: done, depends_on: ["IG02", "G0-06"], title: "Benchmark viable local candidates"}
   - {id: IG04, status: complete, file: done, depends_on: ["IG02", "IG03"], title: "Add calibration, fallback and resource governor"}
   - {id: IG05, status: complete, file: done, depends_on: ["IG04", "P09-01"], title: "Integrate routine routing"}
-  - {id: IG06, status: running, file: open, depends_on: ["IG05", "P04-01", "P16-02"], title: "Record routing and usage dashboard"}
+  - {id: IG06, status: verifying, file: open, depends_on: ["IG05", "P04-01", "P16-02"], title: "Record routing and usage dashboard"}
   - {id: IG07, status: queued, file: open, depends_on: ["IG06"], title: "Add drift review and model rollback"}
   - {id: P03-01, status: complete, file: done, depends_on: ["P02-01", "P02-02"], title: "Publish API contract and mock adapter"}
   - {id: P03-02, status: complete, file: done, depends_on: ["P03-01", "P02-02"], title: "Scope credentials and commands"}

@@ -2,9 +2,9 @@
 
 Branch `claude/p04-sensitive-actions`, created from `main` at `45cd620`. The [task index](../plan/index.yaml) holds task status and dependencies; full records for unfinished tasks are in [open.yaml](../plan/open.yaml). Older checkpoints are in [HISTORY.md](HISTORY.md), which sessions do not read at startup.
 
-## Next: IG06 phone screen
+## Next: owner builds 11 for the IG06 phone check
 
-The owner set a core-first focus on 17 December 2026: G3 is deferred and DarkHorse stays disabled. The owner closed P16-03 and P16-04 on 18 December 2026. [IG06](IG06.md) is running: Core records routing decisions and serves the Intelligence view at `GET /v1/intelligence` and `GET /v1/mobile/intelligence`; the phone screen in build 11 is next. A Codex `/status` reading is still needed before normal Codex tasks run. IG07 follows IG06. [P20-03](P20-03.md) needs the owner-run lost-device drill and the scheduled-backup decisions. Three open ideas in [docs/ideas.md](../docs/ideas.md) need the owner's answer. The installed app is build `0.1.0 (10)`; the next build number is 11, and build 10 expires around 16 March 2027.
+The owner set a core-first focus on 17 December 2026: G3 is deferred and DarkHorse stays disabled. [IG06](IG06.md) is implemented on Core and in the app and waits for the owner's [physical check on build 11](IG06.md#physical-check-on-build-11-owner): apply migrations 0014 to 0018, archive and upload build 11 with the [release commands](../apps/ios/README.md#plan-archive-and-upload), then open Intelligence. A Codex `/status` reading is still needed before normal Codex tasks run. IG07 (drift review and model rollback) follows IG06. [P20-03](P20-03.md) needs the owner-run lost-device drill and the scheduled-backup decisions. Three open ideas in [docs/ideas.md](../docs/ideas.md) need the owner's answer. The installed app is build `0.1.0 (10)`; the next build number is 11, and build 10 expires around 16 March 2027.
 
 Owner ideas live in [docs/ideas.md](../docs/ideas.md). The owner runs signed iOS builds and TestFlight uploads from Terminal. Agents commit and push the working branch.
 
@@ -14,6 +14,8 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Last verified
 
+- [IG06](IG06.md#phone-screen-18-december-2026) phone screen: live Intelligence panels and snapshot version 4. 26 app tests, the app type check and an iOS bundle export passed; no simulator or signed build. 0 SEK.
+
 - [IG06](IG06.md#core-18-december-2026) Core side: routing decisions recorded and an aggregate Intelligence view for operator and phone. `npm run check` passed on a disposable PostgreSQL 17 cluster (56 Node, eight worker, 15 research tests); the cluster was removed. 0 SEK.
 
 - [P16-04](P16-04.md#verification-18-december-2026) added the usage governor: owner snapshots per agent and window, a 20% critical reserve, pacing against elapsed time, and unknown use after a reset. `npm run check` passed on a disposable PostgreSQL 17 cluster (55 Node, eight worker, 15 research tests); the cluster was removed. 0 SEK.
@@ -21,8 +23,6 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 - [P16-03](P16-03.md#verification-18-december-2026) added replaceable Codex and Claude Code adapters, opt-in dispatch and usage records. `npm run check` passed on a disposable PostgreSQL 17 cluster (52 Node, eight worker, 15 research tests); the cluster was removed. No real agent ran. 0 SEK.
 
 - [P16-02](P16-02.md#real-harmless-task-18-december-2026) ran one owner-approved read-only Codex task: CLI 0.179.0-alpha.5.1 signed in with ChatGPT, no API key, exit 0 in 3 s, exact `EMPIRE_SMOKE_OK`, 12,148 input and 9 output tokens. Found that stdin must be closed. Owner snapshot: both windows at 100% after a reset. 0 SEK.
-
-- [P05-03](P05-03.md#verification-17-december-2026) added the automatic push policy: quiet hours, consented critical bypass, weekly digest and one notice per fact. `npm run check` passed on a disposable PostgreSQL 17 cluster (48 Node, eight worker, 15 research tests); the cluster was removed. 0 SEK.
 
 Earlier checkpoints: [HISTORY.md](HISTORY.md).
 

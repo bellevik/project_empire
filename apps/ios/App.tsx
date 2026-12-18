@@ -23,6 +23,7 @@ import type { LifeItem, LifeView, Meter as LifeMeter } from './life';
 import { syntheticLife } from './life-fixture';
 import { LifeScene } from './life-scene';
 import { coverageView, treasuryView } from './core-finance';
+import { intelligenceView } from './core-intelligence';
 import { buildExpiry } from './build-expiry';
 import { buildInfo } from './build-info';
 
@@ -152,6 +153,7 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
     ? { view: coverageView(core.ledger.ledger), label: captureLabel(core.ledger.captured_at) }
     : { view: syntheticCoverage, label: 'Synthetic example · Not your results' };
   const liveTreasury = core?.treasury;
+  const liveIntelligence = core?.intelligence;
   const expiry = buildExpiry(buildInfo.archivedAt, buildInfo.buildNumber, Date.now());
   const corePanelTitle = {
     live: 'Live Core · Read only', offline: 'Offline Core · Read only', saved: 'Saved Core · Read only',
@@ -260,13 +262,16 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
                 </Panel>
               </>
             ))}
-            {screen === 'Intelligence' && (
+            {screen === 'Intelligence' && (liveIntelligence ? (
+              <CoreIntelligence colors={colors} view={intelligenceView(liveIntelligence.intelligence)}
+                label={formatCapture(liveIntelligence.captured_at)} />
+            ) : (
               <Panel title="Gateway status" colors={colors}>
                 <Row colors={colors} label="Routing" value="Rules and defer" />
-                <Row colors={colors} label="Codex dispatch" value="Manual only" />
-                <Row colors={colors} label="Routing metrics" value="Unavailable" />
+                <Row colors={colors} label="Coding agent" value="Manual only" />
+                <Row colors={colors} label="Routing metrics" value="Pair with Core to see them" />
               </Panel>
-            )}
+            ))}
             {screen === 'Settings' && (
               <>
                 {core ? <CoreConnection colors={colors} core={core} pairing={pairing} setPairing={setPairing} /> :
@@ -450,6 +455,32 @@ function CoreConnection({ colors, core, pairing, setPairing }: {
         <Button title="Clear saved snapshot" colors={colors} disabled={core.busy} onPress={core.removeSnapshot} />
       )}
     </Panel>
+  );
+}
+
+function CoreIntelligence({ colors, view, label }:
+  { colors: Colors; view: ReturnType<typeof intelligenceView>; label: string }) {
+  const rows = (items: { label: string; value: string; detail?: string }[], empty: string) => items.length
+    ? items.map((row, index) => <Row key={`${row.label}-${index}`} colors={colors} label={row.label} value={row.value}
+      detail={row.detail} />)
+    : <Text style={[styles.body, { color: colors.muted }]}>{empty}</Text>;
+  return (
+    <>
+      <Panel title="Routes · last 30 days" colors={colors}>
+        <Text style={[styles.body, { color: colors.muted }]}>Recorded by Core · {label}</Text>
+        {rows(view.routes, 'No routing decisions recorded yet.')}
+        <Text style={[styles.body, { color: colors.muted }]}>{view.versions}</Text>
+      </Panel>
+      <Panel title="Coding agent · last 7 days" colors={colors}>
+        <Text style={[styles.body, { color: colors.muted }]}>Tokens as the agent reported them</Text>
+        {rows(view.agents, 'No agent runs yet.')}
+        {view.paused && <Text style={[styles.body, { color: colors.warning }]}>Paused at a usage limit until resumed.</Text>}
+      </Panel>
+      <Panel title="Usage pace" colors={colors}>
+        <Text style={[styles.body, { color: colors.muted }]}>From your usage readings</Text>
+        {rows(view.pace, 'No usage readings yet.')}
+      </Panel>
+    </>
   );
 }
 

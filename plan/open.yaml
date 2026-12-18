@@ -6,7 +6,7 @@ tasks:
     depends_on: ["IG05", "P04-01", "P16-02"]
     risk: "local"
     estimated_hours: 6
-    status: "running"
+    status: "verifying"
     spec: "docs/plan/p02a-intelligence-gateway.md"
     acceptance: ["Show observed routes, versions, performance and labeled usage estimates."]
     evidence: ["tasks/IG06.md"]

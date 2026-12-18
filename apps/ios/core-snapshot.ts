@@ -6,12 +6,15 @@ export type LiveDashboard = {
 
 import { liveLedgerFrom, liveTreasuryFrom } from './core-finance.ts';
 import type { LiveLedger, LiveTreasury } from './core-finance.ts';
+import { liveIntelligenceFrom } from './core-intelligence.ts';
+import type { LiveIntelligence } from './core-intelligence.ts';
 import { lifeFrom } from './life.ts';
 import type { LifeProgression } from './life.ts';
 
 export type LiveLife = { captured_at: string; progression: LifeProgression };
 export type SavedSnapshot = {
   origin: string; dashboard: LiveDashboard; life?: LiveLife; ledger?: LiveLedger; treasury?: LiveTreasury;
+  intelligence?: LiveIntelligence;
 };
 
 const coreCapture = new Intl.DateTimeFormat('en-GB', {
@@ -40,25 +43,28 @@ export function liveLifeFrom(value: unknown): LiveLife {
   return { captured_at: data.captured_at, progression: lifeFrom(data.progression) };
 }
 
-export function serializeSnapshot({ origin, dashboard, life, ledger, treasury }: SavedSnapshot) {
+export function serializeSnapshot({ origin, dashboard, life, ledger, treasury, intelligence }: SavedSnapshot) {
   return JSON.stringify({
-    version: 3, origin, dashboard: dashboardFrom(dashboard), life: life ? liveLifeFrom(life) : null,
+    version: 4, origin, dashboard: dashboardFrom(dashboard), life: life ? liveLifeFrom(life) : null,
     ledger: ledger ? liveLedgerFrom(ledger) : null, treasury: treasury ? liveTreasuryFrom(treasury) : null,
+    intelligence: intelligence ? liveIntelligenceFrom(intelligence) : null,
   });
 }
 
 export function parseSnapshot(payload: string, normalizeOrigin: (origin: string) => string): SavedSnapshot | undefined {
   try {
     const data = JSON.parse(payload);
-    // Version 1 predates Life progression and version 2 the ledger and Treasury; both restore without them.
-    if (![1, 2, 3].includes(data.version) || typeof data.origin !== 'string' ||
+    // Version 1 predates Life progression, version 2 the ledger and Treasury, and version 3 the Intelligence view;
+    // each restores without what it lacks.
+    if (![1, 2, 3, 4].includes(data.version) || typeof data.origin !== 'string' ||
         normalizeOrigin(data.origin) !== data.origin) {
       return undefined;
     }
     const restored: SavedSnapshot = { origin: data.origin, dashboard: dashboardFrom(data.dashboard) };
     if (data.version >= 2 && data.life !== null) restored.life = liveLifeFrom(data.life);
-    if (data.version === 3 && data.ledger !== null) restored.ledger = liveLedgerFrom(data.ledger);
-    if (data.version === 3 && data.treasury !== null) restored.treasury = liveTreasuryFrom(data.treasury);
+    if (data.version >= 3 && data.ledger !== null) restored.ledger = liveLedgerFrom(data.ledger);
+    if (data.version >= 3 && data.treasury !== null) restored.treasury = liveTreasuryFrom(data.treasury);
+    if (data.version === 4 && data.intelligence !== null) restored.intelligence = liveIntelligenceFrom(data.intelligence);
     return restored;
   } catch {
     return undefined;

@@ -10,6 +10,7 @@ import { coreSnapshot as snapshotFile } from './core-unlock';
 import { dashboardFrom, liveLifeFrom, parseSnapshot, serializeSnapshot } from './core-snapshot';
 import type { SavedSnapshot } from './core-snapshot';
 import { liveLedgerFrom, liveTreasuryFrom } from './core-finance';
+import { liveIntelligenceFrom } from './core-intelligence';
 
 type Session = { origin: string; token: string; expires_at: string; approvals: boolean };
 type SignResult = { status: 'signed'; signature: string } |
@@ -106,7 +107,7 @@ export function useMobileCore() {
   const session = useRef<Session | undefined>(undefined);
   const savedOrigin = useRef<string | undefined>(undefined);
   // The last good Life, ledger and Treasury reads, each kept with its own Core timestamp if a later read fails.
-  const latest = useRef<Pick<SavedSnapshot, 'life' | 'ledger' | 'treasury'>>({});
+  const latest = useRef<Pick<SavedSnapshot, 'life' | 'ledger' | 'treasury' | 'intelligence'>>({});
   const inFlight = useRef(false);
   const { isConnected } = useNetworkState();
   const offline = isConnected === false;
@@ -207,7 +208,7 @@ export function useMobileCore() {
     }
     let dashboard;
     let list: ActionList | undefined;
-    const parts: Pick<SavedSnapshot, 'life' | 'ledger' | 'treasury'> = {};
+    const parts: Pick<SavedSnapshot, 'life' | 'ledger' | 'treasury' | 'intelligence'> = {};
     try {
       dashboard = dashboardFrom(await request(current.origin, 'dashboard', 'GET', lifetime.signal, { token: current.token }));
       try {
@@ -216,7 +217,8 @@ export function useMobileCore() {
         // The registry view stays usable when only the action list fails.
         if (error instanceof SessionRejected) throw error;
       }
-      const optional = [['life', liveLifeFrom], ['ledger', liveLedgerFrom], ['treasury', liveTreasuryFrom]] as const;
+      const optional = [['life', liveLifeFrom], ['ledger', liveLedgerFrom], ['treasury', liveTreasuryFrom],
+        ['intelligence', liveIntelligenceFrom]] as const;
       for (const [route, parse] of optional) {
         try {
           (parts as Record<string, unknown>)[route] = parse(
@@ -234,12 +236,12 @@ export function useMobileCore() {
     if (session.current !== current || lifetime.signal.aborted) return;
     const next: SavedSnapshot = { origin: current.origin, dashboard };
     const previous = savedOrigin.current === current.origin ? latest.current : {};
-    for (const field of ['life', 'ledger', 'treasury'] as const) {
+    for (const field of ['life', 'ledger', 'treasury', 'intelligence'] as const) {
       const kept = parts[field] ?? previous[field];
       if (kept) (next as Record<string, unknown>)[field] = kept;
     }
     savedOrigin.current = next.origin;
-    latest.current = { life: next.life, ledger: next.ledger, treasury: next.treasury };
+    latest.current = { life: next.life, ledger: next.ledger, treasury: next.treasury, intelligence: next.intelligence };
     setSnapshot(next);
     setActions(list);
     setUnreachable(false);
@@ -260,7 +262,8 @@ export function useMobileCore() {
       if (payload && !restored) await clearSnapshot();
       if (restored) {
         savedOrigin.current = restored.origin;
-        latest.current = { life: restored.life, ledger: restored.ledger, treasury: restored.treasury };
+        latest.current = { life: restored.life, ledger: restored.ledger, treasury: restored.treasury,
+          intelligence: restored.intelligence };
         setSnapshot(restored);
       }
     } catch {
@@ -432,7 +435,8 @@ export function useMobileCore() {
 
   const status: 'offline' | 'live' | 'saved' = offline || unreachable ? 'offline' : fresh ? 'live' : 'saved';
   return {
-    dashboard: snapshot?.dashboard, life: snapshot?.life, ledger: snapshot?.ledger, treasury: snapshot?.treasury, push, status, expiresAt, busy, message, storageMessage,
+    dashboard: snapshot?.dashboard, life: snapshot?.life, ledger: snapshot?.ledger, treasury: snapshot?.treasury,
+    intelligence: snapshot?.intelligence, push, status, expiresAt, busy, message, storageMessage,
     connect, disconnect, refresh, offline, actions, decide, decisionMessage,
     approvals: session.current?.approvals ?? false,
     removeSnapshot: () => run(clearSnapshot, 'Could not clear the saved Core snapshot.'),
