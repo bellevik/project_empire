@@ -99,6 +99,7 @@ test('Core on a fresh PostgreSQL database', async (t) => {
       '0013-sentinel.sql',
       '0014-push-notifications.sql',
       '0015-push-policy.sql',
+      '0016-agent-runs.sql',
     ]);
     assert.deepEqual(await migrate(testConfig), []);
     const ready = await app.inject({ url: '/v1/health', headers });
@@ -1776,7 +1777,7 @@ test('Core on a fresh PostgreSQL database', async (t) => {
     const input = { incident_id: randomUUID(), reason: 'operator_drill' } as const;
     const next = { incident_id: randomUUID(), reason: 'resource_limit' } as const;
     const pendingTask = 'synthetic-sentinel-task';
-    await enqueueMockTask(pool, { id: pendingTask, taskType: 'implementation.complex', manualCodex: true,
+    await enqueueMockTask(pool, { id: pendingTask, taskType: 'implementation.complex', manualAgent: true,
       fixture: 'success', dependencies: [] });
     const http = (status: number) => (error: unknown) => error instanceof CoreApiError && error.status === status;
     await assert.rejects(adapters[0].getSentinelStatus(), http(401));

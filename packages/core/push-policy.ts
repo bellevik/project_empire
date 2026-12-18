@@ -26,7 +26,7 @@ export type NotifierResult = { detected: number; sent: number; held: number; res
 const texts: Record<Exclude<Category, 'blocker'>, Partial<Record<Priority, string>>> = {
   security: { critical: 'A security incident needs your attention.', urgent: 'Sentinel paused your projects.' },
   failure: { urgent: 'Something failed and needs a look.' },
-  budget: { urgent: 'Codex work paused at the usage limit.' },
+  budget: { urgent: 'The coding agent paused at its usage limit.' },
 };
 // Facts older than this are history, not news: enabling push later does not replay them.
 const lookback = '7 days';

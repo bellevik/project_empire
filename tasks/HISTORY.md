@@ -8,6 +8,7 @@ IG04 and IG05 verified rules and defer and the three routine call sites. Both IG
 
 ## Verified checkpoints
 
+- The owner closed P04-03, P21-05 and G2 on 16 December 2026. Both records moved to `done.yaml`, the index lines are complete and `current_gate` is G3. Plan YAML parsed. 0 SEK.
 - [P04-03](P04-03.md#physical-check-on-build-10) passed on build 10 over cellular: live December coverage, Treasury **Not verified** with reasons and the Mac mini goal, **Last known Core** after an offline relaunch, and the build expiry in Settings. 0 SEK.
 - [P21-05](P21-05.md) reviewed G2 evidence. `npm run check` passed on a disposable PostgreSQL 17 cluster (43 Node, eight worker, 15 research tests), as did 18 app tests and the app type check. The cluster was removed. CI for the branch head was not checked because `gh` is not installed. 0 SEK.
 - The owner closed P05-02 and P19-02 after build 9 checks. Life showed Last known Core offline. The downloaded APNs key was deleted.

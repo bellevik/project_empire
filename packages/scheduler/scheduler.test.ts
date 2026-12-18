@@ -34,7 +34,7 @@ test('durable mock scheduler on disposable PostgreSQL', async (t) => {
   await migrate(testConfig);
 
   const enqueue = (id: string, fixture: Fixture = 'success', dependencies: string[] = []) =>
-    enqueueMockTask(pool, { id, fixture, dependencies, taskType: 'implementation.complex', manualCodex: true });
+    enqueueMockTask(pool, { id, fixture, dependencies, taskType: 'implementation.complex', manualAgent: true });
   const inspect = async (id: string) => {
     const task = await inspectMockTask(pool, id);
     assert.ok(task);
@@ -49,13 +49,13 @@ test('durable mock scheduler on disposable PostgreSQL', async (t) => {
 
   await t.test('audits routing, validates dependencies and deduplicates submissions', async () => {
     assert.equal((await enqueueMockTask(pool, {
-      id: 'without-opt-in', fixture: 'success', dependencies: [], taskType: 'implementation.complex', manualCodex: false,
+      id: 'without-opt-in', fixture: 'success', dependencies: [], taskType: 'implementation.complex', manualAgent: false,
     })).status, 'blocked');
     assert.deepEqual((await inspect('without-opt-in')).route, {
-      kind: 'defer', reason: 'no_eligible_provider', policyVersion: 1,
+      kind: 'defer', reason: 'no_eligible_provider', policyVersion: 2,
     });
     assert.equal((await enqueueMockTask(pool, {
-      id: 'routine', fixture: 'success', dependencies: [], taskType: 'ledger.sum', manualCodex: true,
+      id: 'routine', fixture: 'success', dependencies: [], taskType: 'ledger.sum', manualAgent: true,
     })).status, 'blocked');
     assert.equal((await inspect('routine')).reason, 'unsupported_route');
     assert.equal(await runNextMockTask(pool), undefined);
@@ -76,7 +76,7 @@ test('durable mock scheduler on disposable PostgreSQL', async (t) => {
     assert.equal(parent.runs[0].cli_exit_code, 0);
     assert.equal(parent.runs[0].verification_exit_code, 0);
     assert.equal(parent.runs[0].verification_passed, true);
-    assert.equal(parent.runs[0].usage_units, null);
+    assert.equal(parent.runs[0].usage, null);
     assert.equal((await runNextMockTask(pool))?.taskId, 'dependent');
   });
 
@@ -161,7 +161,7 @@ test('durable mock scheduler on disposable PostgreSQL', async (t) => {
     assert.equal(limited.paused, true);
     assert.equal(limited.reason, 'usage_limit');
     assert.equal(limited.runs[0].cli_exit_code, 75);
-    assert.equal(limited.runs[0].usage_units, null);
+    assert.equal(limited.runs[0].usage, null);
     assert.equal(await runNextMockTask(otherWorker), undefined);
     const held = await inspect('held-by-usage');
     assert.equal(held.status, 'ready');

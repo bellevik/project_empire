@@ -495,3 +495,25 @@ tasks:
     acceptance: ["Record whether required data is permitted and disable the project if permissions cannot be established."]
     evidence: ["tasks/P08-01.md"]
     commit_ref: "3b9b03b742ce686ae0c42301fa7a75e07fc7e840"
+  - id: P16-02
+    epic: "P16"
+    title: "Verify CLI integration and usage governor"
+    depends_on: ["P16-01", "IG04", "G0-06"]
+    risk: "security"
+    estimated_hours: 9
+    status: "complete"
+    spec: "docs/plan/p16-orchestration.md"
+    acceptance: ["Check official CLI support, run one harmless task, and verify quota pause and estimated usage handling."]
+    evidence: ["tasks/P16-02.md", "tasks/verification/p16-02-codex-smoke.jsonl"]
+    commit_ref: "df706c0c0027c59edfbad7280cedd060c0824fc7"
+  - id: P05-03
+    epic: "P05"
+    title: "Send notifications automatically under the owner's push policy"
+    depends_on: ["P05-02", "P20-02", "P16-01"]
+    risk: "local"
+    estimated_hours: 6
+    status: "complete"
+    spec: "docs/plan/p05-actions.md"
+    acceptance: ["Core notifies automatically for security incidents, failures, usage-limit pauses and open actions, suppresses routine successes, sends each source at most once, holds non-critical notices during configurable quiet hours, lets critical notices bypass quiet hours only with recorded owner consent, batches low-priority items into one weekly digest, and keeps notification text generic. Verified with tests on a disposable PostgreSQL cluster."]
+    evidence: ["tasks/P05-03.md"]
+    commit_ref: "b8f88d4140d4222c8dbb6f9281798bf78d087652"

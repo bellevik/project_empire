@@ -14,7 +14,7 @@
     "scheduler:mock": "node packages/scheduler/mock.ts",
     "contract:types": "openapi-typescript docs/contracts/core.openapi.json --output packages/project-sdk/schema.ts",
     "check": "npm run contract:types -- --check && tsc && npm test && python3 -m unittest discover -s packages/intelligence-gateway/worker && python3 -m unittest discover -s packages/research",
-    "test": "node --test packages/core/core.test.ts packages/core/mobile.test.ts packages/core/push.test.ts packages/core/push-policy.test.ts packages/intelligence-gateway/routing.test.ts packages/scheduler/scheduler.test.ts"
+    "test": "node --test packages/core/core.test.ts packages/core/mobile.test.ts packages/core/push.test.ts packages/core/push-policy.test.ts packages/intelligence-gateway/routing.test.ts packages/scheduler/scheduler.test.ts packages/scheduler/agents.test.ts"
   },
   "dependencies": {
     "fastify": "5.12.8",

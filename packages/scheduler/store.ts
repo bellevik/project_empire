@@ -3,31 +3,35 @@ import type { Pool, PoolClient } from 'pg';
 import { readEmergencyIncident } from '../core/project-control.ts';
 import { routeTask } from '../intelligence-gateway/routing.ts';
 
+import { validSpec } from './agent-run.ts';
+import type { AgentSpec } from './agent-run.ts';
+import type { AgentId, AgentUsage } from './agents.ts';
 import { isFixture } from './fake-cli.ts';
 import type { Fixture } from './fake-cli.ts';
 
+/** A task runs either a fake-CLI fixture (tests and drills) or one real coding-agent turn. */
 export type TaskInput = {
   id: string;
   taskType: string;
-  manualCodex: boolean;
-  fixture: Fixture;
+  manualAgent: boolean;
   dependencies: string[];
-};
+} & ({ fixture: Fixture; agent?: undefined } | { agent: AgentSpec; fixture?: undefined });
 type ActiveStatus = 'running' | 'verifying' | 'review';
 type Status = ActiveStatus | 'queued' | 'ready' | 'complete' | 'retry_wait' | 'blocked' | 'failed' | 'canceled';
 type Outcome = 'succeeded' | 'cli_failure' | 'failed_checks' | 'usage_limit' | 'timeout' |
   'lease_expired' | 'interrupted' | 'canceled' | 'invalid_output';
-export type CliResult = { kind: 'completed'; exitCode: 0; sessionId: string } |
-  { kind: 'cli_failure' | 'usage_limit' | 'timeout' | 'interrupted' | 'invalid_output'; exitCode: number | null };
+type RunUsage = { agent?: AgentId; usage?: AgentUsage | null };
+export type CliResult = ({ kind: 'completed'; exitCode: 0; sessionId: string } |
+  { kind: 'cli_failure' | 'usage_limit' | 'timeout' | 'interrupted' | 'invalid_output'; exitCode: number | null }) & RunUsage;
 type Verification = { passed: boolean; exitCode: number | null };
-export type Claim = { taskId: string; runId: string; fixture: Fixture };
+export type Claim = { taskId: string; runId: string; fixture?: Fixture; agent?: AgentSpec };
 type ActiveTask = { status: ActiveStatus; attempts: number; cancel_requested: boolean };
 
 const leaseSeconds = 15;
 const maxAttempts = 3;
 const taskIdPattern = /^[a-z0-9][a-z0-9._-]{0,62}$/;
 const observations = {
-  codex: { available: true, quality: 1, latencyMs: 1, localMemoryMiB: 1 },
+  'remote-agent': { available: true, quality: 1, latencyMs: 1, localMemoryMiB: 1 },
   script: { available: true, quality: 1, latencyMs: 1, localMemoryMiB: 1 },
 };
 
@@ -61,16 +65,20 @@ async function recordEvent(client: PoolClient, taskId: string, status: Status, r
 }
 
 export async function enqueueMockTask(pool: Pool, input: TaskInput) {
-  if (!validId(input.id) || !validId(input.taskType) || typeof input.manualCodex !== 'boolean' || !isFixture(input.fixture) ||
+  const work = input.agent === undefined ? isFixture(input.fixture!)
+    : input.fixture === undefined && validSpec(input.agent);
+  if (!validId(input.id) || !validId(input.taskType) || typeof input.manualAgent !== 'boolean' || !work ||
     !Array.isArray(input.dependencies) || input.dependencies.length > 32 ||
     input.dependencies.some((id) => !validId(id) || id === input.id)) {
     throw new Error('Invalid mock task');
   }
-  const normalized: TaskInput = {
-    id: input.id, taskType: input.taskType, manualCodex: input.manualCodex, fixture: input.fixture,
-    dependencies: Array.from(new Set(input.dependencies)).sort(),
-  };
-  const route = routeTask(input.taskType, observations, { manualCodex: input.manualCodex });
+  const base = { id: input.id, taskType: input.taskType, manualAgent: input.manualAgent,
+    dependencies: Array.from(new Set(input.dependencies)).sort() };
+  const normalized: TaskInput = input.agent === undefined ? { ...base, fixture: input.fixture! } : { ...base, agent: {
+    prompt: input.agent.prompt, workdir: input.agent.workdir, sandbox: input.agent.sandbox,
+    timeout_seconds: input.agent.timeout_seconds, check: input.agent.check,
+  } };
+  const route = routeTask(input.taskType, observations, { manualAgent: input.manualAgent });
   return transaction(pool, async (client) => {
     const { rows: [existing] } = await client.query<{ input: TaskInput; status: Status }>(`
       SELECT input, status FROM empire_core.scheduler_tasks WHERE id = $1
@@ -83,7 +91,7 @@ export async function enqueueMockTask(pool: Pool, input: TaskInput) {
     const { rowCount } = await client.query(`SELECT id FROM empire_core.scheduler_tasks WHERE id = ANY($1::text[])`,
       [normalized.dependencies]);
     if (rowCount !== normalized.dependencies.length) throw new Error('Mock dependencies must already be registered');
-    const status = route.kind === 'selected' && route.provider === 'codex' ? 'queued' : 'blocked';
+    const status = route.kind === 'selected' && route.provider === 'remote-agent' ? 'queued' : 'blocked';
     const reason = route.kind === 'defer' ? route.reason : status === 'blocked' ? 'unsupported_route' : null;
     await client.query(`
       INSERT INTO empire_core.scheduler_tasks (id, input, route, status, reason) VALUES ($1, $2, $3, $4, $5)
@@ -119,7 +127,8 @@ async function finish(client: PoolClient, claim: Pick<Claim, 'taskId' | 'runId'>
   return status;
 }
 
-export async function claimMockRun(pool: Pool): Promise<Claim | undefined> {
+/** Claims the next ready task. Real agent tasks are claimed only when the caller is allowed to dispatch them. */
+export async function claimMockRun(pool: Pool, { dispatchAgents = false } = {}): Promise<Claim | undefined> {
   return transaction(pool, async (client, paused) => {
     const { rows: expired } = await client.query<ActiveTask & { id: string; active_run_id: string }>(`
       SELECT id, active_run_id, status, attempts, cancel_requested FROM empire_core.scheduler_tasks
@@ -157,10 +166,11 @@ export async function claimMockRun(pool: Pool): Promise<Claim | undefined> {
       )
       INSERT INTO empire_core.scheduler_events (task_id, status) SELECT id, 'ready' FROM ready
     `);
-    const { rows: [task] } = await client.query<{ id: string; fixture: Fixture; attempts: number }>(`
-      SELECT id, input ->> 'fixture' AS fixture, attempts FROM empire_core.scheduler_tasks
-      WHERE status = 'ready' ORDER BY available_at, id LIMIT 1
-    `);
+    const { rows: [task] } = await client.query<{ id: string; fixture: Fixture | null; agent: AgentSpec | null;
+      attempts: number }>(`
+      SELECT id, input ->> 'fixture' AS fixture, input -> 'agent' AS agent, attempts FROM empire_core.scheduler_tasks
+      WHERE status = 'ready' AND (input ? 'fixture' OR $1::boolean) ORDER BY available_at, id LIMIT 1
+    `, [dispatchAgents]);
     if (!task) return undefined;
     const { rows: [run] } = await client.query<{ id: string }>(`
       INSERT INTO empire_core.scheduler_runs (task_id, attempt) VALUES ($1, $2) RETURNING id
@@ -172,7 +182,8 @@ export async function claimMockRun(pool: Pool): Promise<Claim | undefined> {
       WHERE id = $1
     `, [task.id, run.id, leaseSeconds]);
     await recordEvent(client, task.id, 'running', run.id);
-    return { taskId: task.id, runId: run.id, fixture: task.fixture };
+    return task.agent ? { taskId: task.id, runId: run.id, agent: task.agent }
+      : { taskId: task.id, runId: run.id, fixture: task.fixture! };
   });
 }
 
@@ -200,8 +211,10 @@ export async function recordMockCli(pool: Pool, claim: Claim, result: CliResult)
     const task = await activeTask(client, claim);
     if (!task || task.status !== 'running') return 'lease_lost';
     await client.query(`
-      UPDATE empire_core.scheduler_runs SET cli_result = $2, cli_exit_code = $3, session_id = $4 WHERE id = $1
-    `, [claim.runId, result.kind, result.exitCode, result.kind === 'completed' ? result.sessionId : null]);
+      UPDATE empire_core.scheduler_runs SET cli_result = $2, cli_exit_code = $3, session_id = $4, agent = $5, usage = $6
+      WHERE id = $1
+    `, [claim.runId, result.kind, result.exitCode, result.kind === 'completed' ? result.sessionId : null,
+      result.agent ?? null, result.usage ?? null]);
     if (result.kind !== 'completed') return finish(client, claim, task, result.kind);
     if (task.cancel_requested) return finish(client, claim, task, 'canceled');
     await client.query(`UPDATE empire_core.scheduler_tasks SET status = 'verifying' WHERE id = $1`, [claim.taskId]);
@@ -279,7 +292,7 @@ type TaskInspection = {
   runs: Array<{
     id: string; attempt: number; outcome: Outcome | null; cli_result: CliResult['kind'] | null;
     cli_exit_code: number | null; verification_exit_code: number | null; verification_passed: boolean | null;
-    session_id: string | null; usage_units: null; branch: null; artifact_path: null;
+    session_id: string | null; agent: AgentId | null; usage: AgentUsage | null; branch: null; artifact_path: null;
   }>;
   events: Array<{ status: Status; reason: string | null; run_id: string | null }>;
 };
@@ -287,7 +300,7 @@ type TaskInspection = {
 export async function inspectMockTask(pool: Pool, taskId: string): Promise<TaskInspection | undefined> {
   const { rows: [task] } = await pool.query<TaskInspection>(`
     SELECT tasks.*, (control.paused OR sentinel.incident_id IS NOT NULL) AS paused,
-      ARRAY(SELECT to_jsonb(run) || '{"usage_units":null,"branch":null,"artifact_path":null}'::jsonb
+      ARRAY(SELECT to_jsonb(run) || '{"branch":null,"artifact_path":null}'::jsonb
         FROM empire_core.scheduler_runs AS run WHERE task_id = tasks.id ORDER BY attempt) AS runs,
       ARRAY(SELECT to_jsonb(event) FROM empire_core.scheduler_events AS event WHERE task_id = tasks.id
         ORDER BY sequence) AS events

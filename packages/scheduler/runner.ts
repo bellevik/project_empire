@@ -8,6 +8,8 @@ import {
   claimMockRun, completeMockReview, heartbeatMockRun, recordMockCli, recordMockVerification,
 } from './store.ts';
 import type { Claim, CliResult } from './store.ts';
+import { runAgent, runCheck } from './agent-run.ts';
+import type { Dispatch } from './agent-run.ts';
 
 const executeFile = promisify(execFile);
 const fakeCli = fileURLToPath(new URL('./fake-cli.ts', import.meta.url));
@@ -22,7 +24,8 @@ function readEvent(output: string) {
   return undefined;
 }
 
-async function execute(claim: Claim, phase: 'run' | 'verify', signal: AbortSignal) {
+async function execute(claim: Claim & { fixture: NonNullable<Claim['fixture']> }, phase: 'run' | 'verify',
+  signal: AbortSignal) {
   const options = { env: {}, cwd: tmpdir(), signal, timeout: 2_000, maxBuffer: 8_192, killSignal: 'SIGKILL' } as const;
   const child = executeFile(process.execPath, [fakeCli, phase, claim.fixture, claim.runId], options);
   // An abort can reject before the child closes. Retain the scheduler slot until it has exited.
@@ -44,7 +47,7 @@ async function execute(claim: Claim, phase: 'run' | 'verify', signal: AbortSigna
   }
 }
 
-async function runCli(claim: Claim, signal: AbortSignal): Promise<CliResult> {
+async function runCli(claim: Claim & { fixture: NonNullable<Claim['fixture']> }, signal: AbortSignal): Promise<CliResult> {
   const { event, exitCode, stopped } = await execute(claim, 'run', signal);
   if (stopped) return { kind: stopped, exitCode };
   if (exitCode === 0 && event?.kind === 'completed' && event.sessionId === claim.runId) {
@@ -55,9 +58,13 @@ async function runCli(claim: Claim, signal: AbortSignal): Promise<CliResult> {
   return { kind: 'invalid_output', exitCode };
 }
 
-export async function runNextMockTask(pool: Pool, signal?: AbortSignal) {
+/**
+ * Runs the next task: a fake-CLI fixture, or, only when a dispatch is configured, one real coding-agent turn
+ * followed by its deterministic check.
+ */
+export async function runNextMockTask(pool: Pool, signal?: AbortSignal, dispatch?: Dispatch) {
   signal?.throwIfAborted();
-  const claim = await claimMockRun(pool);
+  const claim = await claimMockRun(pool, { dispatchAgents: dispatch !== undefined });
   if (!claim) return undefined;
   const monitorStop = new AbortController();
   const processStop = new AbortController();
@@ -81,15 +88,36 @@ export async function runNextMockTask(pool: Pool, signal?: AbortSignal) {
   })();
 
   try {
-    const result = await runCli(claim, runSignal);
-    if (heartbeatError) throw heartbeatError;
-    let status = await recordMockCli(pool, claim, result);
-    if (status === 'verifying') {
-      const check = await execute(claim, 'verify', runSignal);
+    let status: string;
+    if (claim.agent) {
+      const spec = claim.agent;
+      const outcome = await runAgent(dispatch!, spec, runSignal);
       if (heartbeatError) throw heartbeatError;
-      const passed = check.event?.kind === 'checks' && check.event.passed === true && check.exitCode === 0;
-      status = await recordMockVerification(pool, claim, { passed, exitCode: check.exitCode }, check.stopped);
-      if (status === 'review') status = await completeMockReview(pool, claim);
+      const result: CliResult = 'stopped' in outcome ? { kind: outcome.stopped, exitCode: null, agent: dispatch!.agent.id }
+        : outcome.kind === 'completed'
+          ? { kind: 'completed', exitCode: 0, sessionId: outcome.sessionId, agent: dispatch!.agent.id, usage: outcome.usage }
+          : { kind: outcome.kind, exitCode: null, agent: dispatch!.agent.id, usage: outcome.usage };
+      status = await recordMockCli(pool, claim, result);
+      if (status === 'verifying' && !('stopped' in outcome) && outcome.kind === 'completed') {
+        const check = await runCheck(spec, outcome.finalMessage, runSignal);
+        if (heartbeatError) throw heartbeatError;
+        status = 'stopped' in check
+          ? await recordMockVerification(pool, claim, { passed: false, exitCode: null }, check.stopped)
+          : await recordMockVerification(pool, claim, check);
+        if (status === 'review') status = await completeMockReview(pool, claim);
+      }
+    } else {
+      const fixtureClaim = { ...claim, fixture: claim.fixture! };
+      const result = await runCli(fixtureClaim, runSignal);
+      if (heartbeatError) throw heartbeatError;
+      status = await recordMockCli(pool, claim, result);
+      if (status === 'verifying') {
+        const check = await execute(fixtureClaim, 'verify', runSignal);
+        if (heartbeatError) throw heartbeatError;
+        const passed = check.event?.kind === 'checks' && check.event.passed === true && check.exitCode === 0;
+        status = await recordMockVerification(pool, claim, { passed, exitCode: check.exitCode }, check.stopped);
+        if (status === 'review') status = await completeMockReview(pool, claim);
+      }
     }
     return { taskId: claim.taskId, runId: claim.runId, status };
   } finally {
