@@ -10,7 +10,7 @@ tasks:
     spec: "docs/plan/p02a-intelligence-gateway.md"
     acceptance: ["Show observed routes, versions, performance and labeled usage estimates."]
     evidence: ["tasks/IG06.md"]
-    commit_ref: null
+    commit_ref: "f4be3c1b8c1d7d2fdc992138fcb5470dd08ef077"
   - id: IG07
     epic: "P02A"
     title: "Add drift review and model rollback"
