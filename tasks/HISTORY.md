@@ -8,6 +8,7 @@ IG04 and IG05 verified rules and defer and the three routine call sites. Both IG
 
 ## Verified checkpoints
 
+- [P08-01](P08-01.md#findings-16-december-2026-read-only-no-login-0-sek) read ATG's account terms: automated copying or extraction is banned and database rights are reserved, with no private-use exception. Owner answers and proposed scope recorded. A dataset search on Kaggle, Hugging Face, Zenodo, Figshare and papers found no openly licensed Swedish race-by-race data. 0 SEK.
 - The owner closed P04-03, P21-05 and G2 on 16 December 2026. Both records moved to `done.yaml`, the index lines are complete and `current_gate` is G3. Plan YAML parsed. 0 SEK.
 - [P04-03](P04-03.md#physical-check-on-build-10) passed on build 10 over cellular: live December coverage, Treasury **Not verified** with reasons and the Mac mini goal, **Last known Core** after an offline relaunch, and the build expiry in Settings. 0 SEK.
 - [P21-05](P21-05.md) reviewed G2 evidence. `npm run check` passed on a disposable PostgreSQL 17 cluster (43 Node, eight worker, 15 research tests), as did 18 app tests and the app type check. The cluster was removed. CI for the branch head was not checked because `gh` is not installed. 0 SEK.

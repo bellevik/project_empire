@@ -9,7 +9,8 @@ const executeFile = promisify(execFile);
 
 /** A deterministic acceptance check. The task is complete only when it passes, never because the agent says so. */
 export type AgentCheck = { final_message: string } | { command: string[] };
-export type AgentSpec = AgentTask & { timeout_seconds: number; check: AgentCheck };
+/** priority: 'critical' fixes may use the reserve the governor keeps; everything else is 'normal' (the default). */
+export type AgentSpec = AgentTask & { timeout_seconds: number; check: AgentCheck; priority?: 'critical' | 'normal' };
 export type Dispatch = { agent: CodingAgent; binary: string; workRoot: string };
 type Stopped = { stopped: 'timeout' | 'interrupted' };
 
@@ -21,7 +22,8 @@ export function validSpec(spec: AgentSpec) {
     check.command.length > 0 && check.command.length <= 32 && isAbsolute(String(check.command[0])) &&
     check.command.every((part) => typeof part === 'string' && part.length > 0 && part.length <= 1_000);
   return validTask(spec) && Number.isSafeInteger(spec.timeout_seconds) && spec.timeout_seconds >= 10 &&
-    spec.timeout_seconds <= 3_600 && Boolean(finalMessage || command);
+    spec.timeout_seconds <= 3_600 && Boolean(finalMessage || command) &&
+    (spec.priority === undefined || spec.priority === 'critical' || spec.priority === 'normal');
 }
 
 /** The working directory must already exist inside the configured work root, after resolving links. */

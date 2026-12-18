@@ -7,6 +7,7 @@ import { databaseConfig } from '../core/config.ts';
 import { isFixture } from './fake-cli.ts';
 import { configuredAgent } from './agents.ts';
 import type { Dispatch } from './agent-run.ts';
+import { readPace, recordSnapshot, zonedTime } from './governor.ts';
 import { runNextMockTask } from './runner.ts';
 import { cancelMockTask, enqueueMockTask, inspectMockTask, resumeMockScheduler } from './store.ts';
 
@@ -35,6 +36,14 @@ try {
     // The second argument is a JSON file with prompt, workdir, sandbox, timeout_seconds and check.
     const agent = JSON.parse(readFileSync(fixture, 'utf8'));
     print(await enqueueMockTask(pool, { id, agent, dependencies, taskType: 'implementation.complex', manualAgent: true }));
+  } else if (command === 'usage' && (id === 'codex' || id === 'claude') && fixture === undefined) {
+    print(await readPace(pool, id));
+  } else if (command === 'usage' && (id === 'codex' || id === 'claude') &&
+      (fixture === 'five_hour' || fixture === 'weekly') && dependencies.length === 2) {
+    // usage <agent> <five_hour|weekly> <percent used> <reset, e.g. 2026-12-23T05:00 Stockholm time>
+    const [used, resets] = dependencies;
+    await recordSnapshot(pool, id, fixture, Number(used), zonedTime(resets));
+    print(await readPace(pool, id));
   } else if (command === 'status' && id && fixture === undefined) {
     print(await inspectMockTask(pool, id));
   } else if (command === 'cancel' && id && fixture === undefined) {
@@ -52,6 +61,7 @@ try {
     }
   } else {
     throw new Error('Use enqueue <id> <fixture> [dependencies...], enqueue-agent <id> <spec.json> [dependencies...], ' +
+      'usage <codex|claude> [<five_hour|weekly> <percent used> <reset YYYY-MM-DDTHH:MM>], ' +
       'status <id>, cancel <id>, resume, tick, or run');
   }
 } catch (error) {

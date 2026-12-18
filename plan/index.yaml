@@ -86,7 +86,7 @@ tasks:
   - {id: P16-01, status: complete, file: done, depends_on: ["IG01", "P02-02"], title: "Implement deterministic scheduler with fake CLI"}
   - {id: P16-02, status: complete, file: done, depends_on: ["P16-01", "IG04", "G0-06"], title: "Verify CLI integration and usage governor"}
   - {id: P16-03, status: review, file: open, depends_on: ["P16-02"], title: "Run replaceable coding-agent adapters from the scheduler"}
-  - {id: P16-04, status: queued, file: open, depends_on: ["P16-03"], title: "Pace agent work from the owner's usage snapshots"}
+  - {id: P16-04, status: review, file: open, depends_on: ["P16-03"], title: "Pace agent work from the owner's usage snapshots"}
   - {id: P17-01, status: queued, file: open, depends_on: ["P06-02", "P02-02", "P15-02"], title: "Build portfolio health and reconciliation review"}
   - {id: P17-02, status: queued, file: open, depends_on: ["P17-01", "IG07"], title: "Review measured improvements"}
   - {id: P18-01, status: complete, file: done, depends_on: ["P03-02", "P06-02"], title: "Implement reversible pause and termination states"}

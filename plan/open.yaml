@@ -182,8 +182,8 @@ tasks:
     depends_on: ["P16-03"]
     risk: "local"
     estimated_hours: 5
-    status: "queued"
+    status: "review"
     spec: "docs/plan/p16-orchestration.md"
     acceptance: ["Store timestamped owner usage snapshots and reset times per window, label them as owner-reported, throttle discretionary tasks when use runs ahead of the elapsed window, keep reserved capacity for critical fixes, and never invent remaining allowance."]
-    evidence: []
+    evidence: ["tasks/P16-04.md"]
     commit_ref: null

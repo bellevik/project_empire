@@ -11,6 +11,7 @@ import { agentEnvironment, insideWorkRoot, validSpec } from './agent-run.ts';
 import type { AgentSpec } from './agent-run.ts';
 import { claude, codex, configuredAgent, validTask } from './agents.ts';
 import { runNextMockTask } from './runner.ts';
+import { recordSnapshot } from './governor.ts';
 import { enqueueMockTask, inspectMockTask, resumeMockScheduler } from './store.ts';
 
 const smoke = readFileSync(new URL('../../tasks/verification/p16-02-codex-smoke.jsonl', import.meta.url), 'utf8');
@@ -147,6 +148,10 @@ out({ type: 'turn.completed', usage: { input_tokens: 100, cached_input_tokens: 4
   assert.equal(await runNextMockTask(pool), undefined);
   assert.equal((await inspect('agent-ok')).status, 'ready');
 
+  // Without a usage snapshot the governor holds normal work.
+  assert.equal(await runNextMockTask(pool, undefined, dispatch), undefined);
+  await recordSnapshot(pool, 'codex', 'five_hour', 0, new Date(Date.now() + 5 * 3_600_000 - 60_000));
+  await recordSnapshot(pool, 'codex', 'weekly', 0, new Date(Date.now() + 7 * 86_400_000 - 60_000));
   assert.equal((await runNextMockTask(pool, undefined, dispatch))!.status, 'complete');
   const ok = await inspect('agent-ok');
   assert.deepEqual([ok.runs[0].agent, ok.runs[0].usage, ok.runs[0].outcome],

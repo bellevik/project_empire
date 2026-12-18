@@ -76,7 +76,7 @@ export async function enqueueMockTask(pool: Pool, input: TaskInput) {
     dependencies: Array.from(new Set(input.dependencies)).sort() };
   const normalized: TaskInput = input.agent === undefined ? { ...base, fixture: input.fixture! } : { ...base, agent: {
     prompt: input.agent.prompt, workdir: input.agent.workdir, sandbox: input.agent.sandbox,
-    timeout_seconds: input.agent.timeout_seconds, check: input.agent.check,
+    timeout_seconds: input.agent.timeout_seconds, check: input.agent.check, priority: input.agent.priority ?? 'normal',
   } };
   const route = routeTask(input.taskType, observations, { manualAgent: input.manualAgent });
   return transaction(pool, async (client) => {
@@ -127,8 +127,11 @@ async function finish(client: PoolClient, claim: Pick<Claim, 'taskId' | 'runId'>
   return status;
 }
 
-/** Claims the next ready task. Real agent tasks are claimed only when the caller is allowed to dispatch them. */
-export async function claimMockRun(pool: Pool, { dispatchAgents = false } = {}): Promise<Claim | undefined> {
+/**
+ * Claims the next ready task. Real agent tasks are claimed only when the caller may dispatch them, and only at the
+ * priorities the usage governor allows now. Critical agent tasks go first.
+ */
+export async function claimMockRun(pool: Pool, { agentPriorities = [] as string[] } = {}): Promise<Claim | undefined> {
   return transaction(pool, async (client, paused) => {
     const { rows: expired } = await client.query<ActiveTask & { id: string; active_run_id: string }>(`
       SELECT id, active_run_id, status, attempts, cancel_requested FROM empire_core.scheduler_tasks
@@ -169,8 +172,9 @@ export async function claimMockRun(pool: Pool, { dispatchAgents = false } = {}):
     const { rows: [task] } = await client.query<{ id: string; fixture: Fixture | null; agent: AgentSpec | null;
       attempts: number }>(`
       SELECT id, input ->> 'fixture' AS fixture, input -> 'agent' AS agent, attempts FROM empire_core.scheduler_tasks
-      WHERE status = 'ready' AND (input ? 'fixture' OR $1::boolean) ORDER BY available_at, id LIMIT 1
-    `, [dispatchAgents]);
+      WHERE status = 'ready' AND (input ? 'fixture' OR input -> 'agent' ->> 'priority' = ANY($1::text[]))
+      ORDER BY coalesce(input -> 'agent' ->> 'priority' = 'critical', false) DESC, available_at, id LIMIT 1
+    `, [agentPriorities]);
     if (!task) return undefined;
     const { rows: [run] } = await client.query<{ id: string }>(`
       INSERT INTO empire_core.scheduler_runs (task_id, attempt) VALUES ($1, $2) RETURNING id

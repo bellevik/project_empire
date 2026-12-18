@@ -10,6 +10,7 @@ import {
 import type { Claim, CliResult } from './store.ts';
 import { runAgent, runCheck } from './agent-run.ts';
 import type { Dispatch } from './agent-run.ts';
+import { readPace } from './governor.ts';
 
 const executeFile = promisify(execFile);
 const fakeCli = fileURLToPath(new URL('./fake-cli.ts', import.meta.url));
@@ -64,7 +65,8 @@ async function runCli(claim: Claim & { fixture: NonNullable<Claim['fixture']> },
  */
 export async function runNextMockTask(pool: Pool, signal?: AbortSignal, dispatch?: Dispatch) {
   signal?.throwIfAborted();
-  const claim = await claimMockRun(pool, { dispatchAgents: dispatch !== undefined });
+  const agentPriorities = dispatch ? (await readPace(pool, dispatch.agent.id)).priorities : [];
+  const claim = await claimMockRun(pool, { agentPriorities });
   if (!claim) return undefined;
   const monitorStop = new AbortController();
   const processStop = new AbortController();
