@@ -186,4 +186,4 @@ tasks:
     spec: "docs/plan/p16-orchestration.md"
     acceptance: ["Store timestamped owner usage snapshots and reset times per window, label them as owner-reported, throttle discretionary tasks when use runs ahead of the elapsed window, keep reserved capacity for critical fixes, and never invent remaining allowance."]
     evidence: ["tasks/P16-04.md"]
-    commit_ref: null
+    commit_ref: "cb5bdf0fb0fca73da41bf2172c7ddc63df89d8f4"
