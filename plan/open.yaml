@@ -1,38 +1,5 @@
 # Full records for tasks that are not complete. Listed in index.yaml.
 tasks:
-  - id: IG06
-    epic: "P02A"
-    title: "Record routing and usage dashboard"
-    depends_on: ["IG05", "P04-01", "P16-02"]
-    risk: "local"
-    estimated_hours: 6
-    status: "review"
-    spec: "docs/plan/p02a-intelligence-gateway.md"
-    acceptance: ["Show observed routes, versions, performance and labeled usage estimates."]
-    evidence: ["tasks/IG06.md"]
-    commit_ref: "f4be3c1b8c1d7d2fdc992138fcb5470dd08ef077"
-  - id: IG07
-    epic: "P02A"
-    title: "Add drift review and model rollback"
-    depends_on: ["IG06"]
-    risk: "local"
-    estimated_hours: 6
-    status: "review"
-    spec: "docs/plan/p02a-intelligence-gateway.md"
-    acceptance: ["Trigger drift with a fixture and demonstrate shadow evaluation and rollback."]
-    evidence: ["tasks/IG07.md"]
-    commit_ref: "c5d44f4a27b34910d2c513a885852426dd1f910f"
-  - id: IG08
-    epic: "P02A"
-    title: "Review research filter results on the phone"
-    depends_on: ["IG07", "P04-01", "P09-02"]
-    risk: "local"
-    estimated_hours: 5
-    status: "review"
-    spec: "docs/plan/p02a-intelligence-gateway.md"
-    acceptance: ["On the phone, review triaged research items blind to the filter's decision, including filtered-out items; each review is recorded in the research store and collected by Core as a verified outcome."]
-    evidence: ["tasks/IG08.md"]
-    commit_ref: "1f59c9987041c94f84bd238ea6cadaba522ff0a9"
   - id: P07-01
     epic: "P07"
     title: "Inspect investment contracts"
