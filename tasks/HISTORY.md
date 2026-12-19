@@ -8,6 +8,7 @@ IG04 and IG05 verified rules and defer and the three routine call sites. Both IG
 
 ## Verified checkpoints
 
+- [IG07](IG07.md#phone-19-december-2026) phone: drift alerts on Overview's System health panel and a Model reviews panel on Intelligence; snapshot version 5. 27 app tests, the app type check and an iOS bundle export passed; no simulator or signed build. 0 SEK.
 - [IG07](IG07.md#verification-19-december-2026) added drift review, shadow evaluation, owner promotion and rollback of gateway model versions. A synthetic fixture raised drift, failed one candidate and passed another; after promotion, the gateway deferred, and after rollback it classified again. `npm run check` passed on a disposable PostgreSQL 17 cluster (60 Node, eight worker, 15 research tests); the cluster was removed. 0 SEK.
 - [IG06](IG06.md#phone-screen-18-december-2026) phone screen: live Intelligence panels and snapshot version 4. 26 app tests, the app type check and an iOS bundle export passed; no simulator or signed build. 0 SEK.
 - [IG06](IG06.md#core-18-december-2026) Core side: routing decisions recorded and an aggregate Intelligence view for operator and phone. `npm run check` passed on a disposable PostgreSQL 17 cluster (56 Node, eight worker, 15 research tests); the cluster was removed. 0 SEK.
