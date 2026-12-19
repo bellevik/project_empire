@@ -7,7 +7,7 @@ current_gate: G3
 # investments or DarkHorse; finding such ideas is the research pipeline's job. G3 is deferred.
 focus:
   decided: "2026-12-17"
-  core: ["P05-03", "P16-02", "P16-03", "P16-04", "P20-03", "IG06", "IG07", "IG08"]
+  core: ["P05-03", "P16-02", "P16-03", "P16-04", "P20-03", "IG06", "IG07", "IG08", "P05-04"]
   deferred: ["P07-01", "P07-02", "P08-02"]
 gates:
   G0:
@@ -65,6 +65,7 @@ tasks:
   - {id: P05-01, status: complete, file: done, depends_on: ["P03-02"], title: "Implement action and decision workflow"}
   - {id: P05-02, status: complete, file: done, depends_on: ["P05-01", "P04-01"], title: "Deliver notifications and deep links"}
   - {id: P05-03, status: complete, file: done, depends_on: ["P05-02", "P20-02", "P16-01"], title: "Send notifications automatically under the owner's push policy"}
+  - {id: P05-04, status: complete, file: done, depends_on: ["P05-01", "P04-01"], title: "Mark actions manually completed on the phone"}
   - {id: P06-01, status: complete, file: done, depends_on: ["P02-02"], title: "Create journal and currency records"}
   - {id: P06-02, status: complete, file: done, depends_on: ["P06-01", "P03-01"], title: "Reconcile accounts and calculate break-even"}
   - {id: P06A-01, status: complete, file: done, depends_on: ["P06-02"], title: "Calculate verified Treasury availability"}

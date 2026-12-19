@@ -16,7 +16,7 @@ import type { Colors } from './theme';
 import { useMobileCore, useNotificationTaps } from './mobile-core';
 import { formatCoreCapture } from './core-snapshot';
 import { useCoreUnlock } from './core-unlock';
-import { canApprove, canDecide, deferUntil, formatAmount } from './core-actions';
+import { canApprove, canComplete, canDecide, completionFrom, deferUntil, formatAmount } from './core-actions';
 import type { MobileAction } from './core-actions';
 import { formatDay, lifeView } from './life';
 import type { LifeItem, LifeView, Meter as LifeMeter } from './life';
@@ -223,7 +223,7 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
             )}
             {screen === 'Actions' && !core && lock.hasSnapshot && <CoreLocked colors={colors} lock={lock} />}
             {screen === 'Core action' && (core ? (
-              <CoreActionDetails colors={colors} core={core}
+              <CoreActionDetails key={navigation.actionId} colors={colors} core={core}
                 action={core.actions?.actions.find(({ action_id }) => action_id === navigation.actionId)} />
             ) : <CoreLocked colors={colors} lock={lock} />)}
             {screen === 'Actions' && (
@@ -360,6 +360,9 @@ function CoreActions({ colors, core, onOpen }: {
 function CoreActionDetails({ colors, core, action }: {
   colors: Colors; core: ReturnType<typeof useMobileCore>; action?: MobileAction;
 }) {
+  const [evidence, setEvidence] = useState('');
+  const [minutes, setMinutes] = useState('');
+  const [completionError, setCompletionError] = useState('');
   if (!action) {
     return (
       <Panel title="Action unavailable" colors={colors}>
@@ -373,6 +376,7 @@ function CoreActionDetails({ colors, core, action }: {
   }
   const now = Date.now();
   const live = core.status === 'live' && !core.busy;
+  const field = [styles.field, { color: colors.text, backgroundColor: colors.well, boxShadow: inset(colors) }];
   const decidable = live && canDecide(action, now);
   const approvable = decidable && core.approvals && canApprove(action, now);
   let approvalNote = '';
@@ -416,6 +420,31 @@ function CoreActionDetails({ colors, core, action }: {
         {!!core.decisionMessage && (
           <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.accent }]}>{core.decisionMessage}</Text>
         )}
+      </Panel>
+      <Panel title="Mark done" colors={colors}>
+        <Text style={[styles.body, { color: colors.muted }]}>
+          Done it yourself? Record what shows it, such as a receipt or confirmation number. This closes the action.
+        </Text>
+        <TextInput value={evidence} onChangeText={setEvidence} autoCorrect={false} maxLength={256}
+          accessibilityLabel="Completion evidence" placeholder="Evidence, such as a receipt or confirmation number"
+          placeholderTextColor={colors.muted} editable={live} style={field} />
+        <TextInput value={minutes} onChangeText={setMinutes} keyboardType="number-pad" maxLength={4}
+          accessibilityLabel="Minutes it took, optional" placeholder="Minutes it took (optional)"
+          placeholderTextColor={colors.muted} editable={live} style={field} />
+        <Button title="Mark done" colors={colors} disabled={!live || !canComplete(action, now) || !evidence.trim()}
+          onPress={() => {
+            const completion = completionFrom(evidence, minutes);
+            if ('error' in completion) {
+              setCompletionError(completion.error);
+              return;
+            }
+            setCompletionError('');
+            void core.decide(action, 'complete_manually', completion);
+          }} />
+        {!!completionError && (
+          <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.warning }]}>{completionError}</Text>
+        )}
+        {core.status !== 'live' && <Text style={[styles.body, { color: colors.muted }]}>Unavailable offline.</Text>}
       </Panel>
     </>
   );

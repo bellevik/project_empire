@@ -11,12 +11,12 @@ This file keeps the owner’s ideas until someone decides what to do with them. 
 
 ## Open
 
-- **2026-12-15 · Manual completion on the phone.** Mark an action manually completed from the Duo. Excluded from P04 because it needs an evidence reference field.
 - **2026-12-15 · Touch ID for more decisions.** The owner chose Touch ID for approvals only. Revisit whether reject or defer should also need a fingerprint once real actions exist.
 - **2026-12-16 · Other DarkHorse ideas.** The owner disabled DarkHorse for lack of compliant data but kept it and may bring other ideas. Any new approach still needs a licensed or permitted data source ([P08-01](../tasks/P08-01.md#outcome-16-december-2026)).
 
 ## Promoted
 
+- **2026-12-15 · Manual completion on the phone** → [P05-04](../tasks/P05-04.md). Promoted by the owner on 19 December 2026.
 - **2026-12-19 · Review research filter results on the phone** → [IG08](../tasks/IG08.md). Suggested by the agent after IG07; promoted by the owner on 19 December 2026.
 - **2026-12-16 · Automatic push policy** → [P05-03](../plan/index.yaml). Promoted by the owner on 17 December 2026.
 - **2026-12-15 · Generated app icon** → [P04-02](../plan/index.yaml). The owner chose a teal honeycomb of seven tiled cells over a crown. It ships in the next TestFlight build.
