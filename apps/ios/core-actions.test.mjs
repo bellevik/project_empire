@@ -29,6 +29,19 @@ test('keeps only contract fields and rejects malformed actions', () => {
   assert.throws(() => actionsFrom({ ...list, approvals: 'yes' }));
 });
 
+test('accepts Core items without a project and treats older Cores as project items', () => {
+  const drift = { ...action, source: 'core', project_id: null, amount: null, approval: null,
+    title: 'Review gateway model drift: error triage' };
+  const [core, older] = actionsFrom({ ...list, actions: [drift, action] }).actions;
+  assert.deepEqual([core.source, core.project_id], ['core', null]);
+  assert.deepEqual([older.source, older.project_id], ['project', 'fixture']);
+  assert.equal(canApprove(core, now), false);
+  for (const change of [{ source: 'core', project_id: 'fixture' }, { source: 'project', project_id: null },
+    { source: 'someone', project_id: null }, { project_id: null }]) {
+    assert.throws(() => actionsFrom({ ...list, actions: [{ ...action, ...change }] }));
+  }
+});
+
 test('names the action and amount in the Touch ID prompt', () => {
   assert.equal(formatAmount(action.amount).replace(/\s/g, ' '), '125,50 kr');
   assert.match(approvalReason(action), /^Approve “Approve a synthetic spend” for 125,50\skr$/);

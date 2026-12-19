@@ -13,6 +13,7 @@ type Params = { actionId: string };
 export type ActionDecisionInput = DecisionInput;
 type ActionRow = {
   id: string;
+  project_id: string | null;
   document: ActionInput;
   created_at: Date;
   deadline_at: Date;
@@ -79,7 +80,8 @@ export function presentAction(row: ActionRow, allowed: ReadonlyMap<string, strin
   const url = row.document.external_url ?? null;
   const external_host = allowed.get(url ?? '') ?? null;
   return {
-    ...row.document, action_id: row.id, created_at: row.created_at.toISOString(), status: statusOf(row),
+    ...row.document, source: row.project_id === null ? 'core' : 'project', action_id: row.id,
+    created_at: row.created_at.toISOString(), status: statusOf(row),
     latest_decision: row.latest_decision, external_host, external_url: external_host ? url : null,
   };
 }

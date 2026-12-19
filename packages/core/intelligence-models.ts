@@ -1,8 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import type { Pool, PoolClient } from 'pg';
 import {
   evaluateShadow, reviewDrift, reviewedTasks, reviewPolicyVersion, type ShadowCase, type VerifiedCase,
 } from '../intelligence-gateway/review.ts';
+import { findAction, recordDecision, statusOf } from './actions.ts';
 
 type Failure = { status: 400 | 404 | 409; error: string };
 const fail = (status: Failure['status'], error: string): Failure => ({ status, error });
@@ -69,11 +71,15 @@ export async function recordDrift(pool: Pool, taskType: string, baseline: Verifi
     const active = await lockActive(client, taskType);
     if (!active) return fail(409, 'no_active_version');
     // Too little evidence neither raises nor clears an alert.
+    let actionId: string | null = null;
     if (review.status !== 'insufficient_evidence') {
-      await addEvent(client, taskType, review.status === 'drift' ? 'drift_alert' : 'drift_stable', active, null,
-        'core', review.reasons, { baseline: review.baseline, recent: review.recent });
+      const eventId = await addEvent(client, taskType, review.status === 'drift' ? 'drift_alert' : 'drift_stable',
+        active, null, 'core', review.reasons, { baseline: review.baseline, recent: review.recent });
+      if (review.status === 'drift' && (await openDriftActions(pool, taskType)).length === 0) {
+        actionId = await raiseDriftAction(client, eventId, taskType, active, review.reasons);
+      }
     }
-    return { task_type: taskType, version: active, ...review };
+    return { task_type: taskType, version: active, ...review, action_id: actionId };
   });
 }
 
@@ -93,8 +99,8 @@ export async function promote(pool: Pool, taskType: string, version: string) {
     if (!evaluation?.eligible) return fail(409, 'shadow_evaluation_not_passed');
     if (evaluation.previous_version !== active) return fail(409, 'shadow_evaluation_stale');
     await swap(client, taskType, active, version);
-    await addEvent(client, taskType, 'promoted', version, active, 'owner', [], {});
-    return { task_type: taskType, active: version, replaced: active };
+    const eventId = await addEvent(client, taskType, 'promoted', version, active, 'owner', [], {});
+    return { task_type: taskType, active: version, replaced: active, event_id: eventId };
   });
 }
 
@@ -109,8 +115,9 @@ export async function rollback(pool: Pool, taskType: string, reason: 'drift_aler
     `, [taskType, active]);
     if (!active || !promotion) return fail(409, 'no_previous_version');
     await swap(client, taskType, active, promotion.previous_version);
-    await addEvent(client, taskType, 'rolled_back', promotion.previous_version, active, 'owner', [reason], {});
-    return { task_type: taskType, active: promotion.previous_version, replaced: active };
+    const eventId = await addEvent(client, taskType, 'rolled_back', promotion.previous_version, active, 'owner',
+      [reason], {});
+    return { task_type: taskType, active: promotion.previous_version, replaced: active, event_id: eventId };
   });
 }
 
@@ -166,12 +173,83 @@ async function swap(client: PoolClient, taskType: string, from: string | null, t
 }
 
 async function addEvent(client: PoolClient, taskType: string, kind: string, version: string,
-  previous: string | null, actor: 'owner' | 'core', reasons: string[], metrics: object, eligible: boolean | null = null) {
-  await client.query(`
+  previous: string | null, actor: 'owner' | 'core', reasons: string[], metrics: object,
+  eligible: boolean | null = null): Promise<string> {
+  const { rows: [event] } = await client.query(`
     INSERT INTO empire_core.gateway_model_events
       (task_type, kind, version, previous_version, eligible, reasons, metrics, review_policy_version, actor)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id::text
   `, [taskType, kind, version, previous, eligible, reasons, metrics, reviewPolicyVersion, actor]);
+  return event.id;
+}
+
+const taskName: Record<string, string> = {
+  'logs.severity': 'error triage', 'actions.triage': 'action priority', 'research.relevance': 'research relevance',
+  'research.duplicate': 'research duplicates',
+};
+const reasonText: Record<string, string> = {
+  critical_false_negative: 'it missed cases that needed attention', coverage_drop: 'it decides fewer cases',
+  selective_error_rise: 'it makes more wrong decisions',
+};
+const closedStatuses = new Set(['completed', 'rejected', 'expired']);
+
+/** Open Core items raised by drift alerts on a task. */
+async function openDriftActions(pool: Pool, taskType: string): Promise<string[]> {
+  const { rows } = await pool.query(`
+    SELECT action.id FROM empire_core.actions AS action
+    JOIN empire_core.gateway_model_events AS event ON event.id = action.model_event_id
+    WHERE event.task_type = $1
+  `, [taskType]);
+  const open: string[] = [];
+  for (const { id } of rows) {
+    const action = await findAction(pool, id);
+    if (action && !closedStatuses.has(statusOf(action))) open.push(id);
+  }
+  return open;
+}
+
+/**
+ * Opens an Action Center item for a drift alert. It carries no approval: the owner decides on the Mac, and a
+ * rollback or promotion of the task closes it. Push picks it up like any other open item.
+ */
+async function raiseDriftAction(client: PoolClient, eventId: string, taskType: string, version: string,
+  reasons: string[]): Promise<string> {
+  const name = taskName[taskType] ?? taskType;
+  const deadline = new Date(Date.now() + 14 * 86_400_000);
+  const document = {
+    project_id: null, source_event_id: null,
+    title: `Review gateway model drift: ${name}`,
+    reason: `Version ${version} of ${name} (${taskType}) drifted: ${reasons.map((reason) =>
+      reasonText[reason] ?? reason).join('; ')}. Its results are advisory; deterministic policy still decides.`,
+    evidence_references: [`gateway-model-event:${eventId}`],
+    estimated_minutes: 15, deadline_at: deadline.toISOString(), risk: 'high', amount: null, external_url: null,
+    instructions: 'Compare the review under Intelligence, Model reviews. To restore the earlier version, roll back on ' +
+      'the Mac (docs/runbooks/intelligence-models.md); a rollback or a promotion closes this item. To keep the ' +
+      'current version, reject this item.',
+    approval: null,
+  };
+  const { rows: [action] } = await client.query(`
+    WITH recorded AS (
+      INSERT INTO empire_core.actions (model_event_id, document, deadline_at, created_at)
+      VALUES ($1, $2, $3, statement_timestamp()) RETURNING id
+    ), audited AS (
+      INSERT INTO empire_core.audit_events (action, actor, action_id, provenance)
+      SELECT 'action.created', 'core', id, 'core-intelligence' FROM recorded
+    )
+    SELECT id FROM recorded
+  `, [eventId, document, deadline]);
+  return action.id;
+}
+
+/** After the owner rolls back or promotes, closes the task's open drift items with that event as evidence. */
+async function closeDriftActions(pool: Pool, taskType: string, eventId: string, change: 'rollback' | 'promotion') {
+  for (const id of await openDriftActions(pool, taskType)) {
+    await recordDecision(pool, id, {
+      decision_id: randomUUID(), decision: 'complete_manually',
+      completion_evidence_reference: `gateway-model-event:${eventId}`,
+      note: `Closed by the owner's ${change} of the gateway model.`,
+    }, 'core-intelligence');
+  }
 }
 
 async function transaction<T>(pool: Pool, work: (client: PoolClient) => Promise<T>): Promise<T> {
@@ -230,13 +308,23 @@ export function registerModelRoutes(app: FastifyInstance, pool: Pool) {
   app.post<{ Body: { task_type: string; version: string } }>(
     `${base}/promote`, { schema: { body: promoteBody } }, async ({ body, log }, reply) => {
       const result = await promote(pool, body.task_type, body.version);
-      if (!('error' in result)) log.info(result, 'Gateway model promoted');
+      if (!('error' in result)) {
+        log.info(result, 'Gateway model promoted');
+        // The model change stands even if closing the item fails; the item then stays open for the owner.
+        await closeDriftActions(pool, body.task_type, result.event_id, 'promotion')
+          .catch((error) => log.warn({ code: error.code }, 'Drift item left open'));
+      }
       return send(reply, result);
     });
   app.post<{ Body: { task_type: string; reason: 'drift_alert' | 'owner_decision' } }>(
     `${base}/rollback`, { schema: { body: rollbackBody } }, async ({ body, log }, reply) => {
       const result = await rollback(pool, body.task_type, body.reason);
-      if (!('error' in result)) log.info(result, 'Gateway model rolled back');
+      if (!('error' in result)) {
+        log.info(result, 'Gateway model rolled back');
+        // The model change stands even if closing the item fails; the item then stays open for the owner.
+        await closeDriftActions(pool, body.task_type, result.event_id, 'rollback')
+          .catch((error) => log.warn({ code: error.code }, 'Drift item left open'));
+      }
       return send(reply, result);
     });
 }

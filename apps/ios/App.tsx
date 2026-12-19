@@ -381,7 +381,8 @@ function CoreActionDetails({ colors, core, action }: {
         <Row colors={colors} label="Status" value={statusLabel[action.status]} />
         <Row colors={colors} label="Risk" value={riskLabel[action.risk]} />
         {action.amount && <Row colors={colors} label="Amount" value={formatAmount(action.amount)} />}
-        <Row colors={colors} label="Project" value={action.project_id} />
+        <Row colors={colors} label={action.source === 'core' ? 'Raised by' : 'Project'}
+          value={action.project_id ?? 'Empire Core'} />
         <Row colors={colors} label="Deadline" value={formatCoreCapture(action.deadline_at)} />
         {action.approval && (
           <Row colors={colors} label="Approval scope" value={`Until ${formatCoreCapture(action.approval.expires_at)}`}

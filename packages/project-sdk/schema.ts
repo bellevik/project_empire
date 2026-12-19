@@ -1097,9 +1097,15 @@ export interface components {
             actor: "local-operator";
         };
         Action: {
-            project_id: string;
-            /** Format: uuid */
-            source_event_id: string;
+            /**
+             * @description Who raised the item. A Core item, such as a gateway model drift alert, has no project or project event.
+             * @enum {string}
+             */
+            source: "project" | "core";
+            /** @description Null exactly when source is core. */
+            project_id: string | null;
+            /** @description Null exactly when source is core. */
+            source_event_id: string | null;
             title: string;
             reason: string;
             evidence_references: string[];

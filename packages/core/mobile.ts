@@ -214,7 +214,7 @@ export function buildMobileApp(operator: FastifyInstance, pool: Pool, {
       captured_at: new Date(now()).toISOString(),
       approvals: lease.deviceKey !== undefined,
       actions: actions.filter(({ status }) => openStatuses.has(status)).slice(0, 50).map((action) => ({
-        action_id: action.action_id, project_id: action.project_id, title: action.title, reason: action.reason,
+        action_id: action.action_id, source: action.source, project_id: action.project_id, title: action.title, reason: action.reason,
         instructions: action.instructions, evidence_references: action.evidence_references,
         estimated_minutes: action.estimated_minutes, risk: action.risk, amount: action.amount ?? null,
         deadline_at: action.deadline_at, approval: action.approval ?? null, status: action.status,

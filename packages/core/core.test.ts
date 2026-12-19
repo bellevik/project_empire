@@ -103,6 +103,7 @@ test('Core on a fresh PostgreSQL database', async (t) => {
       '0017-agent-usage.sql',
       '0018-gateway-routes.sql',
       '0019-gateway-models.sql',
+      '0020-core-actions.sql',
     ]);
     assert.deepEqual(await migrate(testConfig), []);
     const ready = await app.inject({ url: '/v1/health', headers });
@@ -1269,6 +1270,7 @@ test('Core on a fresh PostgreSQL database', async (t) => {
     assert.deepEqual(duplicate, action);
     assert.deepEqual(await sdk.getAction(id), action);
     assert.equal(action.status, 'pending');
+    assert.equal(action.source, 'project');
     assert.equal(action.external_host, 'console.example.com');
     assert.equal(action.external_url, destination);
     assert.deepEqual(await sdk.listActionDecisions(id), { decisions: [] });

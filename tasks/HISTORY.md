@@ -8,6 +8,7 @@ IG04 and IG05 verified rules and defer and the three routine call sites. Both IG
 
 ## Verified checkpoints
 
+- [P16-04](P16-04.md#verification-18-december-2026) added the usage governor: owner snapshots per agent and window, a 20% critical reserve, pacing against elapsed time, and unknown use after a reset. `npm run check` passed on a disposable PostgreSQL 17 cluster (55 Node, eight worker, 15 research tests); the cluster was removed. 0 SEK.
 - [P16-03](P16-03.md#verification-18-december-2026) added replaceable Codex and Claude Code adapters, opt-in dispatch and usage records. `npm run check` passed on a disposable PostgreSQL 17 cluster (52 Node, eight worker, 15 research tests); the cluster was removed. No real agent ran. 0 SEK.
 - [P16-02](P16-02.md#real-harmless-task-18-december-2026) ran one owner-approved read-only Codex task: CLI 0.179.0-alpha.5.1 signed in with ChatGPT, no API key, exit 0 in 3 s, exact `EMPIRE_SMOKE_OK`, 12,148 input and 9 output tokens. Found that stdin must be closed. Owner snapshot: both windows at 100% after a reset. 0 SEK.
 - [P05-03](P05-03.md#verification-17-december-2026) added the automatic push policy: quiet hours, consented critical bypass, weekly digest and one notice per fact. `npm run check` passed on a disposable PostgreSQL 17 cluster (48 Node, eight worker, 15 research tests); the cluster was removed. 0 SEK.

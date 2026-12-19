@@ -1,7 +1,9 @@
 export type ActionAmount = { amount_minor: string; currency: string };
 export type MobileAction = {
   action_id: string;
-  project_id: string;
+  // Core raises some items itself, such as gateway model drift alerts; those have no project.
+  source: 'project' | 'core';
+  project_id: string | null;
   title: string;
   reason: string;
   instructions: string;
@@ -28,7 +30,10 @@ function actionFrom(value: unknown): MobileAction {
   const data = value as Record<string, unknown> | null;
   const amount = data?.amount as ActionAmount | null | undefined;
   const approval = data?.approval as MobileAction['approval'] | undefined;
-  if (!data || typeof data.action_id !== 'string' || !uuid.test(data.action_id) || !text(data.project_id) ||
+  // Cores before IG07 send no source: their items all come from projects.
+  const source = (data?.source ?? 'project') as MobileAction['source'];
+  if (!data || typeof data.action_id !== 'string' || !uuid.test(data.action_id) ||
+      !(source === 'project' ? text(data.project_id) : source === 'core' && data.project_id === null) ||
       !text(data.title) || !text(data.reason) || !text(data.instructions) || !time(data.deadline_at) ||
       !Array.isArray(data.evidence_references) || !data.evidence_references.every(text) ||
       typeof data.estimated_minutes !== 'number' || !risks.has(data.risk as string) ||
@@ -41,7 +46,7 @@ function actionFrom(value: unknown): MobileAction {
     throw new Error('Core returned an invalid action.');
   }
   return {
-    action_id: data.action_id, project_id: data.project_id, title: data.title, reason: data.reason,
+    action_id: data.action_id, source, project_id: data.project_id as string | null, title: data.title, reason: data.reason,
     instructions: data.instructions, evidence_references: [...data.evidence_references],
     estimated_minutes: data.estimated_minutes, risk: data.risk as MobileAction['risk'],
     amount: amount ? { amount_minor: amount.amount_minor, currency: amount.currency } : null,
