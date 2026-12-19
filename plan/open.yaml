@@ -21,7 +21,7 @@ tasks:
     spec: "docs/plan/p02a-intelligence-gateway.md"
     acceptance: ["Trigger drift with a fixture and demonstrate shadow evaluation and rollback."]
     evidence: ["tasks/IG07.md"]
-    commit_ref: "ed18e7620773eb70dce776c12feb756495b9aa18"
+    commit_ref: "c5d44f4a27b34910d2c513a885852426dd1f910f"
   - id: P07-01
     epic: "P07"
     title: "Inspect investment contracts"
