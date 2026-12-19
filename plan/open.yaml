@@ -6,7 +6,7 @@ tasks:
     depends_on: ["IG05", "P04-01", "P16-02"]
     risk: "local"
     estimated_hours: 6
-    status: "verifying"
+    status: "review"
     spec: "docs/plan/p02a-intelligence-gateway.md"
     acceptance: ["Show observed routes, versions, performance and labeled usage estimates."]
     evidence: ["tasks/IG06.md"]
@@ -28,7 +28,7 @@ tasks:
     depends_on: ["IG07", "P04-01", "P09-02"]
     risk: "local"
     estimated_hours: 5
-    status: "verifying"
+    status: "review"
     spec: "docs/plan/p02a-intelligence-gateway.md"
     acceptance: ["On the phone, review triaged research items blind to the filter's decision, including filtered-out items; each review is recorded in the research store and collected by Core as a verified outcome."]
     evidence: ["tasks/IG08.md"]
