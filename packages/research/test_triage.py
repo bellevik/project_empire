@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from store import claim_report, open_store
 from test_store import sample
-from triage import SCHEMA, create_run, enqueue, review_item, run_report, triage_run
+from triage import SCHEMA, create_run, enqueue, review_item, reviewed_outcomes, run_report, triage_run
 
 
 def packet(**source_fields):
@@ -88,6 +88,28 @@ class ResearchTriageTest(unittest.TestCase):
         })
         with self.assertRaisesRegex(ValueError, "different review"):
             review_item(self.db, self.run_id, {**review, "relevant": False})
+
+        # Reviewed items become verified gateway outcomes, keyed by hash and without content.
+        self.assertEqual(states[positive["item_id"]]["advisory"]["model_version"], "1")
+        review_item(self.db, self.run_id, {"item_id": positive["item_id"], "relevant": True, "notes": "Yes."})
+        exported = reviewed_outcomes(self.db)
+        self.assertEqual(exported["source"], "research_filter_review")
+        self.assertEqual(sorted((o["decision"], o["verified"], o["model_version"]) for o in exported["outcomes"]),
+                         [("irrelevant", "relevant", "1"), ("relevant", "relevant", "1")])
+        text = json.dumps(exported)
+        for secret in (self.run_id, adjacent_word["item_id"], "plural", "VERKTYG"):
+            self.assertNotIn(secret, text)
+        self.assertTrue(all(len(o["key"]) == 64 for o in exported["outcomes"]))
+
+    def test_abstained_and_legacy_items_export_as_outcomes(self):
+        queued = enqueue(self.db, self.run_id, packet())
+        # An item left for review, triaged before advisories named a model version.
+        with self.db:
+            self.db.execute("UPDATE research_queue SET state = 'needs_review', advisory = ? WHERE item_id = ?",
+                            (json.dumps({"decision": None, "route": None}), queued["item_id"]))
+        review_item(self.db, self.run_id, {"item_id": queued["item_id"], "relevant": False, "notes": "No."})
+        self.assertEqual([(o["decision"], o["verified"], o["model_version"])
+                          for o in reviewed_outcomes(self.db)["outcomes"]], [(None, "irrelevant", "1")])
 
     def test_worker_failure_is_retryable(self):
         queued = enqueue(self.db, self.run_id, packet())

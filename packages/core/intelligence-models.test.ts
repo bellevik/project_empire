@@ -54,8 +54,8 @@ test('drift from a fixture, shadow evaluation, promotion and rollback on Postgre
 
   // Migration seeds the rules version the worker serves, not yet reviewed.
   assert.equal((await core.inject({ method: 'GET', url: '/v1/intelligence/models' })).statusCode, 401);
-  assert.deepEqual(await severity(), { task_type, active: '1', provider: 'rules', shadow: [], drift: 'not_reviewed',
-    drift_reasons: [], reviewed_at: null, rollback_to: null });
+  assert.deepEqual(await severity(), { task_type, active: '1', provider: 'rules', shadow: [], verified_outcomes: 0,
+    drift: 'not_reviewed', drift_reasons: [], reviewed_at: null, rollback_to: null });
   await served();
 
   // A stable window records no alert; the fixture's drifted window raises one for rules 1.

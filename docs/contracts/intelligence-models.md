@@ -6,7 +6,7 @@ All routes are operator-only on the loopback Core API. The operator token belong
 
 | Route | Effect |
 | --- | --- |
-| `GET /v1/intelligence/models` | Active version, shadow versions, the latest drift review of the active version (`alert`, `stable` or `not_reviewed`), the version a rollback would restore, and the last 20 review events. The same section appears as `models` in `GET /v1/intelligence` and the mobile view. |
+| `GET /v1/intelligence/models` | Active version, its count of verified outcomes, shadow versions, the latest drift review of the active version (`alert`, `stable` or `not_reviewed`), the version a rollback would restore, and the last 20 review events. The same section appears as `models` in `GET /v1/intelligence` and the mobile view. |
 | `POST /v1/intelligence/models/drift` | `{task_type, baseline, recent}` for the active version. Records `drift_alert` or `drift_stable`; insufficient evidence records nothing. |
 | `POST /v1/intelligence/models/shadow` | `{task_type, version, provider, cases}`. Registers the candidate as a shadow version and records whether it is eligible against the current active version. A shadow version never serves. |
 | `POST /v1/intelligence/models/promote` | `{task_type, version}`. Refused unless the version is in shadow and its latest evaluation passed against the version that is still active (`409 shadow_evaluation_not_passed`, `shadow_evaluation_stale` or `version_not_shadow`). |
@@ -24,4 +24,16 @@ The thresholds in `packages/intelligence-gateway/review.ts` were fixed before an
 
 A drift alert opens an Action Center item raised by Core (`source: "core"`, `project_id` and `source_event_id` null, risk `high`, no approval, deadline 14 days). It does so only when the task has no open drift item already. The item's evidence is `gateway-model-event:<id>`. Its audit row has no project, actor `core` and provenance `core-intelligence`. A successful promotion or rollback of the task closes its open drift items as `complete_manually` by the operator, with the promotion or rollback event as evidence. If closing fails, the model change stands and the item stays open. Push treats the item like any open action: urgent, subject to quiet hours, with the generic lock-screen text. Migration `0020-core-actions.sql` lets actions and their audit rows have Core as the source. The [runbook](../runbooks/intelligence-models.md) covers the owner's steps.
 
-Events store aggregate metrics only. They hold no request content or case text. Verified cases come from the caller. No recurring verified-label source exists yet.
+## Automatic verified outcomes
+
+Core collects verified outcomes every hour and stores them in `gateway_outcomes` (migration `0021-gateway-outcomes.sql`). Each row records the source, a 64-hex source key, the task, the model version, its decision (null when it abstained) and the verified label. There is no content. `npm run core:outcomes` runs one pass now.
+
+| Task | Source | Verified label | Decision |
+| --- | --- | --- | --- |
+| `research.relevance` | Owner filter reviews in the research store (`EMPIRE_RESEARCH_DB`, default `.dev/research.sqlite3`). Core runs `packages/research/cli.py outcomes`, which exports hashes and labels only. | The reviewer's `relevant` answer | Shortlisted is `relevant`, filtered is `irrelevant`, and left for review is an abstention |
+
+No source exists for `logs.severity`, `actions.triage` or `research.duplicate` yet. Their rules decide from the same fields a verifier would check, and nothing records an independent answer. A missing research store counts as no source. A malformed export is rejected as a whole. Outcomes for versions Core never registered are skipped.
+
+The automatic review runs for a task's active version at most every 7 days, and only when outcomes have arrived since the task's last drift review. It compares outcomes collected in the last 28 days with that version's outcomes from 28 to 180 days ago, under review policy 1. A drift result follows the operator path: a drift event, then an Action Center item and push. The owner reviews only some research items, often the shortlisted ones. Misses among filtered items show up only when the owner also reviews filtered items.
+
+Events store aggregate metrics only. They hold no request content or case text.

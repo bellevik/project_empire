@@ -3,6 +3,7 @@ import { buildApp } from './app.ts';
 import { databaseConfig, readCoreToken } from './config.ts';
 import { buildMobileApp } from './mobile.ts';
 import { apnsSender, loadApnsKey } from './push.ts';
+import { researchOutcomes, startOutcomeReview } from './intelligence-outcomes.ts';
 import { startNotifier } from './push-policy.ts';
 
 const token = readCoreToken();
@@ -16,10 +17,12 @@ const mobile = process.env.EMPIRE_MOBILE_ENABLED === '1'
   ? buildMobileApp(app, pool, { logging: true, destinations: actionDestinations, push }) : undefined;
 
 let stopNotifier: (() => void) | undefined;
+let stopOutcomeReview: (() => void) | undefined;
 
 async function close() {
   try {
     stopNotifier?.();
+    stopOutcomeReview?.();
     push?.close();
     await mobile?.close();
   } finally {
@@ -41,6 +44,10 @@ try {
   await mobile?.listen({ host: '127.0.0.1', port: 4311 });
   // The owner's push policy decides what is sent and when. Core is the only process that sends.
   if (push) stopNotifier = startNotifier(pool, push, (fields) => app.log.info(fields, 'Push policy'));
+  // Verified outcomes feed the automatic drift review; drift opens an Action Center item (IG07).
+  stopOutcomeReview = startOutcomeReview(pool,
+    { research: researchOutcomes(process.env.EMPIRE_RESEARCH_DB ?? '.dev/research.sqlite3') },
+    (fields) => app.log.info(fields, 'Gateway outcome review'));
 } catch (error) {
   await close();
   throw error;

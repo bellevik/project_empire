@@ -127,6 +127,8 @@ export async function readModels(pool: Pool) {
     SELECT model.task_type, model.version AS active, model.provider,
       coalesce((SELECT array_agg(shadow.version ORDER BY shadow.version) FROM empire_core.gateway_models AS shadow
         WHERE shadow.task_type = model.task_type AND shadow.status = 'shadow'), '{}') AS shadow,
+      (SELECT count(*)::integer FROM empire_core.gateway_outcomes AS outcome
+        WHERE outcome.task_type = model.task_type AND outcome.model_version = model.version) AS verified_outcomes,
       coalesce(drift.kind, 'not_reviewed') AS drift, coalesce(drift.reasons, '{}') AS drift_reasons,
       drift.recorded_at AS reviewed_at,
       (SELECT previous_version FROM empire_core.gateway_model_events AS promoted
@@ -147,7 +149,7 @@ export async function readModels(pool: Pool) {
   `);
   return {
     review_policy: reviewPolicyVersion,
-    source: 'verified cases supplied to Core',
+    source: 'verified outcomes Core collects, and cases supplied to Core',
     tasks: tasks.map((row) => ({
       ...row, drift: row.drift === 'drift_alert' ? 'alert' : row.drift === 'drift_stable' ? 'stable' : row.drift,
       reviewed_at: row.reviewed_at?.toISOString() ?? null,

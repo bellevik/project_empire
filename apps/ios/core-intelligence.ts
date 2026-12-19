@@ -16,7 +16,8 @@ export type MobileIntelligence = {
   // Null when Core predates model reviews (IG07) or the saved view does.
   models: { tasks: ModelReview[] } | null;
 };
-type ModelReview = { task_type: string; active: string; drift: 'alert' | 'stable' | 'not_reviewed';
+type ModelReview = { task_type: string; active: string; verified_outcomes: number | null;
+  drift: 'alert' | 'stable' | 'not_reviewed';
   drift_reasons: string[]; reviewed_at: string | null; rollback_to: string | null };
 export type LiveIntelligence = { captured_at: string; intelligence: MobileIntelligence };
 
@@ -72,6 +73,8 @@ export function intelligenceFrom(value: unknown): MobileIntelligence {
       tasks: list(object(data.models).tasks, 32).map((item) => {
         const row = object(item);
         return { task_type: text(row.task_type, word), active: text(row.active, version),
+          // Null when Core predates automatic outcome collection.
+          verified_outcomes: row.verified_outcomes == null ? null : count(row.verified_outcomes),
           drift: oneOf(row.drift, 'alert', 'stable', 'not_reviewed'),
           drift_reasons: list(row.drift_reasons, 8).map((reason) => text(reason, word)),
           reviewed_at: row.reviewed_at === null ? null : time(row.reviewed_at),
@@ -143,6 +146,8 @@ export function intelligenceView(view: MobileIntelligence) {
       task.drift === 'alert' ? task.drift_reasons.map((reason) => driftReason[reason] ?? reason.replaceAll('_', ' '))
         .join(', ') : '',
       task.reviewed_at ? `reviewed ${stockholm.format(new Date(task.reviewed_at))}` : '',
+      task.verified_outcomes ? `${task.verified_outcomes} verified outcome${task.verified_outcomes === 1 ? '' : 's'}`
+        : '',
       task.rollback_to ? `rollback to ${task.rollback_to} available` : '',
     ].filter(Boolean).join(' · ') || undefined,
   }));

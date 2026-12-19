@@ -38,7 +38,8 @@ const response = {
       { task_type: 'logs.severity', active: '2', provider: 'rules', shadow: ['3'], drift: 'alert',
         drift_reasons: ['critical_false_negative', 'selective_error_rise'], reviewed_at: '2026-12-19T09:30:00.000Z',
         rollback_to: '1' },
-      { task_type: 'research.relevance', active: '1', provider: 'rules', shadow: [], drift: 'stable',
+      { task_type: 'research.relevance', active: '1', provider: 'rules', shadow: [], verified_outcomes: 70,
+        drift: 'stable',
         drift_reasons: [], reviewed_at: '2026-12-19T09:00:00.000Z', rollback_to: null },
     ], events: [{ task_type: 'logs.severity', kind: 'drift_alert', version: '2', previous_version: null,
       eligible: null, reasons: ['critical_false_negative'], metrics: {}, actor: 'core',
@@ -73,7 +74,7 @@ test('shows drift alerts with their reasons and the available rollback', () => {
     { label: 'Action priority · 1', value: 'Not reviewed', detail: undefined },
     { label: 'Error triage · 2', value: 'Drift alert',
       detail: 'missed cases that needed attention, more wrong decisions · reviewed Sat 10:30 · rollback to 1 available' },
-    { label: 'Research relevance · 1', value: 'Stable', detail: 'reviewed Sat 10:00' },
+    { label: 'Research relevance · 1', value: 'Stable', detail: 'reviewed Sat 10:00 · 70 verified outcomes' },
   ]);
   assert.deepEqual(view.alerts, ['Error triage']);
   assert.deepEqual(driftAlerts(live.intelligence), ['Error triage']);
@@ -104,6 +105,7 @@ test('rejects malformed Intelligence responses', () => {
     /invalid Intelligence/);
   assert.throws(broken((data) => { data.models.tasks[1].rollback_to = '../1'; }), /invalid Intelligence/);
   assert.throws(broken((data) => { data.models = []; }), /invalid Intelligence/);
+  assert.throws(broken((data) => { data.models.tasks[2].verified_outcomes = -1; }), /invalid Intelligence/);
   assert.throws(() => liveIntelligenceFrom({ ...response, captured_at: 'yesterday' }), /invalid Intelligence/);
 });
 

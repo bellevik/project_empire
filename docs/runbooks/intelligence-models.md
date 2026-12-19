@@ -10,6 +10,16 @@ The item asks for no approval. You decide on the Mac and choose one of these:
 
 No input or credential beyond the local operator token is needed. Run these commands at the repository root with Core running on `127.0.0.1:4310`. The token is passed through standard input, not the command line.
 
+## Where alerts come from
+
+Core collects verified outcomes every hour and reviews each task weekly when new outcomes arrive ([contract](../contracts/intelligence-models.md#automatic-verified-outcomes)). Today the only source is your filter reviews in the research store, so reviewing triaged research items, including filtered ones, is what keeps the check honest. To collect and review now, without waiting for the hour:
+
+```sh
+npm run core:outcomes
+```
+
+It prints what each source added (`missing` when the research store does not exist) and any reviews it ran.
+
 ## See what drifted
 
 ```sh

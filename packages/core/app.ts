@@ -82,7 +82,7 @@ export function buildApp(pool: Pool, token: string, logger: boolean | Writable =
           empire_core.sentinel_incidents, empire_core.sentinel_control, empire_core.sentinel_targets,
           empire_core.push_registration, empire_core.push_deliveries, empire_core.push_policy,
           empire_core.push_notices, empire_core.push_digests, empire_core.gateway_routes,
-          empire_core.gateway_models, empire_core.gateway_model_events,
+          empire_core.gateway_models, empire_core.gateway_model_events, empire_core.gateway_outcomes,
           empire_core.agent_usage_snapshots LIMIT 0
       `);
       return { status: 'ok' };
