@@ -28,11 +28,11 @@ tasks:
     depends_on: ["IG07", "P04-01", "P09-02"]
     risk: "local"
     estimated_hours: 5
-    status: "running"
+    status: "verifying"
     spec: "docs/plan/p02a-intelligence-gateway.md"
     acceptance: ["On the phone, review triaged research items blind to the filter's decision, including filtered-out items; each review is recorded in the research store and collected by Core as a verified outcome."]
     evidence: ["tasks/IG08.md"]
-    commit_ref: null
+    commit_ref: "1f59c9987041c94f84bd238ea6cadaba522ff0a9"
   - id: P07-01
     epic: "P07"
     title: "Inspect investment contracts"

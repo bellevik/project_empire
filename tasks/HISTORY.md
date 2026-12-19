@@ -8,6 +8,7 @@ IG04 and IG05 verified rules and defer and the three routine call sites. Both IG
 
 ## Verified checkpoints
 
+- [IG06](IG06.md#phone-screen-18-december-2026) phone screen: live Intelligence panels and snapshot version 4. 26 app tests, the app type check and an iOS bundle export passed; no simulator or signed build. 0 SEK.
 - [IG06](IG06.md#core-18-december-2026) Core side: routing decisions recorded and an aggregate Intelligence view for operator and phone. `npm run check` passed on a disposable PostgreSQL 17 cluster (56 Node, eight worker, 15 research tests); the cluster was removed. 0 SEK.
 - [P16-04](P16-04.md#verification-18-december-2026) added the usage governor: owner snapshots per agent and window, a 20% critical reserve, pacing against elapsed time, and unknown use after a reset. `npm run check` passed on a disposable PostgreSQL 17 cluster (55 Node, eight worker, 15 research tests); the cluster was removed. 0 SEK.
 - [P16-03](P16-03.md#verification-18-december-2026) added replaceable Codex and Claude Code adapters, opt-in dispatch and usage records. `npm run check` passed on a disposable PostgreSQL 17 cluster (52 Node, eight worker, 15 research tests); the cluster was removed. No real agent ran. 0 SEK.
