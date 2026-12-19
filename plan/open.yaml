@@ -1,16 +1,5 @@
 # Full records for tasks that are not complete. Listed in index.yaml.
 tasks:
-  - id: P05-04
-    epic: "P05"
-    title: "Mark actions manually completed on the phone"
-    depends_on: ["P05-01", "P04-01"]
-    risk: "local"
-    estimated_hours: 3
-    status: "review"
-    spec: "docs/plan/p05-actions.md"
-    acceptance: ["From the phone, mark an open action manually completed with an evidence reference and optional actual minutes; Core records it with mobile provenance and the action closes."]
-    evidence: ["tasks/P05-04.md"]
-    commit_ref: "ae3f85d621e6f3688869545bdb3b45e51473c3d3"
   - id: P07-01
     epic: "P07"
     title: "Inspect investment contracts"
