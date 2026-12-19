@@ -8,6 +8,8 @@ IG04 and IG05 verified rules and defer and the three routine call sites. Both IG
 
 ## Verified checkpoints
 
+- [IG07](IG07.md#action-center-and-push-19-december-2026) Action Center and push: a drift alert opens a Core-raised item that push sends, and a rollback or promotion closes it; the `Action` contract gains `source`. `npm run check` passed on a disposable PostgreSQL 17 cluster (60 Node, eight worker, 15 research tests); 28 app tests passed; the cluster was removed. 0 SEK.
+
 - [IG07](IG07.md#phone-19-december-2026) phone: drift alerts on Overview's System health panel and a Model reviews panel on Intelligence; snapshot version 5. 27 app tests, the app type check and an iOS bundle export passed; no simulator or signed build. 0 SEK.
 - [IG07](IG07.md#verification-19-december-2026) added drift review, shadow evaluation, owner promotion and rollback of gateway model versions. A synthetic fixture raised drift, failed one candidate and passed another; after promotion, the gateway deferred, and after rollback it classified again. `npm run check` passed on a disposable PostgreSQL 17 cluster (60 Node, eight worker, 15 research tests); the cluster was removed. 0 SEK.
 - [IG06](IG06.md#phone-screen-18-december-2026) phone screen: live Intelligence panels and snapshot version 4. 26 app tests, the app type check and an iOS bundle export passed; no simulator or signed build. 0 SEK.
