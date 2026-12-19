@@ -17,10 +17,10 @@ tasks:
     depends_on: ["IG06"]
     risk: "local"
     estimated_hours: 6
-    status: "queued"
+    status: "review"
     spec: "docs/plan/p02a-intelligence-gateway.md"
     acceptance: ["Trigger drift with a fixture and demonstrate shadow evaluation and rollback."]
-    evidence: []
+    evidence: ["tasks/IG07.md"]
     commit_ref: null
   - id: P07-01
     epic: "P07"

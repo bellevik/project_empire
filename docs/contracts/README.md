@@ -2,6 +2,7 @@
 
 - [Intelligence worker protocol](intelligence-worker.md)
 - [Intelligence Gateway benchmark design](intelligence-benchmark.md)
+- [Gateway model review and rollback](intelligence-models.md)
 - [Empire Core project API](core.openapi.json) and [TypeScript SDK](../../packages/project-sdk/client.ts)
 - [Private iOS session and dashboard API](mobile-core.md)
 

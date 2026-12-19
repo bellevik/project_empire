@@ -3,6 +3,7 @@ import type { Pool } from 'pg';
 import { routingPolicyVersion } from '../intelligence-gateway/routing.ts';
 import type { RouteRecord } from '../intelligence-gateway/routine.ts';
 import { readPace } from '../scheduler/governor.ts';
+import { readModels } from './intelligence-models.ts';
 
 /** Stores one routing decision. Used as the gateway's recorder. */
 export const routeRecorder = (pool: Pool) => async (record: RouteRecord) => {
@@ -53,6 +54,7 @@ export async function readIntelligence(pool: Pool, now = Date.now()) {
     })) },
     agents: { period_days: 7, source: 'reported by the agent CLI', scheduler_paused: control.paused, runs: agents },
     pace: { source: 'owner usage snapshots', agents: pace },
+    models: await readModels(pool),
     not_measured: ['agent usage avoided', 'local model memory and energy'],
   };
 }
