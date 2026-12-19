@@ -3,7 +3,7 @@ import type { FastifyError } from 'fastify';
 import type { Pool } from 'pg';
 import type { Writable } from 'node:stream';
 import contract from '../../docs/contracts/core.openapi.json' with { type: 'json' };
-import { routeRoutine } from '../intelligence-gateway/routine.ts';
+import { routeRoutine, setActiveModelResolver, setRouteRecorder } from '../intelligence-gateway/routine.ts';
 import type { components } from '../project-sdk/schema.ts';
 import { registerActionRoutes } from './actions.ts';
 import { registerLedgerRoutes } from './ledger.ts';
@@ -16,6 +16,9 @@ import { inTransaction, readEmergencyIncident } from './project-control.ts';
 import { registerLifecycleRoutes } from './project-lifecycle.ts';
 import { registerReportRoutes } from './reports.ts';
 import { registerSentinelRoutes } from './sentinel.ts';
+import { registerIntelligenceRoutes, routeRecorder } from './intelligence.ts';
+import { activeModelResolver, registerModelRoutes } from './intelligence-models.ts';
+import { registerPushPolicyRoutes } from './push-policy.ts';
 import { registerTreasuryRoutes } from './treasury.ts';
 
 type ProjectInput = components['schemas']['ProjectRegistration'];
@@ -76,7 +79,11 @@ export function buildApp(pool: Pool, token: string, logger: boolean | Writable =
           empire_core.treasury_goals, empire_core.treasury_goal_revisions, empire_core.treasury_goal_notices,
           empire_core.actions, empire_core.action_decisions,
           empire_core.financial_ledger_entries, empire_core.life_achievement_events,
-          empire_core.sentinel_incidents, empire_core.sentinel_control, empire_core.sentinel_targets LIMIT 0
+          empire_core.sentinel_incidents, empire_core.sentinel_control, empire_core.sentinel_targets,
+          empire_core.push_registration, empire_core.push_deliveries, empire_core.push_policy,
+          empire_core.push_notices, empire_core.push_digests, empire_core.gateway_routes,
+          empire_core.gateway_models, empire_core.gateway_model_events, empire_core.gateway_outcomes,
+          empire_core.agent_usage_snapshots LIMIT 0
       `);
       return { status: 'ok' };
     } catch (error) {
@@ -146,6 +153,17 @@ export function buildApp(pool: Pool, token: string, logger: boolean | Writable =
   registerCommandRoutes(app, pool);
   registerLifecycleRoutes(app, pool);
   registerSentinelRoutes(app, pool);
+  registerPushPolicyRoutes(app, pool);
+  registerIntelligenceRoutes(app, pool);
+  // Routing decisions feed the Intelligence dashboard (IG06).
+  setRouteRecorder(routeRecorder(pool));
+  // Core's model registry decides which version the gateway may use; a rollback applies on the next call (IG07).
+  registerModelRoutes(app, pool);
+  setActiveModelResolver(activeModelResolver(pool));
+  app.addHook('onClose', async () => {
+    setRouteRecorder(undefined);
+    setActiveModelResolver(undefined);
+  });
   registerLedgerRoutes(app, pool);
   registerLedgerReconciliation(app, pool);
   registerLedgerReports(app, pool);

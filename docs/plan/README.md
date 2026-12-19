@@ -1,6 +1,6 @@
 # Project Empire plan
 
-The split specifications below are the working plan. The original [v1.2 blueprint](../../Empire_v1.2.md) is preserved as the source snapshot. Start with the shared rules, then read the specification referenced by the task in [plan.yaml](../../plan.yaml).
+The split specifications below are the working plan. The original [v1.2 blueprint](../../Empire_v1.2.md) is preserved as the source snapshot. Start with the shared rules, then read the specification referenced by the task in [plan/index.yaml](../../plan/index.yaml).
 
 - [Mission and constitution](constitution.md)
 - [Execution protocol](execution.md)

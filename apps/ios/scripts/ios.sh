@@ -18,7 +18,8 @@ testflight-plan BUNDLE_ID TEAM_ID BUILD_NUMBER
   Print the source revision, target and internal-only upload options.
 testflight-archive [BUNDLE_ID TEAM_ID BUILD_NUMBER]
   Sign and archive the committed app locally using the configured Xcode team.
-  Run without arguments in a terminal to enter the three values at prompts.
+  Without arguments, reuse the bundle and team IDs of the latest archive and the
+  next build number, or ask for all three when there is no earlier archive.
   Only run after signing and provisioning are authorized.
 testflight-upload [ABSOLUTE_RELEASE_DIRECTORY]
   Upload the signed archive as a TestFlight Internal Only build.
@@ -46,6 +47,25 @@ check_bundle_id() {
 
 check_team_id() {
   [[ "$1" =~ ^[A-Z0-9]{10}$ ]] || fail "Use the 10-character Apple Developer Team ID."
+}
+
+# Reads the bundle and team IDs from the latest successful archive, and picks a build number
+# above every local archive attempt. Returns non-zero when there is no usable previous archive.
+previous_release_values() {
+  local latest plist dir number highest=0
+  latest="$(cd "$release_root/latest" 2>/dev/null && pwd -P)" || return 1
+  plist="$latest/Empire.xcarchive/Products/Applications/Empire.app/Info.plist"
+  [[ -f "$plist" && -f "$latest/apple-team" ]] || return 1
+  previous_bundle="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$plist")" || return 1
+  previous_team="$(<"$latest/apple-team")"
+  highest="$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$plist")" || return 1
+  for dir in "$release_root"/build-*; do
+    number="${dir##*/build-}"
+    number="${number%%.*}"
+    [[ "$number" =~ ^[0-9]+$ ]] && (( number > highest )) && highest="$number"
+  done
+  next_build=$(( highest + 1 ))
+  check_release_inputs "$previous_bundle" "$previous_team" "$next_build" >/dev/null
 }
 
 check_release_inputs() {
@@ -107,7 +127,15 @@ case "${1:-}" in
       --platform ios --skip_itc true "$@"
     ;;
   testflight-plan|testflight-archive)
-    if [[ "$1" == testflight-archive && "$#" == 1 && -t 0 ]]; then
+    if [[ "$1" == testflight-archive && "$#" == 1 ]] && previous_release_values; then
+      printf 'Reusing the previous archive: bundle ID %s, team ID %s. Next build number: %s.\n' \
+        "$previous_bundle" "$previous_team" "$next_build"
+      if [[ -t 0 ]]; then
+        read -r -p "Archive build $next_build? [Y/n] " confirm || fail "Archive cancelled."
+        [[ -z "$confirm" || "$confirm" == [Yy]* ]] || fail "Archive cancelled."
+      fi
+      set -- "$1" "$previous_bundle" "$previous_team" "$next_build"
+    elif [[ "$1" == testflight-archive && "$#" == 1 && -t 0 ]]; then
       read -r -p 'Registered bundle ID: ' entered_bundle || fail "No bundle ID entered."
       read -r -p 'Apple Developer Team ID: ' entered_team || fail "No team ID entered."
       read -r -p 'Build number: ' entered_build || fail "No build number entered."
@@ -144,6 +172,10 @@ const [bundleIdentifier, appleTeamId, buildNumber] = process.argv.slice(2);
 const config = JSON.parse(fs.readFileSync('app.json', 'utf8'));
 Object.assign(config.expo.ios, { bundleIdentifier, appleTeamId, buildNumber });
 fs.writeFileSync('app.json', JSON.stringify(config, null, 2) + '\n');
+// The app estimates its 90-day TestFlight expiry from this time and warns in its last 14 days.
+const archivedAt = new Date().toISOString();
+fs.writeFileSync('build-info.ts', '// Written by scripts/ios.sh testflight-archive.\n' +
+  `export const buildInfo: { archivedAt: string | null; buildNumber: string | null } = ${JSON.stringify({ archivedAt, buildNumber })};\n`);
 JS
       npm ci --ignore-scripts --no-audit --no-fund
       prepare_ios

@@ -1,0 +1,104 @@
+# Task index. Read this at session start. Full task records live in open.yaml (not yet complete)
+# and done.yaml (complete, archive). When a task completes, move its record to done.yaml and
+# update its line here. Read done.yaml only when a selected task depends on a specific record.
+schema_version: 2
+current_gate: G3
+# Owner decision 2026-12-17: finish the core platform before adding income integrations such as
+# investments or DarkHorse; finding such ideas is the research pipeline's job. G3 is deferred.
+focus:
+  decided: "2026-12-17"
+  core: ["P05-03", "P16-02", "P16-03", "P16-04", "P20-03", "IG06", "IG07", "IG08"]
+  deferred: ["P07-01", "P07-02", "P08-02"]
+gates:
+  G0:
+    tasks: ["G0-06"]
+  G1:
+    tasks: ["P21-01"]
+  G2:
+    tasks: ["P04-01", "P05-02", "P06-02", "P06A-02", "P04-03", "P21-05"]
+  G3:
+    tasks: ["P07-02", "P08-01"]
+    criterion: "If compliant racing data is confirmed, require P08-02 as well."
+    deferred: "2026-12-17 owner: core platform first"
+  G4:
+    tasks: ["P13-02"]
+  G5:
+    tasks: ["P15-02"]
+  G6:
+    tasks: ["P16-02", "P14-02"]
+  G7:
+    tasks: ["P19-02"]
+  G8:
+    tasks: ["P21-02"]
+    criterion: "First reconciled eligible revenue observed. Record separately from G9."
+  G9:
+    tasks: ["P21-04"]
+    criterion: "Three closed consecutive calendar months each at or above the qualifying 900 SEK target."
+  G10:
+    tasks: ["P21-03"]
+tasks:
+  - {id: G0-01, status: complete, file: done, depends_on: [], title: "Split the blueprint and define session entry points"}
+  - {id: G0-02, status: complete, file: done, depends_on: [], title: "Record host and repository snapshot"}
+  - {id: G0-03, status: complete, file: done, depends_on: ["G0-02"], title: "Record architecture and threat model"}
+  - {id: G0-04, status: complete, file: done, depends_on: ["G0-02"], title: "Design benchmark and author smoke fixtures"}
+  - {id: G0-05, status: complete, file: done, depends_on: ["G0-02"], title: "Resolve workload and confirm operating budgets"}
+  - {id: G0-06, status: complete, file: done, depends_on: ["G0-01", "G0-03", "G0-04", "G0-05"], title: "Verify the task graph and close G0"}
+  - {id: P01-01, status: complete, file: done, depends_on: ["G0-02", "G0-03"], title: "Establish isolated local development"}
+  - {id: P01-02, status: complete, file: done, depends_on: ["G0-06", "P03-02"], title: "Verify private access and service recovery"}
+  - {id: P01-03, status: complete, file: done, depends_on: ["G0-06", "P02-01"], title: "Prove encrypted NAS backup and restore"}
+  - {id: P02-01, status: complete, file: done, depends_on: ["P01-01"], title: "Scaffold Core, migrations and CI"}
+  - {id: P02-02, status: complete, file: done, depends_on: ["P02-01"], title: "Implement audit and durable job handling"}
+  - {id: IG01, status: complete, file: done, depends_on: ["G0-03", "G0-04"], title: "Define registry and mock routing"}
+  - {id: IG02, status: complete, file: done, depends_on: ["IG01"], title: "Implement typed worker and rules baseline"}
+  - {id: IG03, status: complete, file: done, depends_on: ["IG02", "G0-06"], title: "Benchmark viable local candidates"}
+  - {id: IG04, status: complete, file: done, depends_on: ["IG02", "IG03"], title: "Add calibration, fallback and resource governor"}
+  - {id: IG05, status: complete, file: done, depends_on: ["IG04", "P09-01"], title: "Integrate routine routing"}
+  - {id: IG06, status: complete, file: done, depends_on: ["IG05", "P04-01", "P16-02"], title: "Record routing and usage dashboard"}
+  - {id: IG07, status: complete, file: done, depends_on: ["IG06"], title: "Add drift review and model rollback"}
+  - {id: IG08, status: complete, file: done, depends_on: ["IG07", "P04-01", "P09-02"], title: "Review research filter results on the phone"}
+  - {id: P03-01, status: complete, file: done, depends_on: ["P02-01", "P02-02"], title: "Publish API contract and mock adapter"}
+  - {id: P03-02, status: complete, file: done, depends_on: ["P03-01", "P02-02"], title: "Scope credentials and commands"}
+  - {id: P04-03, status: complete, file: done, depends_on: ["P04-01", "P06-02", "P06A-02"], title: "Show live ledger and Treasury on the phone"}
+  - {id: P04-PREVIEW, status: complete, file: done, depends_on: [], title: "Show a local synthetic dashboard preview"}
+  - {id: P04-01, status: complete, file: done, depends_on: ["P01-02", "P03-02", "P05-01", "P06-02", "P06A-02"], title: "Build the private iOS MVP"}
+  - {id: P04-02, status: complete, file: done, depends_on: [], title: "Generate the app icon from code"}
+  - {id: P05-01, status: complete, file: done, depends_on: ["P03-02"], title: "Implement action and decision workflow"}
+  - {id: P05-02, status: complete, file: done, depends_on: ["P05-01", "P04-01"], title: "Deliver notifications and deep links"}
+  - {id: P05-03, status: complete, file: done, depends_on: ["P05-02", "P20-02", "P16-01"], title: "Send notifications automatically under the owner's push policy"}
+  - {id: P06-01, status: complete, file: done, depends_on: ["P02-02"], title: "Create journal and currency records"}
+  - {id: P06-02, status: complete, file: done, depends_on: ["P06-01", "P03-01"], title: "Reconcile accounts and calculate break-even"}
+  - {id: P06A-01, status: complete, file: done, depends_on: ["P06-02"], title: "Calculate verified Treasury availability"}
+  - {id: P06A-02, status: complete, file: done, depends_on: ["P06A-01"], title: "Record confirmed withdrawals and reward goals"}
+  - {id: P07-01, status: blocked, file: open, depends_on: ["G0-06"], title: "Inspect investment contracts"}
+  - {id: P07-02, status: queued, file: open, depends_on: ["P07-01", "P03-02", "P06-02"], title: "Implement read-only investment adapter"}
+  - {id: P08-01, status: complete, file: done, depends_on: ["G0-06"], title: "Verify racing-data permissions"}
+  - {id: P08-02, status: blocked, file: open, depends_on: ["P08-01", "P03-02", "P06-02"], title: "Build historical DarkHorse evaluation"}
+  - {id: P09-01, status: complete, file: done, depends_on: ["G0-06"], title: "Build local evidence store"}
+  - {id: P09-02, status: complete, file: done, depends_on: ["P09-01", "IG02"], title: "Add bounded research collection and triage"}
+  - {id: P10-01, status: complete, file: done, depends_on: ["P09-01"], title: "Research Foundation opportunities"}
+  - {id: P11-01, status: complete, file: done, depends_on: ["P09-01"], title: "Build historical mechanism library"}
+  - {id: P12-01, status: complete, file: done, depends_on: ["P11-01"], title: "Develop and screen Moonshots"}
+  - {id: P13-01, status: complete, file: done, depends_on: ["P09-02"], title: "Implement opportunity scoring and hard gates"}
+  - {id: P13-02, status: complete, file: done, depends_on: ["P10-01", "P12-01", "P13-01", "IG05"], title: "Present comparable proposals for selection"}
+  - {id: P14-01, status: blocked, file: open, depends_on: ["P13-02", "P03-02", "P20-01"], title: "Scaffold an isolated experiment prototype"}
+  - {id: P14-02, status: queued, file: open, depends_on: ["P14-01", "P16-02"], title: "Verify the factory can repeat a local build"}
+  - {id: P15-01, status: queued, file: open, depends_on: ["P14-01", "P20-02"], title: "Deploy the approved isolated experiment"}
+  - {id: P15-02, status: queued, file: open, depends_on: ["P15-01", "P06-02"], title: "Verify experiment analytics and stop rules"}
+  - {id: P16-01, status: complete, file: done, depends_on: ["IG01", "P02-02"], title: "Implement deterministic scheduler with fake CLI"}
+  - {id: P16-02, status: complete, file: done, depends_on: ["P16-01", "IG04", "G0-06"], title: "Verify CLI integration and usage governor"}
+  - {id: P16-03, status: complete, file: done, depends_on: ["P16-02"], title: "Run replaceable coding-agent adapters from the scheduler"}
+  - {id: P16-04, status: complete, file: done, depends_on: ["P16-03"], title: "Pace agent work from the owner's usage snapshots"}
+  - {id: P17-01, status: queued, file: open, depends_on: ["P06-02", "P02-02", "P15-02"], title: "Build portfolio health and reconciliation review"}
+  - {id: P17-02, status: queued, file: open, depends_on: ["P17-01", "IG07"], title: "Review measured improvements"}
+  - {id: P18-01, status: complete, file: done, depends_on: ["P03-02", "P06-02"], title: "Implement reversible pause and termination states"}
+  - {id: P18-02, status: complete, file: done, depends_on: ["P18-01"], title: "Implement archive and wind-down workflow"}
+  - {id: P19-01, status: complete, file: done, depends_on: ["P06-02", "P06A-02"], title: "Implement authoritative cosmetic progression"}
+  - {id: P19-02, status: complete, file: done, depends_on: ["P19-01", "P04-01"], title: "Render Life and milestone views"}
+  - {id: P20-01, status: complete, file: done, depends_on: ["G0-03", "P03-02"], title: "Translate threat model into boundary tests"}
+  - {id: P20-02, status: complete, file: done, depends_on: ["P20-01", "P18-01"], title: "Implement Sentinel and emergency pause"}
+  - {id: P20-03, status: blocked, file: open, depends_on: ["P01-02", "P01-03", "P20-02"], title: "Exercise recovery and operational runbooks"}
+  - {id: P21-01, status: complete, file: done, depends_on: ["P01-02", "P01-03", "P02-02", "P03-02", "IG03"], title: "Review G1 platform evidence"}
+  - {id: P21-02, status: queued, file: open, depends_on: ["P15-02", "P06-02"], title: "Record first eligible revenue"}
+  - {id: P21-05, status: complete, file: done, depends_on: ["P04-01", "P05-02", "P06-02", "P06A-02", "P04-03"], title: "Review G2 evidence"}
+  - {id: P21-04, status: queued, file: open, depends_on: ["P21-02"], title: "Verify three closed qualifying months"}
+  - {id: P21-03, status: queued, file: open, depends_on: ["P17-02", "P18-02", "P20-03", "P21-04"], title: "Hand off continuing operations"}

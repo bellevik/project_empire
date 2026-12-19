@@ -1665,7 +1665,7 @@
       ],
       "get": {
         "operationId": "listActionDecisions",
-        "description": "Operator only. Reads the action’s decision history in order.",
+        "description": "Operator only. Reads the action\u2019s decision history in order.",
         "responses": {
           "200": {
             "description": "Current record.",
@@ -4778,6 +4778,7 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
+          "source",
           "project_id",
           "source_event_id",
           "title",
@@ -4794,16 +4795,40 @@
           "latest_decision"
         ],
         "properties": {
-          "project_id": {
+          "source": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 63,
-            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            "enum": [
+              "project",
+              "core"
+            ],
+            "description": "Who raised the item. A Core item, such as a gateway model drift alert, has no project or project event."
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 63,
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null exactly when source is core."
           },
           "source_event_id": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
-            "format": "uuid"
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null exactly when source is core."
           },
           "title": {
             "type": "string",

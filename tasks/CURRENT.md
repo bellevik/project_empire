@@ -1,129 +1,34 @@
 # Current handoff
 
-The working branch is `codex/g0-foundation`. [plan.yaml](../plan.yaml) is the source of truth for task status, dependencies, and commit references.
+Branch `claude/p04-sensitive-actions`, created from `main` at `45cd620`. The [task index](../plan/index.yaml) holds task status and dependencies; full records for unfinished tasks are in [open.yaml](../plan/open.yaml). Older checkpoints are in [HISTORY.md](HISTORY.md), which sessions do not read at startup.
 
-## Resume P04-01
+## Next: P20-03 and open ideas (owner)
 
-G1 is complete. Continue the private Expo iOS MVP in `apps/ios` on `codex/g0-foundation`. The Codex-inspired icon dock and Uomi-inspired neumorphic theme are implemented at `9150b97`. The Uomi reference is under the Git-ignored `.temp/uomi/`. The unsigned Duo simulator verified both poses, detail navigation across unfolding, and offline preview restoration. The dedicated simulator is shut down. [Task evidence](P04-01.md#icon-dock-and-neumorphic-theme)
+The owner set a core-first focus on 17 December 2026: G3 is deferred and DarkHorse stays disabled. The owner installed build `0.1.0 (11)` (archived from `4874b67`) on 19 December 2026 and the [phone check](IG06.md#phone-check-on-build-11-19-december-2026) passed for [IG06](IG06.md) (Intelligence dashboard), [IG07](IG07.md) (model reviews panel) and [IG08](IG08.md) (research review under Discover). The owner marked all three complete on 19 December 2026. No core-focus task is left for an agent; remaining work needs the owner. The owner applied migrations 0014 to 0021 on 19 December 2026: the development volume holds all 21, and `gateway_models` has rules `1` active for the four routine tasks. Real Core can now collect outcomes and review drift. The owner recorded a Codex `/status` reading on 19 December 2026 at 15:53 Stockholm time: 0% used in both windows, five-hour reset 20:52 and weekly reset 25 December 16:52. Normal Codex tasks may run. A Claude Code reading is optional. Real research reviews need a triaged research run on the Mac; there are none yet. [P20-03](P20-03.md) needs the owner-run lost-device drill and the scheduled-backup decisions. Three open ideas in [docs/ideas.md](../docs/ideas.md) need the owner's answer. The next build number is 12, and build 11 expires around 19 March 2027.
 
-TestFlight build `0.1.0 (6)` preserved the pairing hostname across a switch to Notes and a Touch ID unlock. The owner confirmed Live Core loaded, and the server recorded HTTP 201 for pairing and HTTP 200 for the dashboard over Tailscale. Build 5 passed Touch ID cancellation and unlock after an offline relaunch. The temporary route is closed, Shields Up is restored, and the disposable Core and database are stopped. Next, continue the P04 checks for exact-action notification routing and Touch ID confirmation for sensitive actions. [Touch ID evidence](P04-01.md#touch-id-unlock-for-core)
+Owner ideas live in [docs/ideas.md](../docs/ideas.md). The owner runs signed iOS builds and TestFlight uploads from Terminal. Agents commit and push the working branch.
 
-The owner will run future signed iOS builds and TestFlight submissions from Terminal. Hand off the verified revision and next build number using the [release runbook](../apps/ios/README.md#plan-archive-and-upload).
+## Local state
 
-## G2 and first experiment decisions
-
-IG04 and IG05 verified rules and defer and the three routine call sites. Both IG03 candidates remain ineligible. The iPhone and MacBook access tests passed, and the Mac recovered after an approved reboot with automatic login. The iPhone-only HTTPS grant is saved. The [external WAN check](P01-02.md#external-wan-check) on the newly assigned public IPv4 address passed on all nine scoped TCP ports. [P01-03](P01-03.md) is complete after the encrypted NAS restore and independent credential checks. [P21-01](P21-01.md) closed G1 and advanced the plan to G2. The Foundation private desk test met its stop rule and P14-01 remains blocked.
-
-Core, the worker, the mock scheduler and development PostgreSQL are stopped. The three temporary reboot jobs, isolated database and credentials were removed. Tailscale 1.106.5 is running with Shields Up restored, background Serve empty and the iPhone-only policy retained. Native PostgreSQL is 17.12. The development volume retains thirteen migrations. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets. The [synthetic dashboard preview](P04-PREVIEW.md) and [Expo prototype](P04-01.md) are available locally. Both preview servers and the disposable PostgreSQL test clusters are stopped.
+Core, the worker and the mock scheduler are stopped. Development PostgreSQL is running in Docker Desktop on 127.0.0.1:55432 (started by the owner on 19 December 2026). The three temporary reboot jobs, isolated database and credentials were removed. Tailscale 1.106.5 is running with Shields Up restored, background Serve empty and the iPhone-only policy retained. Native PostgreSQL is 17.12. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets. The [synthetic dashboard preview](P04-PREVIEW.md) and [Expo prototype](P04-01.md) are available locally. Both preview servers and the disposable PostgreSQL test clusters are stopped. All 21 migrations are applied to the development volume (19 December 2026). The APNs key is installed at `~/Library/Application Support/Empire/apns/` ([runbook](../docs/runbooks/push-notifications.md)). The installed app is TestFlight build `0.1.0 (11)`, installed 19 December 2026. The build 11 cellular drill was stopped on 19 December 2026. Afterwards ports 4310, 4311 and 55433 were free, `.dev/mobile-drill/` was gone, Shields Up was on and Serve had no configuration.
 
 ## Last verified
 
-- [P04-01](P04-01.md#touch-id-unlock-for-core) records the physical Duo checks for offline Touch ID, the build 6 pairing draft, and the successful Live Core read.
+- [Build 11 phone check](IG06.md#phone-check-on-build-11-19-december-2026): over cellular with Wi-Fi off, Intelligence showed four panels with Model reviews all *Not reviewed* and both agents needing a usage reading; Discover reviewed three synthetic research items blind, nothing left, buttons disabled offline; the drill printed `filtered → relevant` for the missed item. Host restored: Shields Up on, Serve empty, ports 4310, 4311 and 55433 free, `.dev/mobile-drill/` gone. 0 SEK.
 
-- [P04-01](P04-01.md#offline-core-snapshot) records the signed build 4, local checks and owner-confirmed offline relaunch with the original Core timestamp.
+- [IG08](IG08.md#verification-19-december-2026) research filter review on the phone: a blind `review-queue` in the research CLI, `GET /v1/mobile/research` and `POST /v1/mobile/research/reviews` in Core, and a **Discover → Research review** panel. A review through Core becomes a verified outcome at the next collection. `npm run check` passed on a disposable PostgreSQL 17 cluster (63 Node, eight worker, 17 research tests); 30 app tests, the app type check and an iOS bundle export passed; the drill loopback passed. The cluster was removed. 0 SEK.
 
-- [P04-01](P04-01.md#cellular-read-and-revocation-on-build-3) records the successful physical Duo cellular read, denial after revocation, and host cleanup.
+- [IG07](IG07.md#automatic-verified-outcomes-19-december-2026) automatic verified outcomes: research filter reviews export as hashed outcomes, Core collects them hourly and reviews drift weekly into the Action Center. `npm run check` passed on a disposable PostgreSQL 17 cluster (61 Node, eight worker, 16 research tests); 28 app tests passed; the cluster was removed. 0 SEK.
 
-- [P04-01](P04-01.md#read-only-mobile-core-session) records passing local authorization and revocation tests, plus the signed build 3 and Internal Only upload. The owner confirmed the physical design on build 2.
+- [IG07](IG07.md#action-center-and-push-19-december-2026) Action Center and push: a drift alert opens a Core-raised item that push sends, and a rollback or promotion closes it; the `Action` contract gains `source`. `npm run check` passed on a disposable PostgreSQL 17 cluster (60 Node, eight worker, 15 research tests); 28 app tests passed; the cluster was removed. 0 SEK.
 
-- [P04-01](P04-01.md#testflight-build-2) records the owner-confirmed physical Duo design check on TestFlight build 2.
+- [IG07](IG07.md#phone-19-december-2026) phone: drift alerts on Overview's System health panel and a Model reviews panel on Intelligence; snapshot version 5. 27 app tests, the app type check and an iOS bundle export passed; no simulator or signed build. 0 SEK.
 
-- [P04-01](P04-01.md#icon-dock-and-neumorphic-theme) records the redesigned right-side icon dock, revised light and dark surfaces, and simulator checks. Captures are under `apps/ios/.expo/`.
-
-- [P04-01](P04-01.md#testflight-export-compliance) records the owner-reported App Store Connect encryption prompt for build 1. The owner can select **None of the algorithms mentioned above**, then check the owner-only group and install on the iPhone Duo. An offline Expo prebuild verified `ITSAppUsesNonExemptEncryption=false` for future archives. Device verification is pending.
-
-- [P04-01](P04-01.md#first-signed-archive-and-default-upload-path) verified the owner’s signed Xcode archive for build 1 and linked it to the stable `apps/ios/dist/testflight/latest` path. Local stubs verified default upload selection and preservation after a failed archive.
-
-- [P04-01](P04-01.md#app-store-connect-account-blocker) records the owner’s confirmation that the app record was created in App Store Connect. The [Fastlane registration command](P04-01.md#terminal-based-app-id-registration) remains available for first-time App ID registration.
-
-- [P04-01](P04-01.md#owner-runnable-build-and-release) added documented npm commands for the unsigned Expo Simulator build, TestFlight plan, signed archive and internal-only upload at `fb6481f`. The real unsigned script and local release stubs passed. Guided local archive prompts and both stubbed Xcode upload authentication modes passed at `f7766b9`. Live Apple signing and upload remain pending owner approval. [AGENTS.md](../AGENTS.md) now records the rule to keep operational workflows runnable by the owner from Git.
-
-- [P04-01](P04-01.md#owner-only-iphone-duo-scope) now targets one owner through private TestFlight, on the iPhone Duo outer and inner displays. The layout uses window size and safe-area insets. App checks, an unsigned iOS rebuild and compact-to-expanded browser navigation passed at `e401665`. The app rendered on the Duo simulator’s folded outer display. The native inner-display and fold transition checks remain pending.
-
-- [P04-01](P04-01.md#native-simulator-verification) built and launched the unsigned synthetic app on iPhone 17 and iPad Air simulators with Xcode 27.2 on macOS 27.2.1. Verified the one- and two-column layouts, dark mode and larger Dynamic Type on iPhone. The app tests and type check passed. Both simulators are shut down. New spend was 0 SEK.
-
-- [P04-01](P04-01.md#xcode-availability-follow-up) recorded the owner-reported Xcode 26.4.1 download blocker and a local unsigned build attempt that stopped at simulator destination selection on Xcode 26.3. The Mac is on macOS 26.3.1. Stable Xcode 26.6 supports that version if available to the owner. Xcode 27.2 and 27.3 beta require macOS 26.6 or later.
-
-- [P04-01](P04-01.md#synthetic-persistence-and-native-preparation) persisted the offline fixture selection at `6f05b04`. Local tests, type checking and Metro exports passed. The loopback preview restored the original timestamp and disabled approval after reload. The iOS 26.2 runtime and CocoaPods dependencies are installed. The dedicated iPhone 17 simulator booted and is shut down. Xcode 26.4 or newer is pending before the unsigned native build. New spend was 0 SEK.
-
-- [P04-01](P04-01.md) started G2 with a synthetic Expo dashboard at `dce2afe`. The app type check, unsigned iOS bundle export and loopback web checks at 390 px and 1024 px passed. The stale timestamp and disabled approval were verified. The full repository suite still has two Core subtest failures, recorded in the task brief. New spend was 0 SEK.
-
-- [P01-02](P01-02.md#external-wan-check) confirmed a public WAN IPv4 on the ASUS router after Bahnhof activation. The owner disabled WAN web administration and then reported nine TCP timeouts from the MacBook over the iPhone's cellular hotspot. [P21-01](P21-01.md) used the scoped WAN result to close G1. The closure checkpoint `1f85379` passed [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/49276871187).
-
-- [P01-02](P01-02.md#reboot-observation) verified the changed boot identity, restored startup jobs, surviving sentinel and a new audited job. The owner confirmed authenticated cellular health after automatic login. The temporary launchd jobs, database and credentials were removed, Shields Up restored and background Serve removed.
-
-- The [initial ASUS XT8 review](P01-02.md#wan-scope-preflight) identified the earlier shared IPv4 configuration and enabled WAN administration before the owner changed them.
-
-- [P01-02](P01-02.md#live-private-access-drill) verified iPhone HTTPS 401 and 200 through Serve and recorded the owner's MacBook port-443 timeout. The isolated loopback preflight verified thirteen migrations, authentication and a synthetic audited job. The drill was closed and cleanup verified.
-
-- [P01-02](P01-02.md#tailnet-enrollment-preflight) verified the three drill devices, saved the owner-approved iPhone-only HTTPS rule and four policy assertions, and confirmed HTTPS certificates enabled after the owner accepted the public hostname disclosure.
-
-- [P01-02](P01-02.md#tailnet-enrollment-preflight) refreshed Tailscale and PostgreSQL at 0 SEK and passed the isolated loopback rehearsal with a 53 ms operator-token rotation, including the audit, job and event checks. The [preflight checkpoint](https://github.com/bellevik/project_empire/actions/runs/49134062067) passed CI at `3c0d245`.
-
-- [P01-03](P01-03.md#independent-nas-sign-in-verified) verified a read-only signed SMB volume query after the owner entered the NAS password from Apple Passwords in Terminal. The fresh temporary credential and its directory were removed. The check used 0 SEK and started no Empire services.
-
-- [P01-03](P01-03.md#replacement-recipient-verified) verified the owner restored a synthetic NAS archive with the synced v2 Apple Passwords key. The simulated RPO was 0.492 s and the simulated RTO was 26.932 s, including the owner's retrieval and passphrase actions. The recipient fingerprint is recorded. The [replacement-recipient checkpoint](https://github.com/bellevik/project_empire/actions/runs/49130235011) passed at `bb12e3b`.
-
-- [P01-03](P01-03.md) verified terminal-only SMB and encrypted NAS readback after the synthetic source cluster was removed. It restored the data into a separate native PostgreSQL cluster and checked Core readiness, the registry, audit/job/event history and the research claim. Synthetic RPO was 0.548 s and synthetic RTO was 1.525 s. The test object, temporary clusters and local scratch were removed. The [credential design checkpoint](https://github.com/bellevik/project_empire/actions/runs/49089162017) passed CI at `6764019`.
-
-- [P01-03](P01-03.md) resolved the NAS over Bonjour, observed guest authentication denial, and found no mounted shares. The owner requires scripted scheduled backups. The [runbook](../docs/runbooks/recovery.md#credential-setup-for-unattended-nas-backups) records a scoped NAS account and private credential-file design. The previous NAS discovery checkpoint passed [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/49031275346) at `9253031`.
-
-- [P01-03](P01-03.md) discovered one SMB service through Bonjour and confirmed there was no mounted network share. Once the owner signs in to the intended NAS share, continue with the [encrypted backup and restore runbook](../docs/runbooks/recovery.md#read-back-and-restore-an-encrypted-backup). The previous preview and operator-recovery checkpoint passed [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/49016746747) at `3a72ca6`.
-
-- [P04-PREVIEW](P04-PREVIEW.md) opened and visually verified the static browser preview with project list, system health and next owner decision. New spend was 0 SEK.
-
-- [P01-02](P01-02.md) verified FileVault was off. [P20-03](P20-03.md) rehearsed operator-token replacement over localhost and completed the synthetic audited job. The old token returned 401, the new token returned 200, and the isolated cluster released its port. Local checks passed with 35 Node, eight gateway-worker and 15 research tests. The opening [CI run](https://github.com/bellevik/project_empire/actions/runs/49001852421) passed.
-
-- [P13-02](P13-02.md) recorded the owner's exact scope. The [desk test](P13-02-desk-test.md) found eight of ten states covered in a fixed sample of free patterns and stopped. The previous checkpoint passed [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48999084327) at `fa820da`.
-
-- [P20-03](P20-03.md) prepared the restore, reboot and lost-device runbook. Operational RPO and RTO are unverified.
-
-- [P16-02](P16-02.md) verified CLI version 0.177.1 and help, reviewed the official documentation, and passed mock quota deferral, durable pause and unknown-usage checks. The full local suite passed with 35 Node, eight worker and 15 research tests. [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48996694430) passed at the opening tip `e845aba`.
-
-- [P07-01](P07-01.md) inspected Empire's reporting contract and searched available repository metadata. The owner-confirmed source contract remains missing.
-
-- [P13-02](P13-02.md) replayed both independently reviewed proposals in the working research store and twice in a fresh store. Both commercial screens remain at needs review and all six forecasts are unsupported.
-
-- [P01-03](P01-03.md) restored 31 PostgreSQL tables and a SQLite sentinel to separate local targets. Both damaged encrypted snapshots were rejected.
-
-- [IG05](IG05.md) passed 35 Node, eight worker and 15 research tests. Research triage, error classification and action prioritization accepted local rules with zero Codex calls.
-
-- [IG04](IG04.md) passed eight Python and seven Node tests for rules-only admission, scoped caching, pressure, offline operation, and quota deferral. No model was provisioned.
-
-- [IG03](IG03.md) benchmarked two offline classifiers against rules and majority. Both stayed below 24 MiB peak RSS and 0.11 ms worst-family p95, and neither qualified for shadow. [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48989023778) passed at `97bd2f6`.
-
-- [P12-01](P12-01.md) screened Cue Handoff and Garden Postcard. Both have a sourced prior-art check, a testable distribution path or blocker, and a 0 SEK falsification test. [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48983769715) passed at `473e260`.
-
-- [P11-01](P11-01.md) replayed 16 sourced observations for nine historical cases. The library links each outcome to a transferable mechanism and a failure check. [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48983606249) passed at `17fd9ac`.
-- [P10-01](P10-01.md) compared three Foundation candidates through the research screen. The itch.io kit is the first research priority. Etsy listing spend exceeds the cap, and Gumroad needs a direct acquisition channel. [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48983395464) passed at `6cda4a9`.
-
-- [P13-01](P13-01.md) passed the full local suite and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48969673612) at `f7ab5c0`. A synthetic opportunity with a perfect score still failed screening, and later contradictory evidence changed a forecast's support label.
-- [P09-02](P09-02.md) passed the full local suite and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48968555864). Synthetic intake respected the zero-spend and item caps, and a reviewer recovered a relevant filtered item.
-- [P09-01](P09-01.md) passed the full local suite and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48967823430). A synthetic claim report retained its source editions and surfaced conflicting evidence.
-- [G0](G0.md) recorded the owner-confirmed caps, manual Codex policy, and ordinary Mac mini load without an active investment bot. The gate check verified the task graph and its references. [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48967453792) passed at `e1f2405`.
-
-- [P18-02](P18-02.md) passed the full local suite and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48964804809) at `0da9d98`. A synthetic archive retained the obligations, registry, and journal. Lifetime profit reflected a correction posted after archival.
-
-- [P20-02](P20-02.md) passed the full local suite and development upgrade. The drill held new mock dispatch, surfaced project outcomes and heartbeat gaps, and required a separate operator resume for affected projects. [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48957043066) passed at `d50371e` for the previous batch.
-- [P18-01](P18-01.md) passed the full local suite and the development upgrade. A simulated cap breach paused one project and preserved ledger evidence.
-- [P20-01](P20-01.md) passed the full local suite. The hosted run at `d50371e` also covered its boundary checks.
-- [P16-01](P16-01.md) passed local checks and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48853215596) for deterministic routing, dependencies, verification, bounded retries, lease recovery, simulated usage pause, timeout, and cancellation.
-- [P19-01](P19-01.md) passed local checks and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48843726303) for verified financial progression, excluded sources, corrections, later losses, closed-month qualifications, and concurrent replay.
-- [P05-01](P05-01.md) passed local checks and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48841133214) for event and decision replay, reviewed destinations, expiry, manual completion, and audit atomicity.
-- [P06A-02](P06A-02.md) passed local checks and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48839121233) for confirmed withdrawals, competing requests, reversals, reservations, and the 30,000 SEK goal fixture.
-- [P06A-01](P06A-01.md) passed local checks and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48826786238) for the profit and cash limits, tax and reserves, unsettled revenue, prior losses, and missing or stale evidence.
-- [P06-02](P06-02.md) passed local checks and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48823627909) for statement reconciliation, monthly close and correction, break-even, single subscription deduction, and CSV export.
-- [P06-01](P06-01.md) passed local checks and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48800742297) for exact currency amounts, source deduplication, journal reversals, append-only enforcement, and audit rollback.
-- [P03-02](P03-02.md) passed local checks and [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48798189239) for project isolation, credential rotation, command expiry, acknowledgement replay, and SDK compatibility.
-- [P03-01](P03-01.md) is complete. [GitHub Actions](https://github.com/bellevik/project_empire/actions/runs/48768812836) passed the OpenAPI type check and adapter replay tests.
-- [P02-02](P02-02.md) verified the audit and durable job checks locally and in GitHub Actions.
-- [P02-01](P02-01.md) verified the authenticated API and initial migration on the Mac mini and in GitHub Actions.
-- [P01-01](P01-01.md) verified the pinned PostgreSQL development database, its loopback-only host binding, and password enforcement.
-- [IG01](IG01.md) and [IG02](IG02.md) provide the local router and rules worker. The six routing tests and five worker tests passed during P01-01 verification.
+Earlier checkpoints: [HISTORY.md](HISTORY.md).
 
 ## Open items
 
-- Continue [P04-01](P04-01.md) with a read-only mobile session and live-data caching. P05-02 and P19-02 still follow P04-01. [P20-03](P20-03.md) still needs lost-device evidence.
+- [P20-03](P20-03.md) still needs lost-device evidence.
 - Scheduled backups remain pending exact scope, verification of the long-lived job account's restricted permissions, archive retention, and a client check under the intended job identity with the graphical session closed. [Recovery runbook](../docs/runbooks/recovery.md#credential-setup-for-unattended-nas-backups).
 - The Foundation desk test is stopped. P14-01 needs a passing approved experiment and separate prototype approval.
-- P16-02 needs explicit real dispatch approval, authorized subscription access and a verified usage and reset snapshot. P07-01 needs the owner-designated existing repository or redacted contract.
+P07-01 needs the owner-designated existing repository or redacted contract.

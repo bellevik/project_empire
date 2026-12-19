@@ -1,5 +1,6 @@
 """Bounded local collection and advisory rules triage."""
 
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -153,6 +154,7 @@ def classify(matches_by_item):
             "matched_terms": matches_by_item[item_id],
             "decision": expected if state != "needs_review" else None,
             "route": reply["route"],
+            "model_version": reply.get("model_version") if state != "needs_review" else None,
             "policy_version": POLICY_VERSION,
             "gateway": audit,
         })
@@ -204,6 +206,67 @@ def review_item(db, run_id, value):
         if tuple(review) != (relevant, notes):
             raise ValueError("Item already has a different review")
     return run_report(db, run_id)
+
+
+# Triage accepts results from rules version 1 only, so items triaged before advisories named a version used it.
+LEGACY_MODEL_VERSION = "1"
+MAX_OUTCOMES = 10000
+
+
+def reviewed_outcomes(db):
+    """Reviewed items as verified gateway outcomes for Core's drift review. No evidence, notes or identifiers leave:
+    each item is keyed by a hash of its run and item IDs."""
+    outcomes = []
+    for row in db.execute("""
+        SELECT queue.run_id, queue.item_id, queue.state, queue.advisory, review.relevant
+        FROM research_queue AS queue JOIN research_filter_reviews AS review USING (run_id, item_id)
+        ORDER BY queue.run_id, queue.item_id LIMIT ?
+    """, (MAX_OUTCOMES,)):
+        advisory = json.loads(row["advisory"]) if row["advisory"] else {}
+        decided = row["state"] in ("shortlisted", "filtered")
+        outcomes.append({
+            "key": outcome_key(row["run_id"], row["item_id"]),
+            "task_type": "research.relevance",
+            "model_version": advisory.get("model_version") or LEGACY_MODEL_VERSION,
+            # Items left for review are the gateway abstaining.
+            "decision": ("relevant" if row["state"] == "shortlisted" else "irrelevant") if decided else None,
+            "verified": "relevant" if row["relevant"] else "irrelevant",
+        })
+    return {"source": "research_filter_review", "outcomes": outcomes}
+
+
+REVIEW_QUEUE_LIMIT = 20
+PHONE_REVIEW_NOTES = "Reviewed on the phone"
+
+
+def outcome_key(run_id, item_id):
+    return hashlib.sha256(f"{run_id}\n{item_id}".encode()).hexdigest()
+
+
+def review_queue(db, limit=REVIEW_QUEUE_LIMIT):
+    """Triaged items that have no review yet, for a blind review on the phone. The filter's decision and matched
+    terms are left out so they cannot anchor the answer, and items are ordered by their outcome key so shortlisted,
+    filtered-out and undecided items mix instead of the shortlist coming first."""
+    rows = db.execute("""
+        SELECT queue.run_id, queue.item_id, queue.evidence, run.topic_terms
+        FROM research_queue AS queue
+        JOIN research_runs AS run ON run.id = queue.run_id
+        LEFT JOIN research_filter_reviews AS review USING (run_id, item_id)
+        WHERE queue.state != 'queued' AND review.item_id IS NULL
+    """).fetchall()
+    rows.sort(key=lambda row: outcome_key(row["run_id"], row["item_id"]))
+    reviewed = db.execute("SELECT count(*) FROM research_filter_reviews").fetchone()[0]
+    items = []
+    for row in rows[:limit]:
+        evidence = json.loads(row["evidence"])
+        source = evidence["source"]
+        items.append({
+            "run_id": row["run_id"], "item_id": row["item_id"], "topic_terms": json.loads(row["topic_terms"]),
+            "title": source["title"], "url": source["url"], "published_on": source["published_on"],
+            "retrieved_on": source["retrieved_on"], "kind": source["kind"], "text": source["text"],
+            "claim": evidence["claim"],
+        })
+    return {"pending": len(rows), "reviewed": reviewed, "items": items}
 
 
 def run_report(db, run_id):

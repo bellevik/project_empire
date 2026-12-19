@@ -1,8 +1,9 @@
-export const routingPolicyVersion = 1;
+// Version 2 names the remote tier by role, 'remote-agent', so the coding agent behind it can change.
+export const routingPolicyVersion = 2;
 
-type ProviderId = 'script' | 'rules' | 'local-embedding' | 'local-encoder' | 'codex';
+type ProviderId = 'script' | 'rules' | 'local-embedding' | 'local-encoder' | 'remote-agent';
 type RiskClass = 'read_only' | 'advisory';
-type DeferReason = 'unknown_task' | 'no_eligible_provider' | 'codex_quota_exhausted';
+type DeferReason = 'unknown_task' | 'no_eligible_provider' | 'agent_quota_exhausted';
 
 interface TaskPolicy {
   // Candidates are listed in increasing intelligence tier and cost.
@@ -56,7 +57,7 @@ const registry: ReadonlyMap<string, TaskPolicy> = new Map([
     fallback: 'defer',
   }],
   ['implementation.complex', {
-    providers: ['codex'],
+    providers: ['remote-agent'],
     minimumQuality: 0.85,
     maximumLatencyMs: 120_000,
     maximumLocalMemoryMiB: 128,
@@ -82,8 +83,8 @@ type Route =
 export function routeTask(
   taskType: string,
   observations: MockProviderObservations,
-  {manualCodex = false, codexQuotaAvailable = true}:
-    {manualCodex?: boolean; codexQuotaAvailable?: boolean} = {},
+  {manualAgent = false, agentQuotaAvailable = true}:
+    {manualAgent?: boolean; agentQuotaAvailable?: boolean} = {},
 ): Route {
   const policy = registry.get(taskType);
   if (!policy) {
@@ -91,9 +92,9 @@ export function routeTask(
   }
 
   for (const provider of policy.providers) {
-    if (provider === 'codex' && manualCodex !== true) continue;
-    if (provider === 'codex' && codexQuotaAvailable !== true) {
-      return {kind: 'defer', policyVersion: routingPolicyVersion, reason: 'codex_quota_exhausted'};
+    if (provider === 'remote-agent' && manualAgent !== true) continue;
+    if (provider === 'remote-agent' && agentQuotaAvailable !== true) {
+      return {kind: 'defer', policyVersion: routingPolicyVersion, reason: 'agent_quota_exhausted'};
     }
 
     const observation = observations[provider];

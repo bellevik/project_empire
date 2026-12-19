@@ -27,6 +27,10 @@ npm --prefix apps/ios run build:simulator
 
 Install `dist/simulator/Build/Products/Release-iphonesimulator/Empire.app` on a booted iPhone Duo simulator. Use the pose controls in Xcode Device Hub to check the folded outer display and unfolded inner display. Open an action or Treasury before switching displays and confirm the same screen remains open. [Apple iPhone Duo simulator guidance](https://developer.apple.com/iphone-duo/prepare/) The Release configuration embeds the synthetic bundle for testing without a Metro server. `local.projectempire.preview` identifies this simulator prototype. Confirm the distribution identifier during the Apple signing approval step.
 
+## App icon
+
+`scripts/generate-icon.mjs` draws the teal honeycomb: seven tiled hexagons, with Core as the bright centre cell and writes `assets/brand/empire-icon.svg` with the light, dark and tinted 1024 px iOS icons in `assets/images/`. To change the icon, edit the geometry or palette in the script and run `npm run generate:icon`. Then review the PNGs and commit them. Never edit the PNGs by hand. Rendering needs `rsvg-convert` from `brew install librsvg`. An offline Expo prebuild on 15 December 2026 produced an `AppIcon` set with all three appearances. The physical Duo check is pending TestFlight build 8.
+
 ## Owner-only TestFlight release
 
 The owner runs the signed archive and TestFlight upload from Terminal.
@@ -62,7 +66,7 @@ Run from the repository root. Replace the sample bundle ID and team ID with the 
 npm --prefix apps/ios run testflight:plan -- com.example.empire ABCD123456 42
 ```
 
-The plan prints the Git revision and Xcode upload options without building or contacting Apple. After approving signing and provisioning, run the guided local archive command. It asks for the registered bundle ID, Apple Team ID and build number. Xcode uses automatic signing for the selected team and handles any local account or Keychain prompts. Pass the same three values as positional arguments for a repeatable, prompt-free command.
+The plan prints the Git revision and Xcode upload options without building or contacting Apple. After approving signing and provisioning, run the guided local archive command. After the first archive, it reuses the bundle ID and Apple Team ID of the latest successful archive. It also selects a build number above every local archive and asks only for confirmation. Before the first archive, it asks for all three values. Xcode uses automatic signing for the selected team and handles any local account or Keychain prompts. Pass the same three values as positional arguments for a repeatable, prompt-free command.
 
 ```sh
 npm --prefix apps/ios run testflight:archive
@@ -78,6 +82,8 @@ npm --prefix apps/ios run testflight:upload
 
 To select an earlier release, pass its absolute directory after `--`. The upload keeps its Xcode options and log in a new `delivery.*` directory under the selected release. Check App Store Connect for processing and confirm the build is in the owner-only group. After an interrupted upload, check whether Apple received the build before retrying.
 
+TestFlight builds stop opening 90 days after upload. The archive command records the archive time and build number in its temporary copy of `build-info.ts`. Settings shows the estimated expiry, and Overview shows a warning in the last 14 days. The estimate counts from the archive, so it errs a little early. Development and simulator builds show no expiry.
+
 Apple signing, TestFlight upload, spending and external exposure require separate owner approval.
 
 ## Private Core connection
@@ -89,6 +95,8 @@ In a private terminal on the Mac, run `npm run core:mobile -- issue` using the s
 To verify offline storage, record the Core capture timestamp including seconds, enable airplane mode with Wi-Fi off, and return to Overview. **Offline Core · Read only** should show the same projects and timestamp. Force-quit and reopen Empire while still offline to verify the device saved the snapshot. Turn airplane mode off before verifying an online refresh or revocation.
 
 On the Duo, open **Settings → Unlock with Touch ID** in Empire before pairing. Once an authenticated Core read has saved a snapshot, force-quit and reopen Empire with airplane mode on and Wi-Fi off. Cancel the iOS Touch ID prompt and confirm that **Core locked** shows without the project or capture time. Tap **Unlock with Touch ID**, authenticate, and verify that **Offline Core · Read only** shows the last Core capture time. Leave Touch ID enrolled in iOS Settings during this check.
+
+To verify sensitive-action confirmation, run the cellular drill with `node tasks/verification/p04-mobile.ts --cellular`. After its loopback checks pass, it creates three synthetic high-risk actions with 25-minute approval windows. Pair the Duo again, because each pairing creates the Secure Enclave approval key. **Settings** should show **Approvals need Touch ID each time.** Open **Actions → Core actions · Live** and review **Approve a synthetic 125 SEK test spend**. Tap **Approve with Touch ID**. The system prompt must name the action and 125 kr. First cancel the prompt and confirm that nothing was approved. Then approve it with a fingerprint and check **Approved with Touch ID and recorded by Core.** Reject **Decline a synthetic proposal** and confirm that no Touch ID prompt appears. Turn on airplane mode and confirm that the remaining action shows **Decisions are unavailable offline.** with every decision disabled. When the window closes, the drill prints the phone's audit events before removing the disposable database. Expect `action.approve core-mobile-touch-id` and `action.reject core-mobile`.
 
 The pairing form keeps its draft while you switch apps and hides it behind Touch ID when you return. The code is held in memory and clears on submission or when the app quits.
 

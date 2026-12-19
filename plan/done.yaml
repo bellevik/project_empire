@@ -1,31 +1,4 @@
-schema_version: 1
-current_gate: G2
-gates:
-  G0:
-    tasks: ["G0-06"]
-  G1:
-    tasks: ["P21-01"]
-  G2:
-    tasks: ["P04-01", "P05-02", "P06-02", "P06A-02"]
-  G3:
-    tasks: ["P07-02", "P08-01"]
-    criterion: "If compliant racing data is confirmed, require P08-02 as well."
-  G4:
-    tasks: ["P13-02"]
-  G5:
-    tasks: ["P15-02"]
-  G6:
-    tasks: ["P16-02", "P14-02"]
-  G7:
-    tasks: ["P19-02"]
-  G8:
-    tasks: ["P21-02"]
-    criterion: "First reconciled eligible revenue observed. Record separately from G9."
-  G9:
-    tasks: ["P21-04"]
-    criterion: "Three closed consecutive calendar months each at or above the qualifying 900 SEK target."
-  G10:
-    tasks: ["P21-03"]
+# Archive: full records for complete tasks. Not read at session start.
 tasks:
   - id: G0-01
     epic: "G0"
@@ -203,28 +176,6 @@ tasks:
     acceptance: ["Route approved routine task families with audited provider selection and zero Codex calls for accepted routine work."]
     evidence: ["tasks/IG05.md"]
     commit_ref: "d6fb6d2b48095e77a31211c0e7573e51c9166422"
-  - id: IG06
-    epic: "P02A"
-    title: "Record routing and usage dashboard"
-    depends_on: ["IG05", "P04-01", "P16-02"]
-    risk: "local"
-    estimated_hours: 6
-    status: "queued"
-    spec: "docs/plan/p02a-intelligence-gateway.md"
-    acceptance: ["Show observed routes, versions, performance and labeled usage estimates."]
-    evidence: []
-    commit_ref: null
-  - id: IG07
-    epic: "P02A"
-    title: "Add drift review and model rollback"
-    depends_on: ["IG06"]
-    risk: "local"
-    estimated_hours: 6
-    status: "queued"
-    spec: "docs/plan/p02a-intelligence-gateway.md"
-    acceptance: ["Trigger drift with a fixture and demonstrate shadow evaluation and rollback."]
-    evidence: []
-    commit_ref: null
   - id: P03-01
     epic: "P03"
     title: "Publish API contract and mock adapter"
@@ -264,11 +215,22 @@ tasks:
     depends_on: ["P01-02", "P03-02", "P05-01", "P06-02", "P06A-02"]
     risk: "security"
     estimated_hours: 14
-    status: "running"
+    status: "complete"
     spec: "docs/plan/p04-ios.md"
-    acceptance: ["Verify owner-only private TestFlight on iPhone Duo, layout and navigation on both displays, continuity when folding or unfolding, cellular access, stale state and authentication."]
+    acceptance: ["Verify owner-only private TestFlight on iPhone Duo, layout and navigation on both displays, continuity when folding or unfolding, cellular access, stale state, authentication and biometric confirmation of sensitive actions."]
     evidence: ["tasks/P04-01.md"]
-    commit_ref: "a2eb140f83efe6fddcc22b938b14a44da6b14d88"
+    commit_ref: "e4f0976842a60d458a9cba30c2ffa1bbe9fdef39"
+  - id: P04-02
+    epic: "P04"
+    title: "Generate the app icon from code"
+    depends_on: []
+    risk: "local"
+    estimated_hours: 1
+    status: "complete"
+    spec: "docs/plan/p04-ios.md"
+    acceptance: ["Generate light, dark and tinted 1024 px icons from one source script, and verify them on the owner's Duo in a TestFlight build."]
+    evidence: ["apps/ios/README.md", "tasks/P04-01.md#testflight-builds-7-and-8"]
+    commit_ref: "1c214125041540d129aceccca3f8dc117643a9eb"
   - id: P05-01
     epic: "P05"
     title: "Implement action and decision workflow"
@@ -286,11 +248,11 @@ tasks:
     depends_on: ["P05-01", "P04-01"]
     risk: "security"
     estimated_hours: 5
-    status: "queued"
+    status: "complete"
     spec: "docs/plan/p05-actions.md"
-    acceptance: ["Verify a test push on an owner device deep-links correctly and offline approval fails."]
-    evidence: []
-    commit_ref: null
+    acceptance: ["Verify a test push on the owner's iPhone Duo opens the exact action it names, and offline approval fails."]
+    evidence: ["tasks/P05-02.md"]
+    commit_ref: "ab75e58954536d23f87607f77e5ebccf5c31a494"
   - id: P06-01
     epic: "P06"
     title: "Create journal and currency records"
@@ -335,50 +297,6 @@ tasks:
     acceptance: ["Exercise concurrent withdrawals, reversals and the 30,000 SEK fixture. Verify control surface has no payment execution."]
     evidence: ["tasks/P06A-02.md"]
     commit_ref: "05920845e5960da6d4480a4799bb357c570a0723"
-  - id: P07-01
-    epic: "P07"
-    title: "Inspect investment contracts"
-    depends_on: ["G0-06"]
-    risk: "owner"
-    estimated_hours: 4
-    status: "blocked"
-    spec: "docs/plan/p07-investments.md"
-    acceptance: ["Identify the owner-approved interface and document data, risk controls and freshness."]
-    evidence: ["tasks/P07-01.md"]
-    commit_ref: null
-  - id: P07-02
-    epic: "P07"
-    title: "Implement read-only investment adapter"
-    depends_on: ["P07-01", "P03-02", "P06-02"]
-    risk: "security"
-    estimated_hours: 8
-    status: "queued"
-    spec: "docs/plan/p07-investments.md"
-    acceptance: ["Reconcile sample data, surface stale prices and verify the adapter cannot place orders."]
-    evidence: []
-    commit_ref: null
-  - id: P08-01
-    epic: "P08"
-    title: "Verify racing-data permissions"
-    depends_on: ["G0-06"]
-    risk: "owner"
-    estimated_hours: 4
-    status: "queued"
-    spec: "docs/plan/p08-darkhorse.md"
-    acceptance: ["Record whether required data is permitted and disable the project if permissions cannot be established."]
-    evidence: []
-    commit_ref: null
-  - id: P08-02
-    epic: "P08"
-    title: "Build historical DarkHorse evaluation"
-    depends_on: ["P08-01", "P03-02", "P06-02"]
-    risk: "local"
-    estimated_hours: 10
-    status: "queued"
-    spec: "docs/plan/p08-darkhorse.md"
-    acceptance: ["Reproduce chronological evaluation, report uncertainty and confirm no betting execution capability."]
-    evidence: []
-    commit_ref: null
   - id: P09-01
     epic: "P09"
     title: "Build local evidence store"
@@ -456,50 +374,6 @@ tasks:
     acceptance: ["Present sourced proposals, caps and experiment thresholds. Record owner decision with scope."]
     evidence: ["tasks/P13-02.md", "tasks/research/P13-02.json", "tasks/P13-02-desk-test.md", "tasks/research/P13-02-desk-test.json"]
     commit_ref: "c1a595f30027530829780dacc941bf2b323c0381"
-  - id: P14-01
-    epic: "P14"
-    title: "Scaffold an isolated experiment prototype"
-    depends_on: ["P13-02", "P03-02", "P20-01"]
-    risk: "local"
-    estimated_hours: 10
-    status: "blocked"
-    spec: "docs/plan/p14-project-factory.md"
-    acceptance: ["Approved experiment yields tested local prototype, telemetry, build manifest and rollback."]
-    evidence: ["tasks/P13-02-desk-test.md"]
-    commit_ref: null
-  - id: P14-02
-    epic: "P14"
-    title: "Verify the factory can repeat a local build"
-    depends_on: ["P14-01", "P16-02"]
-    risk: "local"
-    estimated_hours: 5
-    status: "queued"
-    spec: "docs/plan/p14-project-factory.md"
-    acceptance: ["Run two isolated fixture proposals through the documented factory and verify reproducibility and approval enforcement."]
-    evidence: []
-    commit_ref: null
-  - id: P15-01
-    epic: "P15"
-    title: "Deploy the approved isolated experiment"
-    depends_on: ["P14-01", "P20-02"]
-    risk: "external"
-    estimated_hours: 10
-    status: "queued"
-    spec: "docs/plan/p15-experiments.md"
-    acceptance: ["Review boundary and authorization. Show public service cannot access the private API and rollback is viable."]
-    evidence: []
-    commit_ref: null
-  - id: P15-02
-    epic: "P15"
-    title: "Verify experiment analytics and stop rules"
-    depends_on: ["P15-01", "P06-02"]
-    risk: "local"
-    estimated_hours: 7
-    status: "queued"
-    spec: "docs/plan/p15-experiments.md"
-    acceptance: ["Exclude bot and test traffic and verify budget cap, evaluation threshold and rollback evidence."]
-    evidence: []
-    commit_ref: null
   - id: P16-01
     epic: "P16"
     title: "Implement deterministic scheduler with fake CLI"
@@ -511,39 +385,6 @@ tasks:
     acceptance: ["Verify state transitions, failed tests, dependency ordering, bounded concurrency and crash recovery."]
     evidence: ["tasks/P16-01.md"]
     commit_ref: "5d14aa3f3275a2c06ace470ae15217c64d0a8179"
-  - id: P16-02
-    epic: "P16"
-    title: "Verify CLI integration and usage governor"
-    depends_on: ["P16-01", "IG04", "G0-06"]
-    risk: "security"
-    estimated_hours: 9
-    status: "blocked"
-    spec: "docs/plan/p16-orchestration.md"
-    acceptance: ["Check official CLI support, run one harmless task, and verify quota pause and estimated usage handling."]
-    evidence: ["tasks/P16-02.md"]
-    commit_ref: null
-  - id: P17-01
-    epic: "P17"
-    title: "Build portfolio health and reconciliation review"
-    depends_on: ["P06-02", "P02-02", "P15-02"]
-    risk: "local"
-    estimated_hours: 7
-    status: "queued"
-    spec: "docs/plan/p17-optimization.md"
-    acceptance: ["Produce auditable health, cost and reconciliation summaries against project baselines."]
-    evidence: []
-    commit_ref: null
-  - id: P17-02
-    epic: "P17"
-    title: "Review measured improvements"
-    depends_on: ["P17-01", "IG07"]
-    risk: "local"
-    estimated_hours: 5
-    status: "queued"
-    spec: "docs/plan/p17-optimization.md"
-    acceptance: ["Record controlled improvement comparison and update recommendations within approved limits."]
-    evidence: []
-    commit_ref: null
   - id: P18-01
     epic: "P18"
     title: "Implement reversible pause and termination states"
@@ -583,11 +424,11 @@ tasks:
     depends_on: ["P19-01", "P04-01"]
     risk: "local"
     estimated_hours: 9
-    status: "queued"
+    status: "complete"
     spec: "docs/plan/p19-empire-life.md"
     acceptance: ["Render authoritative state, reduce motion and preserve accessibility."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/P19-02.md"]
+    commit_ref: "598450295f521cf8ef4429dfa79ab15a3297edb6"
   - id: P20-01
     epic: "P20"
     title: "Translate threat model into boundary tests"
@@ -610,17 +451,6 @@ tasks:
     acceptance: ["Simulate incidents and surface failed/offline acknowledgements without claiming a universal stop."]
     evidence: ["tasks/P20-02.md"]
     commit_ref: "04afad3ed8bd41915e7ac4c87757a20bb70cb99d"
-  - id: P20-03
-    epic: "P20"
-    title: "Exercise recovery and operational runbooks"
-    depends_on: ["P01-02", "P01-03", "P20-02"]
-    risk: "security"
-    estimated_hours: 7
-    status: "blocked"
-    spec: "docs/plan/p20-sentinel.md"
-    acceptance: ["Exercise restore, reboot and lost-device recovery; record observed RPO/RTO and gaps."]
-    evidence: ["tasks/P20-03.md", "docs/runbooks/recovery.md", "tasks/verification/p20-03-loopback.ts"]
-    commit_ref: "66c6c5c5fe0a7bbfdc00060ecc95748ee2bdf20c"
   - id: P21-01
     epic: "P21"
     title: "Review G1 platform evidence"
@@ -632,36 +462,113 @@ tasks:
     acceptance: ["Link observed evidence to every G1 criterion and record exceptions or blocked checks."]
     evidence: ["tasks/P21-01.md"]
     commit_ref: "24e043091037eaf56c7a90f6cc281321f6d538d5"
-  - id: P21-02
+  - id: P21-05
     epic: "P21"
-    title: "Record first eligible revenue"
-    depends_on: ["P15-02", "P06-02"]
-    risk: "owner"
+    title: "Review G2 evidence"
+    depends_on: ["P04-01", "P05-02", "P06-02", "P06A-02", "P04-03"]
+    risk: "local"
     estimated_hours: 2
-    status: "queued"
+    status: "complete"
     spec: "docs/plan/p21-delivery.md"
-    acceptance: ["Record the first reconciled eligible revenue when observed and link the cash and cost evidence."]
-    evidence: []
-    commit_ref: null
-  - id: P21-04
-    epic: "P21"
-    title: "Verify three closed qualifying months"
-    depends_on: ["P21-02"]
+    acceptance: ["Link observed evidence to every G2 criterion and record exceptions or blocked checks."]
+    evidence: ["tasks/P21-05.md"]
+    commit_ref: "96507d928056e62eef1640b711003cd4dc22001e"
+  - id: P04-03
+    epic: "P04"
+    title: "Show live ledger and Treasury on the phone"
+    depends_on: ["P04-01", "P06-02", "P06A-02"]
+    risk: "security"
+    estimated_hours: 4
+    status: "complete"
+    spec: "docs/plan/p06a-treasury.md"
+    acceptance: ["Two read-only mobile routes serve the break-even month and the Treasury view without account or evidence references; Overview and Treasury render them live and from the offline snapshot; a withheld balance is never shown as spendable; the app warns before the 90-day TestFlight expiry. Verified on the owner's iPhone Duo with build 10."]
+    evidence: ["tasks/P04-03.md"]
+    commit_ref: "08379c7b2de43ffdea47cf98b3f71175f3a29509"
+  - id: P08-01
+    epic: "P08"
+    title: "Verify racing-data permissions"
+    depends_on: ["G0-06"]
     risk: "owner"
     estimated_hours: 4
-    status: "queued"
-    spec: "docs/plan/p21-delivery.md"
-    acceptance: ["Verify three qualifying consecutive closed months and report after-tax cash coverage separately."]
-    evidence: []
-    commit_ref: null
-  - id: P21-03
-    epic: "P21"
-    title: "Hand off continuing operations"
-    depends_on: ["P17-02", "P18-02", "P20-03", "P21-04"]
-    risk: "owner"
-    estimated_hours: 4
-    status: "queued"
-    spec: "docs/plan/p21-delivery.md"
-    acceptance: ["Review operating capacity and record approved next discovery, optimization and recovery actions."]
-    evidence: []
-    commit_ref: null
+    status: "complete"
+    spec: "docs/plan/p08-darkhorse.md"
+    acceptance: ["Record whether required data is permitted and disable the project if permissions cannot be established."]
+    evidence: ["tasks/P08-01.md"]
+    commit_ref: "3b9b03b742ce686ae0c42301fa7a75e07fc7e840"
+  - id: P16-02
+    epic: "P16"
+    title: "Verify CLI integration and usage governor"
+    depends_on: ["P16-01", "IG04", "G0-06"]
+    risk: "security"
+    estimated_hours: 9
+    status: "complete"
+    spec: "docs/plan/p16-orchestration.md"
+    acceptance: ["Check official CLI support, run one harmless task, and verify quota pause and estimated usage handling."]
+    evidence: ["tasks/P16-02.md", "tasks/verification/p16-02-codex-smoke.jsonl"]
+    commit_ref: "df706c0c0027c59edfbad7280cedd060c0824fc7"
+  - id: P05-03
+    epic: "P05"
+    title: "Send notifications automatically under the owner's push policy"
+    depends_on: ["P05-02", "P20-02", "P16-01"]
+    risk: "local"
+    estimated_hours: 6
+    status: "complete"
+    spec: "docs/plan/p05-actions.md"
+    acceptance: ["Core notifies automatically for security incidents, failures, usage-limit pauses and open actions, suppresses routine successes, sends each source at most once, holds non-critical notices during configurable quiet hours, lets critical notices bypass quiet hours only with recorded owner consent, batches low-priority items into one weekly digest, and keeps notification text generic. Verified with tests on a disposable PostgreSQL cluster."]
+    evidence: ["tasks/P05-03.md"]
+    commit_ref: "b8f88d4140d4222c8dbb6f9281798bf78d087652"
+  - id: P16-03
+    epic: "P16"
+    title: "Run replaceable coding-agent adapters from the scheduler"
+    depends_on: ["P16-02"]
+    risk: "security"
+    estimated_hours: 6
+    status: "complete"
+    spec: "docs/plan/p16-orchestration.md"
+    acceptance: ["Codex and Claude Code adapters share one interface selected by configuration; runs close stdin, pass no billing variables, stay inside a work root, fail closed on approvals, record agent and usage, complete only on a deterministic check, pause on a usage limit, and run only when dispatch is enabled. Verified with tests on a disposable PostgreSQL cluster."]
+    evidence: ["tasks/P16-03.md", "docs/decisions/0004-replaceable-coding-agent.md"]
+    commit_ref: "9feeba212b73ff8abb9b41510c26952013f8cafe"
+  - id: P16-04
+    epic: "P16"
+    title: "Pace agent work from the owner's usage snapshots"
+    depends_on: ["P16-03"]
+    risk: "local"
+    estimated_hours: 5
+    status: "complete"
+    spec: "docs/plan/p16-orchestration.md"
+    acceptance: ["Store timestamped owner usage snapshots and reset times per window, label them as owner-reported, throttle discretionary tasks when use runs ahead of the elapsed window, keep reserved capacity for critical fixes, and never invent remaining allowance."]
+    evidence: ["tasks/P16-04.md"]
+    commit_ref: "cb5bdf0fb0fca73da41bf2172c7ddc63df89d8f4"
+  - id: IG06
+    epic: "P02A"
+    title: "Record routing and usage dashboard"
+    depends_on: ["IG05", "P04-01", "P16-02"]
+    risk: "local"
+    estimated_hours: 6
+    status: "complete"
+    spec: "docs/plan/p02a-intelligence-gateway.md"
+    acceptance: ["Show observed routes, versions, performance and labeled usage estimates."]
+    evidence: ["tasks/IG06.md"]
+    commit_ref: "f4be3c1b8c1d7d2fdc992138fcb5470dd08ef077"
+  - id: IG07
+    epic: "P02A"
+    title: "Add drift review and model rollback"
+    depends_on: ["IG06"]
+    risk: "local"
+    estimated_hours: 6
+    status: "complete"
+    spec: "docs/plan/p02a-intelligence-gateway.md"
+    acceptance: ["Trigger drift with a fixture and demonstrate shadow evaluation and rollback."]
+    evidence: ["tasks/IG07.md"]
+    commit_ref: "c5d44f4a27b34910d2c513a885852426dd1f910f"
+  - id: IG08
+    epic: "P02A"
+    title: "Review research filter results on the phone"
+    depends_on: ["IG07", "P04-01", "P09-02"]
+    risk: "local"
+    estimated_hours: 5
+    status: "complete"
+    spec: "docs/plan/p02a-intelligence-gateway.md"
+    acceptance: ["On the phone, review triaged research items blind to the filter's decision, including filtered-out items; each review is recorded in the research store and collected by Core as a verified outcome."]
+    evidence: ["tasks/IG08.md"]
+    commit_ref: "1f59c9987041c94f84bd238ea6cadaba522ff0a9"

@@ -459,3 +459,37 @@ function registerTreasuryRecords(app: FastifyInstance, pool: Pool) {
     });
   });
 }
+
+const mobileWithdrawalLimit = 20;
+
+/** The Treasury view the phone may read: balances, goals and history, without account or evidence references. */
+export async function readMobileTreasury(pool: Pool) {
+  return treasuryTransaction(pool, async (client) => {
+    const availability = calculateAvailability(await loadTreasuryData(client));
+    const goals = await listTreasuryGoals(client, availability.available_for_withdrawal_sek_minor);
+    const { rows } = await client.query<Withdrawal>(`
+      SELECT ${withdrawalFields} FROM empire_core.treasury_withdrawals ORDER BY revision DESC LIMIT ${mobileWithdrawalLimit}
+    `);
+    return {
+      as_of: availability.as_of,
+      available_for_withdrawal_sek_minor: availability.available_for_withdrawal_sek_minor,
+      blockers: availability.blockers,
+      cash_evidence_status: availability.cash_evidence_status,
+      tax_evidence_status: availability.tax_evidence_status,
+      unreconciled_journal_entries: availability.unreconciled_journal_entries,
+      realized_profit_after_subscription_sek_minor: availability.realized_profit_after_subscription_sek_minor,
+      eligible_after_tax_profit_sek_minor: availability.eligible_after_tax_profit_sek_minor,
+      tax_provision_sek_minor: availability.tax_provision_sek_minor,
+      protected_operating_reserves_sek_minor:
+        availability.evidence?.cash?.protected_operating_reserves_sek_minor ?? null,
+      cumulative_withdrawals_sek_minor: availability.cumulative_withdrawals_sek_minor,
+      goals: goals.map(({ goal_id, name, target_sek_minor, withdrawn_sek_minor, reserved_sek_minor,
+        remaining_sek_minor, state }) => ({
+        goal_id, name, target_sek_minor, withdrawn_sek_minor, reserved_sek_minor, remaining_sek_minor, state,
+      })),
+      withdrawals: rows.map(({ withdrawal_id, occurred_on, amount_sek_minor, goal_id, reverses_withdrawal_id }) => ({
+        withdrawal_id, occurred_on, amount_sek_minor, goal_id, reverses_withdrawal_id,
+      })),
+    };
+  }, true);
+}

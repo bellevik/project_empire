@@ -11,15 +11,55 @@ type Receipt =
   | { route: 'rules'; outcome: 'accepted'; decision: 'alert' | 'human_review';
       reason: 'classified'; cost_sek_minor: 0 }
   | { route: null; outcome: 'defer'; reason: string; cost_sek_minor: 0 };
+/** What Core keeps about one routing decision for the Intelligence dashboard (IG06). No request content. */
+export type RouteRecord = { task_type: string; route: string | null; outcome: 'accepted' | 'defer'; reason: string;
+  policy_version: number; model_version: string | null; latency_ms: number };
 
 let inFlight = false;
+let recorder: ((record: RouteRecord) => Promise<void>) | undefined;
+// The rules version the worker serves. Core decides which version is active for each task (IG07).
+export const servedRulesVersion = '1';
+let activeModel: (taskType: string) => Promise<string | null> = async () => servedRulesVersion;
+
+/** Core registers one recorder. A failing recorder never changes the routing result. */
+export function setRouteRecorder(record: ((record: RouteRecord) => Promise<void>) | undefined) {
+  recorder = record;
+}
+
+/**
+ * Core registers how to read the active model version for a task. A result from any other version defers, so a
+ * rollback or a promotion takes effect on the next call. Without Core the served rules version is active.
+ */
+export function setActiveModelResolver(resolve: ((taskType: string) => Promise<string | null>) | undefined) {
+  activeModel = resolve ?? (async () => servedRulesVersion);
+}
 
 export async function routeRoutine(observation: Observation): Promise<Receipt> {
-  const defer = (reason: string): Receipt => ({ route: null, outcome: 'defer', reason, cost_sek_minor: 0 });
-  if (inFlight) return defer('gateway_busy');
+  const started = performance.now();
+  const task = 'event' in observation ? 'logs.severity' : 'actions.triage';
+  const receipt = await decide(observation);
+  if (recorder && receipt.reason !== 'gateway_busy') {
+    await recorder({ task_type: task, route: receipt.route, outcome: receipt.outcome, reason: receipt.reason,
+      policy_version: 1, model_version: receipt.route === 'rules' ? servedRulesVersion : null,
+      latency_ms: Math.round(performance.now() - started) }).catch(() => {});
+  }
+  return receipt;
+}
 
+async function decide(observation: Observation): Promise<Receipt> {
+  const defer = (reason: string): Receipt => ({ route: null, outcome: 'defer', reason, cost_sek_minor: 0 });
   const isError = 'event' in observation;
   const task = isError ? 'logs.severity' : 'actions.triage';
+  let active: string | null;
+  try {
+    active = await activeModel(task);
+  } catch {
+    return defer('model_registry_unavailable');
+  }
+  // The worker serves one rules version; when another is active, nothing it returns may be used.
+  if (active !== servedRulesVersion) return defer('model_version_inactive');
+  // Checked after the only await before the worker starts, so two calls cannot both pass.
+  if (inFlight) return defer('gateway_busy');
   const expected = isError ? 'alert' : 'human_review';
   const labels = [isError ? 'routine' : 'automatic', expected];
   const requestId = randomUUID();
@@ -55,7 +95,7 @@ export async function routeRoutine(observation: Observation): Promise<Receipt> {
       return defer('invalid_gateway_reply');
     }
     if (reply.status === 'decision' && reply.validation_status === 'valid' && reply.route === 'rules' &&
-        reply.model_version === '1' && reply.score_semantics === 'raw' &&
+        reply.model_version === servedRulesVersion && reply.score_semantics === 'raw' &&
         reply.decision === expected && audit.outcome === 'accepted') {
       return { route: 'rules', outcome: 'accepted', decision: expected, reason: 'classified', cost_sek_minor: 0 };
     }

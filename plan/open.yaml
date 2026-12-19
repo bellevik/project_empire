@@ -1,0 +1,145 @@
+# Full records for tasks that are not complete. Listed in index.yaml.
+tasks:
+  - id: P07-01
+    epic: "P07"
+    title: "Inspect investment contracts"
+    depends_on: ["G0-06"]
+    risk: "owner"
+    estimated_hours: 4
+    status: "blocked"
+    spec: "docs/plan/p07-investments.md"
+    acceptance: ["Identify the owner-approved interface and document data, risk controls and freshness."]
+    evidence: ["tasks/P07-01.md"]
+    commit_ref: null
+  - id: P07-02
+    epic: "P07"
+    title: "Implement read-only investment adapter"
+    depends_on: ["P07-01", "P03-02", "P06-02"]
+    risk: "security"
+    estimated_hours: 8
+    status: "queued"
+    spec: "docs/plan/p07-investments.md"
+    acceptance: ["Reconcile sample data, surface stale prices and verify the adapter cannot place orders."]
+    evidence: []
+    commit_ref: null
+  - id: P08-02
+    epic: "P08"
+    title: "Build historical DarkHorse evaluation"
+    depends_on: ["P08-01", "P03-02", "P06-02"]
+    risk: "local"
+    estimated_hours: 10
+    status: "blocked"
+    spec: "docs/plan/p08-darkhorse.md"
+    acceptance: ["Reproduce chronological evaluation, report uncertainty and confirm no betting execution capability."]
+    evidence: []
+    commit_ref: null
+  - id: P14-01
+    epic: "P14"
+    title: "Scaffold an isolated experiment prototype"
+    depends_on: ["P13-02", "P03-02", "P20-01"]
+    risk: "local"
+    estimated_hours: 10
+    status: "blocked"
+    spec: "docs/plan/p14-project-factory.md"
+    acceptance: ["Approved experiment yields tested local prototype, telemetry, build manifest and rollback."]
+    evidence: ["tasks/P13-02-desk-test.md"]
+    commit_ref: null
+  - id: P14-02
+    epic: "P14"
+    title: "Verify the factory can repeat a local build"
+    depends_on: ["P14-01", "P16-02"]
+    risk: "local"
+    estimated_hours: 5
+    status: "queued"
+    spec: "docs/plan/p14-project-factory.md"
+    acceptance: ["Run two isolated fixture proposals through the documented factory and verify reproducibility and approval enforcement."]
+    evidence: []
+    commit_ref: null
+  - id: P15-01
+    epic: "P15"
+    title: "Deploy the approved isolated experiment"
+    depends_on: ["P14-01", "P20-02"]
+    risk: "external"
+    estimated_hours: 10
+    status: "queued"
+    spec: "docs/plan/p15-experiments.md"
+    acceptance: ["Review boundary and authorization. Show public service cannot access the private API and rollback is viable."]
+    evidence: []
+    commit_ref: null
+  - id: P15-02
+    epic: "P15"
+    title: "Verify experiment analytics and stop rules"
+    depends_on: ["P15-01", "P06-02"]
+    risk: "local"
+    estimated_hours: 7
+    status: "queued"
+    spec: "docs/plan/p15-experiments.md"
+    acceptance: ["Exclude bot and test traffic and verify budget cap, evaluation threshold and rollback evidence."]
+    evidence: []
+    commit_ref: null
+  - id: P17-01
+    epic: "P17"
+    title: "Build portfolio health and reconciliation review"
+    depends_on: ["P06-02", "P02-02", "P15-02"]
+    risk: "local"
+    estimated_hours: 7
+    status: "queued"
+    spec: "docs/plan/p17-optimization.md"
+    acceptance: ["Produce auditable health, cost and reconciliation summaries against project baselines."]
+    evidence: []
+    commit_ref: null
+  - id: P17-02
+    epic: "P17"
+    title: "Review measured improvements"
+    depends_on: ["P17-01", "IG07"]
+    risk: "local"
+    estimated_hours: 5
+    status: "queued"
+    spec: "docs/plan/p17-optimization.md"
+    acceptance: ["Record controlled improvement comparison and update recommendations within approved limits."]
+    evidence: []
+    commit_ref: null
+  - id: P20-03
+    epic: "P20"
+    title: "Exercise recovery and operational runbooks"
+    depends_on: ["P01-02", "P01-03", "P20-02"]
+    risk: "security"
+    estimated_hours: 7
+    status: "blocked"
+    spec: "docs/plan/p20-sentinel.md"
+    acceptance: ["Exercise restore, reboot and lost-device recovery; record observed RPO/RTO and gaps."]
+    evidence: ["tasks/P20-03.md", "docs/runbooks/recovery.md", "tasks/verification/p20-03-loopback.ts"]
+    commit_ref: "66c6c5c5fe0a7bbfdc00060ecc95748ee2bdf20c"
+  - id: P21-02
+    epic: "P21"
+    title: "Record first eligible revenue"
+    depends_on: ["P15-02", "P06-02"]
+    risk: "owner"
+    estimated_hours: 2
+    status: "queued"
+    spec: "docs/plan/p21-delivery.md"
+    acceptance: ["Record the first reconciled eligible revenue when observed and link the cash and cost evidence."]
+    evidence: []
+    commit_ref: null
+  - id: P21-04
+    epic: "P21"
+    title: "Verify three closed qualifying months"
+    depends_on: ["P21-02"]
+    risk: "owner"
+    estimated_hours: 4
+    status: "queued"
+    spec: "docs/plan/p21-delivery.md"
+    acceptance: ["Verify three qualifying consecutive closed months and report after-tax cash coverage separately."]
+    evidence: []
+    commit_ref: null
+  - id: P21-03
+    epic: "P21"
+    title: "Hand off continuing operations"
+    depends_on: ["P17-02", "P18-02", "P20-03", "P21-04"]
+    risk: "owner"
+    estimated_hours: 4
+    status: "queued"
+    spec: "docs/plan/p21-delivery.md"
+    acceptance: ["Review operating capacity and record approved next discovery, optimization and recovery actions."]
+    evidence: []
+    commit_ref: null

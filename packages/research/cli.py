@@ -8,7 +8,9 @@ import sys
 
 from opportunities import SCHEMA as OPPORTUNITY_SCHEMA, record_review, show_review
 from store import claim_report, open_store, record_evidence
-from triage import SCHEMA as TRIAGE_SCHEMA, create_run, enqueue, review_item, run_report, triage_run
+from triage import (
+    SCHEMA as TRIAGE_SCHEMA, create_run, enqueue, review_item, review_queue, reviewed_outcomes, run_report, triage_run,
+)
 
 MAX_INPUT_BYTES = 64 * 1024
 
@@ -49,6 +51,8 @@ def main():
         ("filter-review", "record a reviewer decision from JSON stdin"),
     ):
         commands.add_parser(name, help=description).add_argument("run_id")
+    commands.add_parser("outcomes", help="export reviewed items as verified gateway outcomes, without content")
+    commands.add_parser("review-queue", help="list unreviewed triaged items for a blind review, without decisions")
     commands.add_parser("opportunity-review", help="record an opportunity review from JSON stdin")
     opportunity = commands.add_parser("opportunity-show", help="show current evidence and screening for a review")
     opportunity.add_argument("opportunity_id")
@@ -76,6 +80,10 @@ def main():
                     result = triage_run(db, args.run_id)
                 elif args.command == "filter-review":
                     result = review_item(db, args.run_id, read_input())
+                elif args.command == "outcomes":
+                    result = reviewed_outcomes(db)
+                elif args.command == "review-queue":
+                    result = review_queue(db)
                 else:
                     result = run_report(db, args.run_id)
         print(json.dumps(result, ensure_ascii=True, indent=2))

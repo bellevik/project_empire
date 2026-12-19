@@ -296,3 +296,17 @@ export function registerLedgerReports(app: FastifyInstance, pool: Pool) {
       .send([exportFields.join(','), ...lines, ''].join('\r\n'));
   });
 }
+
+/** The break-even view the phone may read: no entries, accounts or evidence references. */
+export async function readMobileLedger(pool: Pool) {
+  const data = await loadReportData(pool, undefined);
+  if (!data) throw new Error('The current ledger month is unavailable');
+  const { month, current_streak, historical_best_streak, stable_break_even } = summarize(data);
+  return {
+    month: month.month, reconciliation_status: month.reconciliation_status,
+    target_sek_minor: month.target_sek_minor, qualifying_profit_sek_minor: month.qualifying_profit_sek_minor,
+    meets_target: month.meets_target, profit_after_subscription_sek_minor: month.profit_after_subscription_sek_minor,
+    after_tax_profit_sek_minor: month.after_tax_profit_sek_minor,
+    current_streak, historical_best_streak, stable_break_even,
+  };
+}

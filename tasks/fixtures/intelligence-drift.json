@@ -1,0 +1,33 @@
+{
+  "synthetic": true,
+  "description": "IG07 drift fixture. Synthetic verified outcomes for logs.severity; no real requests. Story: rules 1 is stable, then a new alerting event appears that rules 1 abstains on, so coverage drops. Candidate 2 handles it in shadow and passes; candidate 3 misses alerts and fails. After promotion, candidate 2 regresses and misses alerts, so drift is raised and the owner rolls back to rules 1.",
+  "task_type": "logs.severity",
+  "baseline_v1": [
+    {"verified": "routine", "decision": "routine", "count": 30},
+    {"verified": "alert", "decision": "alert", "count": 10}
+  ],
+  "drifted_v1": [
+    {"verified": "routine", "decision": "routine", "count": 24},
+    {"verified": "alert", "decision": "alert", "count": 6},
+    {"verified": "alert", "decision": null, "count": 10}
+  ],
+  "shadow_v2": [
+    {"verified": "routine", "active": "routine", "candidate": "routine", "count": 24},
+    {"verified": "alert", "active": "alert", "candidate": "alert", "count": 6},
+    {"verified": "alert", "active": null, "candidate": "alert", "count": 10}
+  ],
+  "shadow_v3": [
+    {"verified": "routine", "active": "routine", "candidate": "routine", "count": 24},
+    {"verified": "alert", "active": "alert", "candidate": "alert", "count": 6},
+    {"verified": "alert", "active": null, "candidate": "routine", "count": 10}
+  ],
+  "baseline_v2": [
+    {"verified": "routine", "decision": "routine", "count": 24},
+    {"verified": "alert", "decision": "alert", "count": 16}
+  ],
+  "regressed_v2": [
+    {"verified": "routine", "decision": "routine", "count": 25},
+    {"verified": "alert", "decision": "alert", "count": 10},
+    {"verified": "alert", "decision": "routine", "count": 5}
+  ]
+}

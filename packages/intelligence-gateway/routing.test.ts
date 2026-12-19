@@ -12,7 +12,7 @@ test('routes the synthetic English and Swedish routing fixtures', () => {
   assert.equal(fixtures.synthetic, true);
   assert.equal(cases.length, 2);
   for (const {id, task_type, expected} of cases) {
-    const route = routeTask(task_type, {script: eligible, codex: eligible});
+    const route = routeTask(task_type, {script: eligible, 'remote-agent': eligible});
     assert.equal(route.kind === 'selected' ? route.provider : route.kind, expected, id);
     assert.equal(route.policyVersion, routingPolicyVersion);
   }
@@ -46,36 +46,36 @@ test('uses the next allowlisted candidate when the first misses a policy limit',
   }
 });
 
-test('routine tasks defer when Codex is the only available provider', () => {
+test('routine tasks defer when the remote agent is the only available provider', () => {
   const tasks = ['ledger.sum', 'logs.severity', 'research.relevance', 'research.duplicate', 'actions.triage'];
   for (const taskType of tasks) {
-    assert.deepEqual(routeTask(taskType, {codex: eligible}, {manualCodex: true}), {
+    assert.deepEqual(routeTask(taskType, {'remote-agent': eligible}, {manualAgent: true}), {
       kind: 'defer', policyVersion: routingPolicyVersion, reason: 'no_eligible_provider',
     }, taskType);
   }
 });
 
-test('complex implementation selects the Codex mock only with manual opt-in and availability', () => {
+test('complex implementation selects the remote agent only with manual opt-in and availability', () => {
   const taskType = 'implementation.complex';
-  assert.equal(routeTask(taskType, {codex: eligible}).kind, 'defer');
-  assert.equal(routeTask(taskType, {}, {manualCodex: true}).kind, 'defer');
-  const route = routeTask(taskType, {codex: eligible}, {manualCodex: true});
-  assert.equal(route.kind === 'selected' && route.provider, 'codex');
+  assert.equal(routeTask(taskType, {'remote-agent': eligible}).kind, 'defer');
+  assert.equal(routeTask(taskType, {}, {manualAgent: true}).kind, 'defer');
+  const route = routeTask(taskType, {'remote-agent': eligible}, {manualAgent: true});
+  assert.equal(route.kind === 'selected' && route.provider, 'remote-agent');
 });
 
 test('unknown or forbidden action types do not select even an available provider', () => {
   for (const taskType of ['unknown', '__proto__', 'broker.place_order', 'treasury.transfer']) {
-    assert.deepEqual(routeTask(taskType, {script: eligible, codex: eligible}, {manualCodex: true}), {
+    assert.deepEqual(routeTask(taskType, {script: eligible, 'remote-agent': eligible}, {manualAgent: true}), {
       kind: 'defer', policyVersion: routingPolicyVersion, reason: 'unknown_task',
     }, taskType);
   }
 });
 
-test('exhausted manual Codex quota defers without substituting another provider', () => {
-  const observations = {codex: eligible, rules: eligible, 'local-encoder': eligible};
-  const options = {manualCodex: true, codexQuotaAvailable: false};
+test('exhausted manual agent quota defers without substituting another provider', () => {
+  const observations = {'remote-agent': eligible, rules: eligible, 'local-encoder': eligible};
+  const options = {manualAgent: true, agentQuotaAvailable: false};
   assert.deepEqual(routeTask('implementation.complex', observations, options), {
-    kind: 'defer', policyVersion: routingPolicyVersion, reason: 'codex_quota_exhausted',
+    kind: 'defer', policyVersion: routingPolicyVersion, reason: 'agent_quota_exhausted',
   });
   assert.equal(routeTask('logs.severity', observations, options).kind, 'selected');
 });

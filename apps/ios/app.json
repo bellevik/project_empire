@@ -3,13 +3,25 @@
     "name": "Empire",
     "slug": "empire-ios",
     "version": "0.1.0",
-    "platforms": ["ios", "web"],
+    "icon": "./assets/images/icon.png",
+    "platforms": [
+      "ios",
+      "web"
+    ],
     "userInterfaceStyle": "automatic",
     "ios": {
+      "icon": {
+        "light": "./assets/images/ios-icon-light.png",
+        "dark": "./assets/images/ios-icon-dark.png",
+        "tinted": "./assets/images/ios-icon-tinted.png"
+      },
       "bundleIdentifier": "local.projectempire.preview",
       "supportsTablet": true,
       "config": {
         "usesNonExemptEncryption": false
+      },
+      "entitlements": {
+        "aps-environment": "production"
       }
     },
     "web": {

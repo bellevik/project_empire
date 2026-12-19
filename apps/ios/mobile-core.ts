@@ -2,12 +2,54 @@ import { fetch } from 'expo/fetch';
 import { useNetworkState } from 'expo-network';
 import * as SecureStore from 'expo-secure-store';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { requireOptionalNativeModule } from 'expo';
+import { AppState, Platform } from 'react-native';
+import { actionsFrom, approvalMessage, approvalReason, decisionErrors, deferUntil } from './core-actions';
+import type { ActionList, Decision, MobileAction } from './core-actions';
 import { coreSnapshot as snapshotFile } from './core-unlock';
-import { dashboardFrom, parseSnapshot, serializeSnapshot } from './core-snapshot';
+import { dashboardFrom, liveLifeFrom, parseSnapshot, serializeSnapshot } from './core-snapshot';
 import type { SavedSnapshot } from './core-snapshot';
+import { liveLedgerFrom, liveTreasuryFrom } from './core-finance';
+import { liveIntelligenceFrom } from './core-intelligence';
+import { liveResearchFrom, reviewErrors } from './core-research';
+import type { LiveResearch, ResearchItem } from './core-research';
 
-type Session = { origin: string; token: string; expires_at: string };
+type Session = { origin: string; token: string; expires_at: string; approvals: boolean };
+type SignResult = { status: 'signed'; signature: string } |
+  { status: 'busy' | 'unavailable' | 'cancelled' | 'failed' | 'key_invalid' };
+const approvalKey = Platform.OS === 'ios' ? requireOptionalNativeModule<{
+  createKey(): Promise<string | null>;
+  deleteKey(): Promise<void>;
+  randomUUID(): Promise<string>;
+  sign(message: string, reason: string): Promise<SignResult>;
+}>('CoreApproval') : null;
+type PushRegistration = { status: 'registered' | 'denied' | 'failed'; token?: string };
+const corePush = Platform.OS === 'ios' ? requireOptionalNativeModule<{
+  register(): Promise<PushRegistration>;
+  takeOpenedAction(): string | null;
+  addListener(event: 'onOpenAction', listener: () => void): { remove(): void };
+}>('CorePush') : null;
+const deviceToken = /^(?:[0-9a-f]{2}){32,100}$/;
+const actionId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+export type PushStatus = 'registered' | 'denied' | 'failed' | 'unavailable';
+
+/** Calls onOpen with the action a tapped notification names, including one that launched the app. */
+export function useNotificationTaps(onOpen: (actionId: string) => void) {
+  const handler = useRef(onOpen);
+  handler.current = onOpen;
+  useEffect(() => {
+    if (!corePush) return;
+    const take = () => {
+      const id = corePush.takeOpenedAction();
+      if (id && actionId.test(id)) handler.current(id);
+    };
+    take();
+    const tapped = corePush.addListener('onOpenAction', take);
+    const active = AppState.addEventListener('change', (state) => { if (state === 'active') take(); });
+    return () => { tapped.remove(); active.remove(); };
+  }, []);
+}
+
 const key = 'empire-core-session-v1';
 const keychainOptions = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 const credential = /^[A-Za-z0-9_-]{43}$/;
@@ -20,12 +62,15 @@ function coreOrigin(input: string) {
 }
 
 class SessionRejected extends Error {}
+class CoreRefused extends Error {
+  constructor(readonly code: string) { super(code); }
+}
 
-async function request(origin: string, route: 'session' | 'dashboard', method: 'POST' | 'GET' | 'DELETE',
-  lifetime: AbortSignal, options: { code?: string; token?: string } = {}) {
+async function request(origin: string, route: string, method: 'POST' | 'GET' | 'PUT' | 'DELETE',
+  lifetime: AbortSignal, options: { body?: object; token?: string } = {}) {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (options.token) headers.Authorization = `Bearer ${options.token}`;
-  if (options.code) headers['Content-Type'] = 'application/json';
+  if (options.body) headers['Content-Type'] = 'application/json';
   const controller = new AbortController();
   const abort = () => controller.abort();
   if (lifetime.aborted) abort();
@@ -33,10 +78,14 @@ async function request(origin: string, route: 'session' | 'dashboard', method: '
   const timeout = setTimeout(() => controller.abort(), 8_000);
   try {
     const response = await fetch(`${origin}/v1/mobile/${route}`, {
-      method, headers, body: options.code ? JSON.stringify({ code: options.code }) : undefined,
+      method, headers, body: options.body ? JSON.stringify(options.body) : undefined,
       redirect: 'error', credentials: 'omit', signal: controller.signal,
     });
     if (response.status === 401) throw new SessionRejected();
+    if (response.status >= 400 && response.status < 500) {
+      const body = await response.json().catch(() => ({}));
+      throw new CoreRefused(typeof body?.error === 'string' ? body.error : 'invalid_request');
+    }
     if (!response.ok) throw new Error('Core is unavailable.');
     return response.status === 204 ? undefined : await response.json();
   } finally {
@@ -46,12 +95,12 @@ async function request(origin: string, route: 'session' | 'dashboard', method: '
 }
 
 function sessionFrom(origin: string, value: unknown): Session {
-  const data = value as Partial<Session> | null;
+  const data = value as (Partial<Session> & { approvals?: unknown }) | null;
   if (!data || typeof data.token !== 'string' || !credential.test(data.token) ||
       typeof data.expires_at !== 'string' || !(Date.parse(data.expires_at) > Date.now())) {
     throw new Error('Core returned an invalid session.');
   }
-  return { origin, token: data.token, expires_at: data.expires_at };
+  return { origin, token: data.token, expires_at: data.expires_at, approvals: data.approvals === true };
 }
 
 export function useMobileCore() {
@@ -59,6 +108,8 @@ export function useMobileCore() {
   useEffect(() => () => lifetime.abort(), [lifetime]);
   const session = useRef<Session | undefined>(undefined);
   const savedOrigin = useRef<string | undefined>(undefined);
+  // The last good Life, ledger and Treasury reads, each kept with its own Core timestamp if a later read fails.
+  const latest = useRef<Pick<SavedSnapshot, 'life' | 'ledger' | 'treasury' | 'intelligence'>>({});
   const inFlight = useRef(false);
   const { isConnected } = useNetworkState();
   const offline = isConnected === false;
@@ -69,16 +120,59 @@ export function useMobileCore() {
   const [storageMessage, setStorageMessage] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(true);
+  const [actions, setActions] = useState<ActionList>();
+  // Research items to review (IG08) are read live only and never saved in the offline snapshot.
+  const [research, setResearch] = useState<LiveResearch>();
+  const [reviewMessage, setReviewMessage] = useState('');
+  const [decisionMessage, setDecisionMessage] = useState('');
+  const [push, setPush] = useState<PushStatus>();
+  const pushRegistered = useRef<string | undefined>(undefined);
+
+  // Registers this phone for notifications once per session. Core keeps the registration until access is revoked.
+  const registerPush = useCallback(async (current: Session) => {
+    if (!corePush) {
+      setPush('unavailable');
+      return;
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // The permission prompt waits for the owner; Apple's token answer normally takes seconds.
+    const result = await Promise.race([
+      corePush.register(),
+      new Promise<PushRegistration>((resolve) => { timer = setTimeout(() => resolve({ status: 'failed' }), 60_000); }),
+    ]).catch((): PushRegistration => ({ status: 'failed' })).finally(() => clearTimeout(timer));
+    if (session.current !== current || lifetime.signal.aborted) return;
+    if (result.status !== 'registered' || !result.token || !deviceToken.test(result.token)) {
+      setPush(result.status === 'denied' ? 'denied' : 'failed');
+      return;
+    }
+    const registration = `${current.token}:${result.token}`;
+    if (pushRegistered.current === registration) return;
+    try {
+      await request(current.origin, 'push-registration', 'PUT', lifetime.signal,
+        { token: current.token, body: { device_token: result.token } });
+    } catch (error) {
+      if (error instanceof SessionRejected) throw error;
+      setPush('failed');
+      return;
+    }
+    pushRegistered.current = registration;
+    setPush('registered');
+  }, [lifetime]);
 
   const forgetSession = useCallback(async () => {
     session.current = undefined;
+    pushRegistered.current = undefined;
     setExpiresAt(undefined);
     setFresh(false);
+    setActions(undefined);
+    setResearch(undefined);
+    setPush(undefined);
     await SecureStore.deleteItemAsync(key, keychainOptions);
   }, []);
 
   const clearSnapshot = useCallback(async () => {
     savedOrigin.current = undefined;
+    latest.current = {};
     setSnapshot(undefined);
     setFresh(false);
     setStorageMessage('');
@@ -86,7 +180,7 @@ export function useMobileCore() {
   }, []);
 
   const revokeLocally = useCallback(async () => {
-    const cleanup = await Promise.allSettled([clearSnapshot(), forgetSession()]);
+    const cleanup = await Promise.allSettled([clearSnapshot(), forgetSession(), approvalKey?.deleteKey()]);
     if (cleanup.some(({ status }) => status === 'rejected')) {
       setStorageMessage('Could not clear all local Core data. Try clearing the saved snapshot in Settings.');
     }
@@ -119,17 +213,50 @@ export function useMobileCore() {
       return;
     }
     let dashboard;
+    let list: ActionList | undefined;
+    let queue: LiveResearch | undefined;
+    const parts: Pick<SavedSnapshot, 'life' | 'ledger' | 'treasury' | 'intelligence'> = {};
     try {
       dashboard = dashboardFrom(await request(current.origin, 'dashboard', 'GET', lifetime.signal, { token: current.token }));
+      try {
+        list = actionsFrom(await request(current.origin, 'actions', 'GET', lifetime.signal, { token: current.token }));
+      } catch (error) {
+        // The registry view stays usable when only the action list fails.
+        if (error instanceof SessionRejected) throw error;
+      }
+      try {
+        queue = liveResearchFrom(await request(current.origin, 'research', 'GET', lifetime.signal, { token: current.token }));
+      } catch (error) {
+        if (error instanceof SessionRejected) throw error;
+      }
+      const optional = [['life', liveLifeFrom], ['ledger', liveLedgerFrom], ['treasury', liveTreasuryFrom],
+        ['intelligence', liveIntelligenceFrom]] as const;
+      for (const [route, parse] of optional) {
+        try {
+          (parts as Record<string, unknown>)[route] = parse(
+            await request(current.origin, route, 'GET', lifetime.signal, { token: current.token }));
+        } catch (error) {
+          // Keep the last good view, which shows its own Core timestamp.
+          if (error instanceof SessionRejected) throw error;
+        }
+      }
     } catch (error) {
       setFresh(false);
       setUnreachable(true);
       throw error;
     }
     if (session.current !== current || lifetime.signal.aborted) return;
-    const next = { origin: current.origin, dashboard };
+    const next: SavedSnapshot = { origin: current.origin, dashboard };
+    const previous = savedOrigin.current === current.origin ? latest.current : {};
+    for (const field of ['life', 'ledger', 'treasury', 'intelligence'] as const) {
+      const kept = parts[field] ?? previous[field];
+      if (kept) (next as Record<string, unknown>)[field] = kept;
+    }
     savedOrigin.current = next.origin;
+    latest.current = { life: next.life, ledger: next.ledger, treasury: next.treasury, intelligence: next.intelligence };
     setSnapshot(next);
+    setActions(list);
+    setResearch(queue);
     setUnreachable(false);
     setFresh(true);
     try {
@@ -148,6 +275,8 @@ export function useMobileCore() {
       if (payload && !restored) await clearSnapshot();
       if (restored) {
         savedOrigin.current = restored.origin;
+        latest.current = { life: restored.life, ledger: restored.ledger, treasury: restored.treasury,
+          intelligence: restored.intelligence };
         setSnapshot(restored);
       }
     } catch {
@@ -178,9 +307,12 @@ export function useMobileCore() {
       if (savedOrigin.current && savedOrigin.current !== restored.origin) await clearSnapshot();
       session.current = restored;
       setExpiresAt(restored.expires_at);
-      if (!networkRef.current) await read(restored);
+      if (!networkRef.current) {
+        await read(restored);
+        void registerPush(restored).catch(() => setPush('failed'));
+      }
     }, 'Could not restore a live Core dashboard.');
-  }, [clearSnapshot, forgetSession, lifetime, read, restoreSnapshot, run]);
+  }, [clearSnapshot, forgetSession, lifetime, read, registerPush, restoreSnapshot, run]);
 
   const refresh = useCallback(() => run(async () => {
     if (session.current && !networkRef.current) await read(session.current);
@@ -219,8 +351,11 @@ export function useMobileCore() {
     }
     return run(async () => {
       let result: unknown;
+      // A fresh Secure Enclave key per pairing; without one the session stays read-only.
+      const device_key = await approvalKey?.createKey().catch(() => null) ?? null;
       try {
-        result = await request(origin, 'session', 'POST', lifetime.signal, { code: trimmed });
+        result = await request(origin, 'session', 'POST', lifetime.signal,
+          { body: device_key ? { code: trimmed, device_key } : { code: trimmed } });
       } catch (error) {
         if (!(error instanceof SessionRejected)) throw error;
         setMessage('That pairing code is invalid or expired. Issue a new code on the Mac.');
@@ -239,6 +374,7 @@ export function useMobileCore() {
       session.current = current;
       setExpiresAt(current.expires_at);
       await read(current);
+      void registerPush(current).catch(() => setPush('failed'));
     }, 'Could not connect to Core. Check the private connection and issue a new code if needed.');
   }
 
@@ -251,10 +387,93 @@ export function useMobileCore() {
     }, 'Could not revoke the session. Retry here or revoke it on the Mac.');
   }
 
+  function decide(action: MobileAction, decision: Decision) {
+    setDecisionMessage('');
+    return run(async () => {
+      const current = session.current;
+      if (!current || networkRef.current || !fresh) {
+        setDecisionMessage('Decisions need a live Core connection.');
+        return;
+      }
+      if (!approvalKey) throw new Error('Decision support unavailable');
+      const decision_id = await approvalKey.randomUUID();
+      const route = `actions/${action.action_id}`;
+      const body: Record<string, string> = { decision_id, decision };
+      if (decision === 'defer') {
+        const until = deferUntil(action, Date.now());
+        if (!until) {
+          setDecisionMessage(decisionErrors.action_invalid_deferral);
+          return;
+        }
+        body.defer_until = until;
+      }
+      try {
+        if (decision === 'approve') {
+          if (!current.approvals) {
+            setDecisionMessage(decisionErrors.approval_key_missing);
+            return;
+          }
+          const { challenge } = await request(current.origin, `${route}/approval-challenge`, 'POST', lifetime.signal,
+            { token: current.token, body: { decision_id } });
+          const signed = await approvalKey.sign(approvalMessage(challenge, action.action_id, decision_id),
+            approvalReason(action));
+          if (signed.status !== 'signed') {
+            setDecisionMessage({
+              cancelled: 'Approval cancelled. Nothing was sent to Core.',
+              busy: 'Touch ID is already open.',
+              failed: 'Touch ID did not verify your fingerprint. Nothing was approved.',
+              unavailable: 'Touch ID is unavailable, so this action cannot be approved here.',
+              key_invalid: 'The approval key changed or was removed, for example after a fingerprint change. Pair again.',
+            }[signed.status]);
+            return;
+          }
+          body.signature = signed.signature;
+        }
+        await request(current.origin, `${route}/decisions`, 'POST', lifetime.signal, { token: current.token, body });
+      } catch (error) {
+        if (error instanceof CoreRefused) {
+          setDecisionMessage(decisionErrors[error.code] ?? 'Core did not accept this decision.');
+          if (session.current === current) await read(current).catch(() => undefined);
+          return;
+        }
+        throw error;
+      }
+      setDecisionMessage({
+        approve: 'Approved with Touch ID and recorded by Core.', reject: 'Rejected and recorded by Core.',
+        defer: 'Deferred for one day and recorded by Core.', request_research: 'Research requested and recorded by Core.',
+      }[decision]);
+      if (session.current === current) await read(current).catch(() => undefined);
+    }, 'Could not send the decision. Check the private connection; nothing is recorded unless Core confirms it.');
+  }
+
+  function reviewResearch(item: ResearchItem, relevant: boolean) {
+    setReviewMessage('');
+    return run(async () => {
+      const current = session.current;
+      if (!current || networkRef.current || !fresh) {
+        setReviewMessage('Reviews need a live Core connection.');
+        return;
+      }
+      try {
+        await request(current.origin, 'research/reviews', 'POST', lifetime.signal, { token: current.token,
+          body: { run_id: item.run_id, item_id: item.item_id, relevant } });
+      } catch (error) {
+        if (!(error instanceof CoreRefused)) throw error;
+        setReviewMessage(reviewErrors[error.code] ?? 'Core did not accept this review.');
+        if (session.current === current) await read(current).catch(() => undefined);
+        return;
+      }
+      setReviewMessage(relevant ? 'Recorded as relevant.' : 'Recorded as not relevant.');
+      if (session.current === current) await read(current).catch(() => undefined);
+    }, 'Could not send the review. Check the private connection; nothing is recorded unless Core confirms it.');
+  }
+
   const status: 'offline' | 'live' | 'saved' = offline || unreachable ? 'offline' : fresh ? 'live' : 'saved';
   return {
-    dashboard: snapshot?.dashboard, status, expiresAt, busy, message, storageMessage,
-    connect, disconnect, refresh, offline,
+    dashboard: snapshot?.dashboard, life: snapshot?.life, ledger: snapshot?.ledger, treasury: snapshot?.treasury,
+    intelligence: snapshot?.intelligence, push, status, expiresAt, busy, message, storageMessage,
+    connect, disconnect, refresh, offline, actions, decide, decisionMessage, research, reviewResearch, reviewMessage,
+    approvals: session.current?.approvals ?? false,
     removeSnapshot: () => run(clearSnapshot, 'Could not clear the saved Core snapshot.'),
   };
 }
