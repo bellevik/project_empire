@@ -184,10 +184,10 @@ try {
   if (cellular) {
     const ready = [];
     for (const [title, amount] of [['Approve a synthetic 125 SEK test spend', '12500'], ['Decline a synthetic proposal', null],
-      ['Approve a synthetic zero-cost step', null]] as const) {
+      ['Approve a synthetic zero-cost step', null], ['Mark a synthetic step done', null]] as const) {
       ready.push(await propose(title, 25, amount));
     }
-    console.log('Three synthetic actions are ready for the phone check.');
+    console.log('Four synthetic actions are ready for the phone check.');
     const research = (args: string[], input?: object) => execFileSync('python3', ['-E', '-s', '-B',
       'packages/research/cli.py', '--db', researchStore, ...args], { input: input ? JSON.stringify(input) : '', timeout: 30_000 });
     research(['run-create'], { run_id: 'drill', topic_terms: ['desk toolkit'], max_items: 4 });

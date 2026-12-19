@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { actionsFrom, approvalMessage, approvalReason, canApprove, canDecide, deferUntil, formatAmount } from './core-actions.ts';
+import {
+  actionsFrom, approvalMessage, approvalReason, canApprove, canComplete, canDecide, completionFrom, deferUntil, formatAmount,
+} from './core-actions.ts';
 import { approvalMessage as coreApprovalMessage } from '../../packages/core/mobile.ts';
 
 const now = Date.parse('2026-12-15T12:00:00Z');
@@ -57,6 +59,25 @@ test('enables decisions only inside the deadline and approval window', () => {
   assert.equal(canDecide(action, Date.parse(action.deadline_at)), false);
   assert.equal(deferUntil(action, now), '2026-12-16T12:00:00.000Z');
   assert.equal(deferUntil({ ...action, deadline_at: '2026-12-16T11:00:00Z' }, now), undefined);
+});
+
+test('allows completion of any open action before its deadline', () => {
+  const now = Date.parse('2026-12-15T12:00:00Z');
+  const action = { status: 'pending', deadline_at: '2026-12-20T12:00:00Z' };
+  for (const status of ['pending', 'deferred', 'research_requested', 'approved', 'approval_expired']) {
+    assert.equal(canComplete({ ...action, status }, now), true, status);
+  }
+  assert.equal(canComplete({ ...action, status: 'completed' }, now), false);
+  assert.equal(canComplete(action, Date.parse(action.deadline_at)), false);
+});
+
+test('checks the completion entry as Core does', () => {
+  assert.deepEqual(completionFrom('  Receipt 4711 ', ''), { completion_evidence_reference: 'Receipt 4711' });
+  assert.deepEqual(completionFrom('Receipt 4711', ' 12 '), { completion_evidence_reference: 'Receipt 4711', actual_minutes: 12 });
+  for (const [reference, minutes] of [['', ''], ['   ', '5'], ['x'.repeat(257), ''], ['two\nlines', ''],
+    ['Receipt', '0'], ['Receipt', '1441'], ['Receipt', '2.5'], ['Receipt', 'ten']]) {
+    assert.ok('error' in completionFrom(reference, minutes), JSON.stringify([reference, minutes]));
+  }
 });
 
 test('formats whole and fractional amounts', () => {

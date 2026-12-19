@@ -18,7 +18,8 @@ export type MobileAction = {
   external_url: string | null;
 };
 export type ActionList = { captured_at: string; approvals: boolean; actions: MobileAction[] };
-export type Decision = 'approve' | 'reject' | 'defer' | 'request_research';
+export type Decision = 'approve' | 'reject' | 'defer' | 'request_research' | 'complete_manually';
+export type Completion = { completion_evidence_reference: string; actual_minutes?: number };
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const risks = new Set(['low', 'medium', 'high', 'critical']);
@@ -90,6 +91,29 @@ export function canDecide(action: MobileAction, now: number) {
 
 export function canApprove(action: MobileAction, now: number) {
   return canDecide(action, now) && action.approval !== null && Date.parse(action.approval.expires_at) > now;
+}
+
+/** Any open action can be marked done before its deadline, including one already approved (P05-04). */
+export function canComplete(action: MobileAction, now: number) {
+  return statuses.has(action.status) && Date.parse(action.deadline_at) > now;
+}
+
+/**
+ * Checks the owner's completion entry as Core will: an evidence reference of 1–256 characters without control
+ * characters, and optional whole actual minutes from 1 to 1440.
+ */
+export function completionFrom(reference: string, minutes: string): Completion | { error: string } {
+  const evidence = reference.trim();
+  if (!evidence) return { error: 'Add evidence, such as a receipt or confirmation number.' };
+  if (evidence.length > 256 || /[\u0000-\u001f\u007f]/.test(evidence)) {
+    return { error: 'Keep the evidence to one line of at most 256 characters.' };
+  }
+  const time = minutes.trim();
+  if (!time) return { completion_evidence_reference: evidence };
+  if (!/^[0-9]{1,4}$/.test(time) || Number(time) < 1 || Number(time) > 1440) {
+    return { error: 'Enter the minutes it took as a whole number from 1 to 1440, or leave it empty.' };
+  }
+  return { completion_evidence_reference: evidence, actual_minutes: Number(time) };
 }
 
 /** A one-day deferral, or none when the deadline is too close for it to be accepted. */

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { requireOptionalNativeModule } from 'expo';
 import { AppState, Platform } from 'react-native';
 import { actionsFrom, approvalMessage, approvalReason, decisionErrors, deferUntil } from './core-actions';
-import type { ActionList, Decision, MobileAction } from './core-actions';
+import type { ActionList, Completion, Decision, MobileAction } from './core-actions';
 import { coreSnapshot as snapshotFile } from './core-unlock';
 import { dashboardFrom, liveLifeFrom, parseSnapshot, serializeSnapshot } from './core-snapshot';
 import type { SavedSnapshot } from './core-snapshot';
@@ -387,7 +387,7 @@ export function useMobileCore() {
     }, 'Could not revoke the session. Retry here or revoke it on the Mac.');
   }
 
-  function decide(action: MobileAction, decision: Decision) {
+  function decide(action: MobileAction, decision: Decision, completion?: Completion) {
     setDecisionMessage('');
     return run(async () => {
       const current = session.current;
@@ -398,7 +398,14 @@ export function useMobileCore() {
       if (!approvalKey) throw new Error('Decision support unavailable');
       const decision_id = await approvalKey.randomUUID();
       const route = `actions/${action.action_id}`;
-      const body: Record<string, string> = { decision_id, decision };
+      const body: Record<string, string | number> = { decision_id, decision };
+      if (decision === 'complete_manually') {
+        if (!completion) {
+          setDecisionMessage('Add evidence before marking the action done.');
+          return;
+        }
+        Object.assign(body, completion);
+      }
       if (decision === 'defer') {
         const until = deferUntil(action, Date.now());
         if (!until) {
@@ -441,6 +448,7 @@ export function useMobileCore() {
       setDecisionMessage({
         approve: 'Approved with Touch ID and recorded by Core.', reject: 'Rejected and recorded by Core.',
         defer: 'Deferred for one day and recorded by Core.', request_research: 'Research requested and recorded by Core.',
+        complete_manually: 'Marked done and recorded by Core.',
       }[decision]);
       if (session.current === current) await read(current).catch(() => undefined);
     }, 'Could not send the decision. Check the private connection; nothing is recorded unless Core confirms it.');
