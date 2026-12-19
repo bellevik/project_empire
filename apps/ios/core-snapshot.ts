@@ -45,7 +45,7 @@ export function liveLifeFrom(value: unknown): LiveLife {
 
 export function serializeSnapshot({ origin, dashboard, life, ledger, treasury, intelligence }: SavedSnapshot) {
   return JSON.stringify({
-    version: 4, origin, dashboard: dashboardFrom(dashboard), life: life ? liveLifeFrom(life) : null,
+    version: 5, origin, dashboard: dashboardFrom(dashboard), life: life ? liveLifeFrom(life) : null,
     ledger: ledger ? liveLedgerFrom(ledger) : null, treasury: treasury ? liveTreasuryFrom(treasury) : null,
     intelligence: intelligence ? liveIntelligenceFrom(intelligence) : null,
   });
@@ -54,9 +54,9 @@ export function serializeSnapshot({ origin, dashboard, life, ledger, treasury, i
 export function parseSnapshot(payload: string, normalizeOrigin: (origin: string) => string): SavedSnapshot | undefined {
   try {
     const data = JSON.parse(payload);
-    // Version 1 predates Life progression, version 2 the ledger and Treasury, and version 3 the Intelligence view;
-    // each restores without what it lacks.
-    if (![1, 2, 3, 4].includes(data.version) || typeof data.origin !== 'string' ||
+    // Version 1 predates Life progression, version 2 the ledger and Treasury, version 3 the Intelligence view and
+    // version 4 its model reviews; each restores without what it lacks.
+    if (![1, 2, 3, 4, 5].includes(data.version) || typeof data.origin !== 'string' ||
         normalizeOrigin(data.origin) !== data.origin) {
       return undefined;
     }
@@ -64,7 +64,7 @@ export function parseSnapshot(payload: string, normalizeOrigin: (origin: string)
     if (data.version >= 2 && data.life !== null) restored.life = liveLifeFrom(data.life);
     if (data.version >= 3 && data.ledger !== null) restored.ledger = liveLedgerFrom(data.ledger);
     if (data.version >= 3 && data.treasury !== null) restored.treasury = liveTreasuryFrom(data.treasury);
-    if (data.version === 4 && data.intelligence !== null) restored.intelligence = liveIntelligenceFrom(data.intelligence);
+    if (data.version >= 4 && data.intelligence !== null) restored.intelligence = liveIntelligenceFrom(data.intelligence);
     return restored;
   } catch {
     return undefined;

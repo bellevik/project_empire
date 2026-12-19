@@ -4,7 +4,7 @@ Branch `claude/p04-sensitive-actions`, created from `main` at `45cd620`. The [ta
 
 ## Next: owner builds 11 for the IG06 phone check
 
-The owner set a core-first focus on 17 December 2026: G3 is deferred and DarkHorse stays disabled. [IG06](IG06.md) is implemented on Core and in the app and waits for the owner's [physical check on build 11](IG06.md#physical-check-on-build-11-owner): apply migrations 0014 to 0019, archive and upload build 11 with the [release commands](../apps/ios/README.md#plan-archive-and-upload), then open Intelligence. A Codex `/status` reading is still needed before normal Codex tasks run. [IG07](IG07.md) (drift review and model rollback) is implemented and verified locally and waits for owner review; its migration `0019-gateway-models.sql` joins the pending ones. [P20-03](P20-03.md) needs the owner-run lost-device drill and the scheduled-backup decisions. Three open ideas in [docs/ideas.md](../docs/ideas.md) need the owner's answer. The installed app is build `0.1.0 (10)`; the next build number is 11, and build 10 expires around 16 March 2027.
+The owner set a core-first focus on 17 December 2026: G3 is deferred and DarkHorse stays disabled. [IG06](IG06.md) is implemented on Core and in the app and waits for the owner's [physical check on build 11](IG06.md#physical-check-on-build-11-owner): apply migrations 0014 to 0019, archive and upload build 11 with the [release commands](../apps/ios/README.md#plan-archive-and-upload), then open Intelligence. A Codex `/status` reading is still needed before normal Codex tasks run. [IG07](IG07.md) (drift review and model rollback) is implemented and verified locally, shows drift alerts on the phone from build 11, and waits for owner review; its migration `0019-gateway-models.sql` joins the pending ones. [P20-03](P20-03.md) needs the owner-run lost-device drill and the scheduled-backup decisions. Three open ideas in [docs/ideas.md](../docs/ideas.md) need the owner's answer. The installed app is build `0.1.0 (10)`; the next build number is 11, and build 10 expires around 16 March 2027.
 
 Owner ideas live in [docs/ideas.md](../docs/ideas.md). The owner runs signed iOS builds and TestFlight uploads from Terminal. Agents commit and push the working branch.
 
@@ -14,6 +14,8 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 
 ## Last verified
 
+- [IG07](IG07.md#phone-19-december-2026) phone: drift alerts on Overview's System health panel and a Model reviews panel on Intelligence; snapshot version 5. 27 app tests, the app type check and an iOS bundle export passed; no simulator or signed build. 0 SEK.
+
 - [IG07](IG07.md#verification-19-december-2026) added drift review, shadow evaluation, owner promotion and rollback of gateway model versions. A synthetic fixture raised drift, failed one candidate and passed another; after promotion, the gateway deferred, and after rollback it classified again. `npm run check` passed on a disposable PostgreSQL 17 cluster (60 Node, eight worker, 15 research tests); the cluster was removed. 0 SEK.
 
 - [IG06](IG06.md#phone-screen-18-december-2026) phone screen: live Intelligence panels and snapshot version 4. 26 app tests, the app type check and an iOS bundle export passed; no simulator or signed build. 0 SEK.
@@ -21,8 +23,6 @@ Core, the worker, the mock scheduler and development PostgreSQL are stopped. The
 - [IG06](IG06.md#core-18-december-2026) Core side: routing decisions recorded and an aggregate Intelligence view for operator and phone. `npm run check` passed on a disposable PostgreSQL 17 cluster (56 Node, eight worker, 15 research tests); the cluster was removed. 0 SEK.
 
 - [P16-04](P16-04.md#verification-18-december-2026) added the usage governor: owner snapshots per agent and window, a 20% critical reserve, pacing against elapsed time, and unknown use after a reset. `npm run check` passed on a disposable PostgreSQL 17 cluster (55 Node, eight worker, 15 research tests); the cluster was removed. 0 SEK.
-
-- [P16-03](P16-03.md#verification-18-december-2026) added replaceable Codex and Claude Code adapters, opt-in dispatch and usage records. `npm run check` passed on a disposable PostgreSQL 17 cluster (52 Node, eight worker, 15 research tests); the cluster was removed. No real agent ran. 0 SEK.
 
 Earlier checkpoints: [HISTORY.md](HISTORY.md).
 

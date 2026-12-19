@@ -28,7 +28,7 @@ test('ignores malformed snapshots and unsupported versions', () => {
   const saved = JSON.parse(serializeSnapshot({ origin, dashboard }));
   for (const payload of [
     '{',
-    JSON.stringify({ ...saved, version: 5 }),
+    JSON.stringify({ ...saved, version: 6 }),
     JSON.stringify({ ...saved, origin: origin.toUpperCase() }),
     JSON.stringify({ ...saved, dashboard: { ...dashboard, captured_at: 'invalid' } }),
     JSON.stringify({ ...saved, dashboard: { ...dashboard, projects: [null] } }),

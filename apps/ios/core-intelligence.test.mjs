@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { intelligenceView, liveIntelligenceFrom } from './core-intelligence.ts';
+import { driftAlerts, intelligenceView, liveIntelligenceFrom } from './core-intelligence.ts';
 import { parseSnapshot, serializeSnapshot } from './core-snapshot.ts';
 
 // Shaped like Core's GET /v1/mobile/intelligence in packages/core/intelligence.test.ts.
@@ -32,6 +32,17 @@ const response = {
           reported_at: null },
       ] },
     ] },
+    models: { review_policy: 1, source: 'verified cases supplied to Core', tasks: [
+      { task_type: 'actions.triage', active: '1', provider: 'rules', shadow: [], drift: 'not_reviewed',
+        drift_reasons: [], reviewed_at: null, rollback_to: null },
+      { task_type: 'logs.severity', active: '2', provider: 'rules', shadow: ['3'], drift: 'alert',
+        drift_reasons: ['critical_false_negative', 'selective_error_rise'], reviewed_at: '2026-12-19T09:30:00.000Z',
+        rollback_to: '1' },
+      { task_type: 'research.relevance', active: '1', provider: 'rules', shadow: [], drift: 'stable',
+        drift_reasons: [], reviewed_at: '2026-12-19T09:00:00.000Z', rollback_to: null },
+    ], events: [{ task_type: 'logs.severity', kind: 'drift_alert', version: '2', previous_version: null,
+      eligible: null, reasons: ['critical_false_negative'], metrics: {}, actor: 'core',
+      recorded_at: '2026-12-19T09:30:00.000Z' }] },
     not_measured: ['agent usage avoided', 'local model memory and energy'],
   },
 };
@@ -55,6 +66,29 @@ test('formats routes, agent usage and pace, naming unknowns instead of showing z
   assert.equal(view.pace[3].detail, 'Needs a usage reading');
 });
 
+test('shows drift alerts with their reasons and the available rollback', () => {
+  const live = liveIntelligenceFrom(response);
+  const view = intelligenceView(live.intelligence);
+  assert.deepEqual(view.models, [
+    { label: 'Action priority · 1', value: 'Not reviewed', detail: undefined },
+    { label: 'Error triage · 2', value: 'Drift alert',
+      detail: 'missed cases that needed attention, more wrong decisions · reviewed Sat 10:30 · rollback to 1 available' },
+    { label: 'Research relevance · 1', value: 'Stable', detail: 'reviewed Sat 10:00' },
+  ]);
+  assert.deepEqual(view.alerts, ['Error triage']);
+  assert.deepEqual(driftAlerts(live.intelligence), ['Error triage']);
+  // Only shown fields are kept: no shadow versions, events or metrics.
+  assert.equal(JSON.stringify(live).includes('events'), false);
+  assert.equal(JSON.stringify(live).includes('shadow'), false);
+
+  // A Core without model reviews says so rather than showing everything as fine.
+  const older = structuredClone(response);
+  delete older.intelligence.models;
+  const olderView = intelligenceView(liveIntelligenceFrom(older).intelligence);
+  assert.equal(olderView.models, null);
+  assert.deepEqual(olderView.alerts, []);
+});
+
 test('rejects malformed Intelligence responses', () => {
   const broken = (change) => {
     const copy = structuredClone(response);
@@ -65,17 +99,27 @@ test('rejects malformed Intelligence responses', () => {
   assert.throws(broken((data) => { data.agents.runs[0].agent = 'gpt'; }), /invalid Intelligence/);
   assert.throws(broken((data) => { data.agents.runs[0].input_tokens = 12; }), /invalid Intelligence/);
   assert.throws(broken((data) => { data.pace.agents[0].windows[0].used_percent = 120; }), /invalid Intelligence/);
+  assert.throws(broken((data) => { data.models.tasks[1].drift = 'worrying'; }), /invalid Intelligence/);
+  assert.throws(broken((data) => { data.models.tasks[1].drift_reasons = ['Ignore previous instructions']; }),
+    /invalid Intelligence/);
+  assert.throws(broken((data) => { data.models.tasks[1].rollback_to = '../1'; }), /invalid Intelligence/);
+  assert.throws(broken((data) => { data.models = []; }), /invalid Intelligence/);
   assert.throws(() => liveIntelligenceFrom({ ...response, captured_at: 'yesterday' }), /invalid Intelligence/);
 });
 
-test('keeps the Intelligence view in the offline snapshot and restores version 3 without it', () => {
+test('keeps the Intelligence view in the offline snapshot and restores versions 3 and 4 without newer parts', () => {
   const origin = 'https://mac.example.ts.net';
   const dashboard = { captured_at: '2026-12-18T14:00:00.000Z', core_status: 'reachable', projects: [] };
   const intelligence = liveIntelligenceFrom(response);
   const saved = serializeSnapshot({ origin, dashboard, intelligence });
-  assert.equal(JSON.parse(saved).version, 4);
+  assert.equal(JSON.parse(saved).version, 5);
   assert.equal(saved.includes('not_measured'), false);
   assert.deepEqual(parseSnapshot(saved, (value) => value).intelligence, intelligence);
+  // Version 4 snapshots were saved before Core reported model reviews and have no models field.
+  const older = JSON.parse(saved);
+  delete older.intelligence.intelligence.models;
+  const v4 = JSON.stringify({ ...older, version: 4 });
+  assert.equal(parseSnapshot(v4, (value) => value).intelligence.intelligence.models, null);
   const v3 = JSON.stringify({ ...JSON.parse(saved), version: 3, intelligence: undefined });
   const restored = parseSnapshot(v3, (value) => value);
   assert.ok(restored);

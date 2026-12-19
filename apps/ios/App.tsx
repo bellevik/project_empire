@@ -23,7 +23,7 @@ import type { LifeItem, LifeView, Meter as LifeMeter } from './life';
 import { syntheticLife } from './life-fixture';
 import { LifeScene } from './life-scene';
 import { coverageView, treasuryView } from './core-finance';
-import { intelligenceView } from './core-intelligence';
+import { driftAlerts, intelligenceView } from './core-intelligence';
 import { buildExpiry } from './build-expiry';
 import { buildInfo } from './build-info';
 
@@ -208,7 +208,8 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
                 {offline ? 'Last known' : 'Example snapshot'} · {formatCapture(syntheticSnapshot.capturedAt)} (Stockholm)
               </Text>
             </View>}
-            {screen === 'Overview' && <Overview {...ui} wide={wide} dark={dark} life={life} coverage={coverage} />}
+            {screen === 'Overview' && <Overview {...ui} wide={wide} dark={dark} life={life} coverage={coverage}
+              drift={liveIntelligence ? driftAlerts(liveIntelligence.intelligence) : []} />}
             {screen === 'Projects' && (
               <Panel title="Project registry" colors={colors}>
                 {projects.map(({ id, name, status, detail }) => (
@@ -480,6 +481,13 @@ function CoreIntelligence({ colors, view, label }:
         <Text style={[styles.body, { color: colors.muted }]}>From your usage readings</Text>
         {rows(view.pace, 'No usage readings yet.')}
       </Panel>
+      <Panel title="Model reviews" colors={colors}>
+        <Text style={[styles.body, { color: colors.muted }]}>Drift reviews of the active versions</Text>
+        {view.models ? rows(view.models, 'No reviewed models yet.')
+          : <Text style={[styles.body, { color: colors.muted }]}>This Core does not report model reviews yet.</Text>}
+        {view.alerts.length > 0 && <Text style={[styles.body, { color: colors.warning }]}>
+          Rollback and promotion are decided on the Mac.</Text>}
+      </Panel>
     </>
   );
 }
@@ -518,8 +526,10 @@ function CoreTreasury({ colors, view, label }: { colors: Colors; view: ReturnTyp
   );
 }
 
-function Overview({ colors, open, wide, dark, life: { view: life, label }, coverage: { view: coverage, label: source } }: {
+function Overview({ colors, open, wide, dark, life: { view: life, label }, coverage: { view: coverage, label: source },
+  drift }: {
   colors: Colors; open: (screen: Screen) => void; wide: boolean; dark: boolean; life: LifeSource; coverage: CoverageSource;
+  drift: string[];
 }) {
   const { progress } = coverage;
   return (
@@ -550,6 +560,8 @@ function Overview({ colors, open, wide, dark, life: { view: life, label }, cover
         </Panel>
         <Panel title="System health" colors={colors} column={wide}>
           {health.map((item) => <Row key={item.label} colors={colors} {...item} />)}
+          {drift.length > 0 && <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.warning }]}>
+            Drift alert: {drift.join(', ')}</Text>}
           <Button title="Open Intelligence" colors={colors} onPress={() => open('Intelligence')} />
         </Panel>
       </View>

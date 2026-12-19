@@ -1,4 +1,4 @@
-// The phone's Intelligence dashboard (IG06). Core computes every figure; the app checks the shape, keeps only the
+// The phone's Intelligence dashboard (IG06), with model drift reviews (IG07). Core computes every figure; the app checks the shape, keeps only the
 // fields it shows, in Core's shape so a saved view parses the same way, and formats them. Each panel names where
 // its figures come from.
 type Pace = {
@@ -13,7 +13,11 @@ export type MobileIntelligence = {
   agents: { scheduler_paused: boolean; runs: { agent: 'codex' | 'claude'; runs: number; succeeded: number;
     usage_limits: number; input_tokens: string; cached_input_tokens: string; output_tokens: string }[] };
   pace: { agents: Pace[] };
+  // Null when Core predates model reviews (IG07) or the saved view does.
+  models: { tasks: ModelReview[] } | null;
 };
+type ModelReview = { task_type: string; active: string; drift: 'alert' | 'stable' | 'not_reviewed';
+  drift_reasons: string[]; reviewed_at: string | null; rollback_to: string | null };
 export type LiveIntelligence = { captured_at: string; intelligence: MobileIntelligence };
 
 const fail = (): never => { throw new Error('Core returned an invalid Intelligence response.'); };
@@ -28,6 +32,7 @@ const oneOf = <T extends string>(value: unknown, ...options: T[]) => (options.in
 const time = (value: unknown) => (typeof value === 'string' && Number.isFinite(Date.parse(value)) ? value : fail());
 const tokens = (value: unknown) => text(value, /^(?:0|[1-9][0-9]{0,18})$/);
 const word = /^[a-z_.-]{1,40}$/;
+const version = /^[A-Za-z0-9._-]{1,32}$/;
 
 export function intelligenceFrom(value: unknown): MobileIntelligence {
   const data = object(value);
@@ -35,7 +40,7 @@ export function intelligenceFrom(value: unknown): MobileIntelligence {
   const agents = object(data.agents);
   return {
     versions: { gateway_policy: count(versions.gateway_policy), routing_policy: count(versions.routing_policy),
-      rules_model: text(versions.rules_model, /^[A-Za-z0-9._-]{1,32}$/) },
+      rules_model: text(versions.rules_model, version) },
     routes: { entries: list(object(data.routes).entries, 200).map((item) => {
       const row = object(item);
       return { task_type: text(row.task_type, word), route: text(row.route, /^[a-z-]{1,40}$/),
@@ -63,6 +68,16 @@ export function intelligenceFrom(value: unknown): MobileIntelligence {
             resets_at: window.resets_at === null ? null : time(window.resets_at) };
         }) };
     }) },
+    models: data.models === undefined || data.models === null ? null : {
+      tasks: list(object(data.models).tasks, 32).map((item) => {
+        const row = object(item);
+        return { task_type: text(row.task_type, word), active: text(row.active, version),
+          drift: oneOf(row.drift, 'alert', 'stable', 'not_reviewed'),
+          drift_reasons: list(row.drift_reasons, 8).map((reason) => text(reason, word)),
+          reviewed_at: row.reviewed_at === null ? null : time(row.reviewed_at),
+          rollback_to: row.rollback_to === null ? null : text(row.rollback_to, version) };
+      }),
+    },
   };
 }
 
@@ -73,7 +88,13 @@ export function liveIntelligenceFrom(value: unknown): LiveIntelligence {
 
 const agentName = { codex: 'Codex', claude: 'Claude Code' };
 const windowName = { five_hour: '5-hour window', weekly: 'Week' };
-const taskName: Record<string, string> = { 'logs.severity': 'Error triage', 'actions.triage': 'Action priority' };
+const taskName: Record<string, string> = { 'logs.severity': 'Error triage', 'actions.triage': 'Action priority',
+  'research.relevance': 'Research relevance', 'research.duplicate': 'Research duplicates' };
+const driftText = { alert: 'Drift alert', stable: 'Stable', not_reviewed: 'Not reviewed' };
+const driftReason: Record<string, string> = {
+  critical_false_negative: 'missed cases that needed attention', coverage_drop: 'decides fewer cases',
+  selective_error_rise: 'more wrong decisions',
+};
 const reasonText: Record<string, string> = {
   five_hour_snapshot_needed: 'Needs a usage reading', weekly_snapshot_needed: 'Needs a usage reading',
   five_hour_reserve: 'Keeping the reserve', weekly_reserve: 'Keeping the reserve',
@@ -85,7 +106,13 @@ const grouped = (value: string) => value.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
 
 type Row = { label: string; value: string; detail?: string };
 
-/** Rows for the three panels. Empty sections say so instead of showing zeros that look like measurements. */
+/** Names of the tasks whose active model has a drift alert, for the Overview warning. */
+export function driftAlerts(view: MobileIntelligence) {
+  return (view.models?.tasks ?? []).filter(({ drift }) => drift === 'alert')
+    .map(({ task_type }) => taskName[task_type] ?? task_type);
+}
+
+/** Rows for the four panels. Empty sections say so instead of showing zeros that look like measurements. */
 export function intelligenceView(view: MobileIntelligence) {
   const routes: Row[] = view.routes.entries.map((route) => ({
     label: taskName[route.task_type] ?? route.task_type,
@@ -109,9 +136,19 @@ export function intelligenceView(view: MobileIntelligence) {
         (window.resets_at ? ` · resets ${stockholm.format(new Date(window.resets_at))}` : ''),
     })),
   ]);
+  const models: Row[] | null = view.models && view.models.tasks.map((task) => ({
+    label: `${taskName[task.task_type] ?? task.task_type} · ${task.active}`,
+    value: driftText[task.drift],
+    detail: [
+      task.drift === 'alert' ? task.drift_reasons.map((reason) => driftReason[reason] ?? reason.replaceAll('_', ' '))
+        .join(', ') : '',
+      task.reviewed_at ? `reviewed ${stockholm.format(new Date(task.reviewed_at))}` : '',
+      task.rollback_to ? `rollback to ${task.rollback_to} available` : '',
+    ].filter(Boolean).join(' · ') || undefined,
+  }));
   return {
     versions: `Gateway policy ${view.versions.gateway_policy} · routing policy ${view.versions.routing_policy} · ` +
       `rules ${view.versions.rules_model}`,
-    routes, agents, pace, paused: view.agents.scheduler_paused,
+    routes, agents, pace, models, alerts: driftAlerts(view), paused: view.agents.scheduler_paused,
   };
 }
