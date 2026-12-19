@@ -24,6 +24,7 @@ import { syntheticLife } from './life-fixture';
 import { LifeScene } from './life-scene';
 import { coverageView, treasuryView } from './core-finance';
 import { driftAlerts, intelligenceView } from './core-intelligence';
+import { sourceHost } from './core-research';
 import { buildExpiry } from './build-expiry';
 import { buildInfo } from './build-info';
 
@@ -241,6 +242,10 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
                 </Text>
               </Panel>
             )}
+            {screen === 'Discover' && core && (core.expiresAt || core.research) && (
+              <CoreResearch colors={colors} core={core} />
+            )}
+            {screen === 'Discover' && !core && lock.hasSnapshot && <CoreLocked colors={colors} lock={lock} />}
             {screen === 'Discover' && (
               <Panel title="Opportunities" colors={colors}>
                 {opportunities.map((item) => <Row key={item.label} colors={colors} {...item} />)}
@@ -412,6 +417,53 @@ function CoreActionDetails({ colors, core, action }: {
           <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.accent }]}>{core.decisionMessage}</Text>
         )}
       </Panel>
+    </>
+  );
+}
+
+// Blind review of research filter results (IG08): one item at a time, without the filter's decision.
+function CoreResearch({ colors, core }: { colors: Colors; core: ReturnType<typeof useMobileCore> }) {
+  const live = core.status === 'live';
+  const queue = core.research?.research;
+  const item = queue?.items[0];
+  const answerable = live && !core.busy;
+  return (
+    <>
+      <Panel title={live ? 'Research review · Live' : 'Research review · Offline'} colors={colors}>
+        {queue ? (
+          <>
+            <Row colors={colors} label="To review" value={String(queue.pending)}
+              detail={`${queue.reviewed} reviewed so far · Read ${formatCoreCapture(core.research!.captured_at)} (Stockholm)`} />
+            <Text style={[styles.body, { color: colors.muted }]}>
+              {!queue.available ? 'Core has no research store yet. Items appear after a research run is triaged on the Mac.'
+                : queue.pending === 0 ? 'Nothing to review. New items appear after the next triaged research run.'
+                : 'Is each finding relevant to its topic? The filter\'s own answer is hidden so it cannot sway yours. Answers cannot be changed.'}
+            </Text>
+          </>
+        ) : <Text style={{ color: colors.muted }}>Research review needs a live Core read. Refresh on Overview.</Text>}
+        {!!core.reviewMessage && (
+          <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.accent }]}>{core.reviewMessage}</Text>
+        )}
+      </Panel>
+      {item && (
+        <Panel title={item.title} colors={colors} featured>
+          <Row colors={colors} label="Topic" value={item.topic_terms.join(', ')} />
+          <Row colors={colors} label="Source" value={sourceHost(item.url)}
+            detail={item.published_on ? `Published ${item.published_on} · Retrieved ${item.retrieved_on}`
+              : `Retrieved ${item.retrieved_on}`} />
+          <Text style={[styles.label, { color: colors.text }]}>{item.claim}</Text>
+          <Text style={[styles.body, { color: colors.muted }]}>
+            {item.kind === 'excerpt' ? 'Excerpt' : 'Summary'}: {item.text}
+          </Text>
+          <View style={styles.decisions}>
+            <Button title="Relevant" colors={colors} disabled={!answerable}
+              onPress={() => { void core.reviewResearch(item, true); }} />
+            <Button title="Not relevant" colors={colors} disabled={!answerable}
+              onPress={() => { void core.reviewResearch(item, false); }} />
+          </View>
+          {!live && <Text style={[styles.body, { color: colors.muted }]}>Reviews are unavailable offline.</Text>}
+        </Panel>
+      )}
     </>
   );
 }

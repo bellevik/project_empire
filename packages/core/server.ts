@@ -5,8 +5,10 @@ import { buildMobileApp } from './mobile.ts';
 import { apnsSender, loadApnsKey } from './push.ts';
 import { researchOutcomes, startOutcomeReview } from './intelligence-outcomes.ts';
 import { startNotifier } from './push-policy.ts';
+import { researchReview } from './research-review.ts';
 
 const token = readCoreToken();
+const researchDb = process.env.EMPIRE_RESEARCH_DB ?? '.dev/research.sqlite3';
 const actionDestinations = (process.env.EMPIRE_ACTION_DESTINATIONS ?? '').split(/\s+/).filter(Boolean);
 const pool = new Pool({ ...databaseConfig(), max: 5 });
 const app = buildApp(pool, token, true, actionDestinations);
@@ -14,7 +16,9 @@ const app = buildApp(pool, token, true, actionDestinations);
 const push = process.env.EMPIRE_MOBILE_ENABLED === '1' && process.env.EMPIRE_PUSH_ENABLED === '1'
   ? apnsSender(loadApnsKey(process.env.EMPIRE_APNS_DIRECTORY)) : undefined;
 const mobile = process.env.EMPIRE_MOBILE_ENABLED === '1'
-  ? buildMobileApp(app, pool, { logging: true, destinations: actionDestinations, push }) : undefined;
+  ? buildMobileApp(app, pool, {
+    logging: true, destinations: actionDestinations, push, research: researchReview(researchDb),
+  }) : undefined;
 
 let stopNotifier: (() => void) | undefined;
 let stopOutcomeReview: (() => void) | undefined;
@@ -46,7 +50,7 @@ try {
   if (push) stopNotifier = startNotifier(pool, push, (fields) => app.log.info(fields, 'Push policy'));
   // Verified outcomes feed the automatic drift review; drift opens an Action Center item (IG07).
   stopOutcomeReview = startOutcomeReview(pool,
-    { research: researchOutcomes(process.env.EMPIRE_RESEARCH_DB ?? '.dev/research.sqlite3') },
+    { research: researchOutcomes(researchDb) },
     (fields) => app.log.info(fields, 'Gateway outcome review'));
 } catch (error) {
   await close();

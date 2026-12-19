@@ -11,6 +11,8 @@ import { dashboardFrom, liveLifeFrom, parseSnapshot, serializeSnapshot } from '.
 import type { SavedSnapshot } from './core-snapshot';
 import { liveLedgerFrom, liveTreasuryFrom } from './core-finance';
 import { liveIntelligenceFrom } from './core-intelligence';
+import { liveResearchFrom, reviewErrors } from './core-research';
+import type { LiveResearch, ResearchItem } from './core-research';
 
 type Session = { origin: string; token: string; expires_at: string; approvals: boolean };
 type SignResult = { status: 'signed'; signature: string } |
@@ -119,6 +121,9 @@ export function useMobileCore() {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(true);
   const [actions, setActions] = useState<ActionList>();
+  // Research items to review (IG08) are read live only and never saved in the offline snapshot.
+  const [research, setResearch] = useState<LiveResearch>();
+  const [reviewMessage, setReviewMessage] = useState('');
   const [decisionMessage, setDecisionMessage] = useState('');
   const [push, setPush] = useState<PushStatus>();
   const pushRegistered = useRef<string | undefined>(undefined);
@@ -160,6 +165,7 @@ export function useMobileCore() {
     setExpiresAt(undefined);
     setFresh(false);
     setActions(undefined);
+    setResearch(undefined);
     setPush(undefined);
     await SecureStore.deleteItemAsync(key, keychainOptions);
   }, []);
@@ -208,6 +214,7 @@ export function useMobileCore() {
     }
     let dashboard;
     let list: ActionList | undefined;
+    let queue: LiveResearch | undefined;
     const parts: Pick<SavedSnapshot, 'life' | 'ledger' | 'treasury' | 'intelligence'> = {};
     try {
       dashboard = dashboardFrom(await request(current.origin, 'dashboard', 'GET', lifetime.signal, { token: current.token }));
@@ -215,6 +222,11 @@ export function useMobileCore() {
         list = actionsFrom(await request(current.origin, 'actions', 'GET', lifetime.signal, { token: current.token }));
       } catch (error) {
         // The registry view stays usable when only the action list fails.
+        if (error instanceof SessionRejected) throw error;
+      }
+      try {
+        queue = liveResearchFrom(await request(current.origin, 'research', 'GET', lifetime.signal, { token: current.token }));
+      } catch (error) {
         if (error instanceof SessionRejected) throw error;
       }
       const optional = [['life', liveLifeFrom], ['ledger', liveLedgerFrom], ['treasury', liveTreasuryFrom],
@@ -244,6 +256,7 @@ export function useMobileCore() {
     latest.current = { life: next.life, ledger: next.ledger, treasury: next.treasury, intelligence: next.intelligence };
     setSnapshot(next);
     setActions(list);
+    setResearch(queue);
     setUnreachable(false);
     setFresh(true);
     try {
@@ -433,11 +446,33 @@ export function useMobileCore() {
     }, 'Could not send the decision. Check the private connection; nothing is recorded unless Core confirms it.');
   }
 
+  function reviewResearch(item: ResearchItem, relevant: boolean) {
+    setReviewMessage('');
+    return run(async () => {
+      const current = session.current;
+      if (!current || networkRef.current || !fresh) {
+        setReviewMessage('Reviews need a live Core connection.');
+        return;
+      }
+      try {
+        await request(current.origin, 'research/reviews', 'POST', lifetime.signal, { token: current.token,
+          body: { run_id: item.run_id, item_id: item.item_id, relevant } });
+      } catch (error) {
+        if (!(error instanceof CoreRefused)) throw error;
+        setReviewMessage(reviewErrors[error.code] ?? 'Core did not accept this review.');
+        if (session.current === current) await read(current).catch(() => undefined);
+        return;
+      }
+      setReviewMessage(relevant ? 'Recorded as relevant.' : 'Recorded as not relevant.');
+      if (session.current === current) await read(current).catch(() => undefined);
+    }, 'Could not send the review. Check the private connection; nothing is recorded unless Core confirms it.');
+  }
+
   const status: 'offline' | 'live' | 'saved' = offline || unreachable ? 'offline' : fresh ? 'live' : 'saved';
   return {
     dashboard: snapshot?.dashboard, life: snapshot?.life, ledger: snapshot?.ledger, treasury: snapshot?.treasury,
     intelligence: snapshot?.intelligence, push, status, expiresAt, busy, message, storageMessage,
-    connect, disconnect, refresh, offline, actions, decide, decisionMessage,
+    connect, disconnect, refresh, offline, actions, decide, decisionMessage, research, reviewResearch, reviewMessage,
     approvals: session.current?.approvals ?? false,
     removeSnapshot: () => run(clearSnapshot, 'Could not clear the saved Core snapshot.'),
   };

@@ -22,6 +22,17 @@ tasks:
     acceptance: ["Trigger drift with a fixture and demonstrate shadow evaluation and rollback."]
     evidence: ["tasks/IG07.md"]
     commit_ref: "c5d44f4a27b34910d2c513a885852426dd1f910f"
+  - id: IG08
+    epic: "P02A"
+    title: "Review research filter results on the phone"
+    depends_on: ["IG07", "P04-01", "P09-02"]
+    risk: "local"
+    estimated_hours: 5
+    status: "running"
+    spec: "docs/plan/p02a-intelligence-gateway.md"
+    acceptance: ["On the phone, review triaged research items blind to the filter's decision, including filtered-out items; each review is recorded in the research store and collected by Core as a verified outcome."]
+    evidence: ["tasks/IG08.md"]
+    commit_ref: null
   - id: P07-01
     epic: "P07"
     title: "Inspect investment contracts"

@@ -10,7 +10,9 @@ from unittest.mock import patch
 
 from store import claim_report, open_store
 from test_store import sample
-from triage import SCHEMA, create_run, enqueue, review_item, reviewed_outcomes, run_report, triage_run
+from triage import (
+    SCHEMA, create_run, enqueue, outcome_key, review_item, review_queue, reviewed_outcomes, run_report, triage_run,
+)
 
 
 def packet(**source_fields):
@@ -111,6 +113,33 @@ class ResearchTriageTest(unittest.TestCase):
         self.assertEqual([(o["decision"], o["verified"], o["model_version"])
                           for o in reviewed_outcomes(self.db)["outcomes"]], [(None, "irrelevant", "1")])
 
+    def test_review_queue_is_blind_mixed_and_shrinks_as_items_are_reviewed(self):
+        shortlisted = enqueue(self.db, self.run_id, packet(text="A toolkit for desks."))
+        filtered = enqueue(self.db, self.run_id, packet(text="Nothing about the topic."))
+        queued = enqueue(self.db, self.run_id, packet(url="https://evidence.example/later"))
+        triage_run(self.db, self.run_id)
+        # An item enqueued after triage is not ready for review.
+        with self.db:
+            self.db.execute("UPDATE research_queue SET state = 'queued', advisory = NULL WHERE item_id = ?",
+                            (queued["item_id"],))
+        result = review_queue(self.db)
+        self.assertEqual((result["pending"], result["reviewed"]), (2, 0))
+        ids = [item["item_id"] for item in result["items"]]
+        self.assertEqual(set(ids), {shortlisted["item_id"], filtered["item_id"]})
+        self.assertEqual(ids, sorted(ids, key=lambda item_id: outcome_key(self.run_id, item_id)))
+        item = result["items"][0]
+        self.assertEqual(set(item), {"run_id", "item_id", "topic_terms", "title", "url", "published_on",
+                                     "retrieved_on", "kind", "text", "claim"})
+        self.assertEqual(item["topic_terms"], ["toolkit", "verktyg"])
+        text = json.dumps(result)
+        for decision in ("shortlisted", "filtered", "matched_terms", "advisory", "decision"):
+            self.assertNotIn(decision, text)
+
+        review_item(self.db, self.run_id, {"item_id": filtered["item_id"], "relevant": True, "notes": "Missed."})
+        result = review_queue(self.db, limit=1)
+        self.assertEqual((result["pending"], result["reviewed"]), (1, 1))
+        self.assertEqual([item["item_id"] for item in result["items"]], [shortlisted["item_id"]])
+
     def test_worker_failure_is_retryable(self):
         queued = enqueue(self.db, self.run_id, packet())
         failure = subprocess.TimeoutExpired(cmd="local worker", timeout=5)
@@ -128,6 +157,8 @@ class ResearchTriageTest(unittest.TestCase):
         self.assertEqual(json.loads(enqueue_result.stdout)["state"], "queued")
         result = subprocess.run([*command, "triage", self.run_id], text=True, capture_output=True, check=True)
         self.assertEqual(json.loads(result.stdout)["items"][0]["state"], "filtered")
+        result = subprocess.run([*command, "review-queue"], text=True, capture_output=True, check=True)
+        self.assertEqual(json.loads(result.stdout)["pending"], 1)
 
 
 if __name__ == "__main__":

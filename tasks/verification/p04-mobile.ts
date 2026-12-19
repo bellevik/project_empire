@@ -10,6 +10,7 @@ import { migrate } from '../../packages/core/migrate.ts';
 import { approvalMessage, buildMobileApp } from '../../packages/core/mobile.ts';
 import { createCoreClient } from '../../packages/project-sdk/client.ts';
 import { apnsSender, loadApnsKey } from '../../packages/core/push.ts';
+import { researchReview } from '../../packages/core/research-review.ts';
 
 const flags = process.argv.slice(2);
 const cellular = flags.includes('--cellular');
@@ -52,7 +53,9 @@ const pool = new Pool(config);
 const core = buildApp(pool, token, cellular);
 // Read the APNs key before anything starts, so a missing key fails early.
 const push = withPush ? apnsSender(loadApnsKey(process.env.EMPIRE_APNS_DIRECTORY)) : undefined;
-const mobile = buildMobileApp(core, pool, { logging: cellular, push });
+// A synthetic research store inside the drill directory, so phone reviews never reach the owner's store (IG08).
+const researchStore = join(scratch, 'research.sqlite3');
+const mobile = buildMobileApp(core, pool, { logging: cellular, push, research: researchReview(researchStore) });
 const minutesFromNow = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
 try {
   await writeFile(join(scratch, 'core-token'), token + '\n', { mode: 0o600 });
@@ -185,6 +188,18 @@ try {
       ready.push(await propose(title, 25, amount));
     }
     console.log('Three synthetic actions are ready for the phone check.');
+    const research = (args: string[], input?: object) => execFileSync('python3', ['-E', '-s', '-B',
+      'packages/research/cli.py', '--db', researchStore, ...args], { input: input ? JSON.stringify(input) : '', timeout: 30_000 });
+    research(['run-create'], { run_id: 'drill', topic_terms: ['desk toolkit'], max_items: 4 });
+    for (const [n, text] of [[1, 'Synthetic: a desk toolkit for small offices.'], [2, 'Synthetic: tools for desks, worded differently.'],
+      [3, 'Synthetic: a recipe for bread.']] as const) {
+      research(['enqueue', 'drill'], { cost_sek_minor: 0, evidence: {
+        source: { url: `https://evidence.example/drill/${n}`, title: `Synthetic research finding ${n}`,
+          retrieved_on: '2026-12-19', published_on: null, terms_status: 'unknown', kind: 'summary', text },
+        claim: 'Synthetic claim for the phone review check.', stance: 'supports', confidence: 'medium' } });
+    }
+    research(['triage', 'drill']);
+    console.log('Three synthetic research items are ready under Discover.');
     if (push) {
       const target = ready[1];
       console.log(`Test push target: "${target.title}". After pairing and allowing notifications, send it with`);
@@ -241,6 +256,14 @@ try {
     console.log('Phone decisions recorded by Core:');
     for (const row of phone) console.log(`${row.created_at.toISOString()} ${row.action} ${row.provenance} ${row.title}`);
     if (!phone.length) console.log('None.');
+    const reviews = JSON.parse(execFileSync('python3', ['-E', '-s', '-B', 'packages/research/cli.py', '--db', researchStore,
+      'run-show', 'drill'], { timeout: 30_000 }).toString()).items as { evidence: { source: { title: string } };
+      state: string; review: { relevant: boolean } | null }[];
+    console.log('Phone research reviews (filter decision → owner answer):');
+    for (const item of reviews.filter(({ review }) => review)) {
+      console.log(`${item.evidence.source.title}: ${item.state} → ${item.review!.relevant ? 'relevant' : 'not relevant'}`);
+    }
+    if (!reviews.some(({ review }) => review)) console.log('None.');
     if (push) {
       const { rows: deliveries } = await pool.query<{ requested_at: Date; outcome: string; apns_status: number | null;
         apns_reason: string | null; title: string }>(`

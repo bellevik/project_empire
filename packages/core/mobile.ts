@@ -12,6 +12,8 @@ import { readMobileLedger } from './ledger-report.ts';
 import { readProgression } from './life.ts';
 import { deviceTokenFormat, forgetDevice, pushAction, registerDevice } from './push.ts';
 import type { PushSender } from './push.ts';
+import { researchReviewSchema } from './research-review.ts';
+import type { ResearchReview } from './research-review.ts';
 import { readMobileTreasury } from './treasury.ts';
 
 const pairingLifetime = 5 * 60_000;
@@ -69,11 +71,13 @@ export type MobileOptions = {
   intelligence?: (pool: Pool) => Promise<unknown>;
   /** The APNs sender, when Core was started with push enabled. */
   push?: PushSender;
+  /** The research store's blind review queue (IG08). Without one the phone sees no research to review. */
+  research?: ResearchReview;
 };
 
 export function buildMobileApp(operator: FastifyInstance, pool: Pool, {
   now = Date.now, logging = false, destinations = [], progression = readProgression, push,
-  ledger = readMobileLedger, treasury = readMobileTreasury, intelligence = readIntelligence,
+  ledger = readMobileLedger, treasury = readMobileTreasury, intelligence = readIntelligence, research,
 }: MobileOptions = {}) {
   const allowed = actionDestinations(destinations);
   const app = Fastify({
@@ -204,6 +208,28 @@ export function buildMobileApp(operator: FastifyInstance, pool: Pool, {
       return { captured_at: new Date(now()).toISOString(), [field]: view };
     });
   }
+
+  // Research filter review, approved by the owner on 19 December 2026 (IG08). The phone sees unreviewed items
+  // without the filter's decision and answers relevant or not; each answer becomes a verified gateway outcome.
+  app.get('/v1/mobile/research', { exposeHeadRoute: false }, async (request, reply) => {
+    const lease = authorizedSession(request);
+    if (!lease) return unauthorized(reply);
+    const queue = research ? await research.queue() : { available: false, pending: 0, reviewed: 0, items: [] };
+    if (!current(lease)) return unauthorized(reply);
+    return { captured_at: new Date(now()).toISOString(), research: queue };
+  });
+  app.post<{ Body: { run_id: string; item_id: string; relevant: boolean } }>('/v1/mobile/research/reviews', {
+    schema: { body: researchReviewSchema },
+  }, async (request, reply) => {
+    const lease = authorizedSession(request);
+    if (!lease) return unauthorized(reply);
+    const result = research ? await research.review(request.body) : 'not_found';
+    request.log.info({ result }, 'Mobile research review');
+    if (result === 'not_found') return reply.code(404).send({ error: 'research_item_not_found' });
+    if (result === 'conflict') return reply.code(409).send({ error: 'research_review_conflict' });
+    // The review stands even if the session expired meanwhile; the phone learns that on its next request.
+    return reply.code(201).send({ recorded: true });
+  });
 
   app.get('/v1/mobile/actions', { exposeHeadRoute: false }, async (request, reply) => {
     const lease = authorizedSession(request);

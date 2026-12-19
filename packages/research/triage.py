@@ -225,7 +225,7 @@ def reviewed_outcomes(db):
         advisory = json.loads(row["advisory"]) if row["advisory"] else {}
         decided = row["state"] in ("shortlisted", "filtered")
         outcomes.append({
-            "key": hashlib.sha256(f"{row['run_id']}\n{row['item_id']}".encode()).hexdigest(),
+            "key": outcome_key(row["run_id"], row["item_id"]),
             "task_type": "research.relevance",
             "model_version": advisory.get("model_version") or LEGACY_MODEL_VERSION,
             # Items left for review are the gateway abstaining.
@@ -233,6 +233,40 @@ def reviewed_outcomes(db):
             "verified": "relevant" if row["relevant"] else "irrelevant",
         })
     return {"source": "research_filter_review", "outcomes": outcomes}
+
+
+REVIEW_QUEUE_LIMIT = 20
+PHONE_REVIEW_NOTES = "Reviewed on the phone"
+
+
+def outcome_key(run_id, item_id):
+    return hashlib.sha256(f"{run_id}\n{item_id}".encode()).hexdigest()
+
+
+def review_queue(db, limit=REVIEW_QUEUE_LIMIT):
+    """Triaged items that have no review yet, for a blind review on the phone. The filter's decision and matched
+    terms are left out so they cannot anchor the answer, and items are ordered by their outcome key so shortlisted,
+    filtered-out and undecided items mix instead of the shortlist coming first."""
+    rows = db.execute("""
+        SELECT queue.run_id, queue.item_id, queue.evidence, run.topic_terms
+        FROM research_queue AS queue
+        JOIN research_runs AS run ON run.id = queue.run_id
+        LEFT JOIN research_filter_reviews AS review USING (run_id, item_id)
+        WHERE queue.state != 'queued' AND review.item_id IS NULL
+    """).fetchall()
+    rows.sort(key=lambda row: outcome_key(row["run_id"], row["item_id"]))
+    reviewed = db.execute("SELECT count(*) FROM research_filter_reviews").fetchone()[0]
+    items = []
+    for row in rows[:limit]:
+        evidence = json.loads(row["evidence"])
+        source = evidence["source"]
+        items.append({
+            "run_id": row["run_id"], "item_id": row["item_id"], "topic_terms": json.loads(row["topic_terms"]),
+            "title": source["title"], "url": source["url"], "published_on": source["published_on"],
+            "retrieved_on": source["retrieved_on"], "kind": source["kind"], "text": source["text"],
+            "claim": evidence["claim"],
+        })
+    return {"pending": len(rows), "reviewed": reviewed, "items": items}
 
 
 def run_report(db, run_id):
