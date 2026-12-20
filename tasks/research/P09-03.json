@@ -1,0 +1,342 @@
+[
+  {
+    "direction": "A",
+    "evidence": {
+      "source": {
+        "url": "https://news.ycombinator.com/item?id=44019193",
+        "title": "Ask HN: Do people actually pay for small web tools?",
+        "retrieved_on": "2026-12-20",
+        "published_on": "2025-05-20",
+        "terms_status": "unknown",
+        "kind": "summary",
+        "text": "Hacker News Ask HN thread (58 points, 68 comments) asking whether people pay about $5/month for small single-purpose web tools, especially AI tools with inference costs. Replies say individuals rarely pay for small personal tools while companies will if staff time is saved, though procurement is slow. Many call $5/month a poor price point and prefer one-time purchases (often $15-25), annual plans or per-use pricing, citing subscription fatigue. One builder reports 150+ subscribers at $6-10/month or $60-85/year. Others note payment-processing minimums make very low prices hard, and that free and AI-built alternatives compete."
+      },
+      "claim": "Buyers of small developer tools resist low monthly subscriptions but will pay one-time or annual prices, and businesses pay more readily than individuals.",
+      "stance": "supports",
+      "confidence": "medium"
+    }
+  },
+  {
+    "direction": "A",
+    "evidence": {
+      "source": {
+        "url": "https://dev.to/solobillions/i-analyzed-146k-gumroad-products-heres-what-actually-makes-money-5e8i",
+        "title": "I Analyzed 146K Gumroad Products. Here's What Actually Makes Money.",
+        "retrieved_on": "2026-12-20",
+        "published_on": null,
+        "terms_status": "unknown",
+        "kind": "summary",
+        "text": "DEV Community article summarising a third-party analysis of 146,271 Gumroad products in 18 categories. Software Development leads with about $65.8M total revenue (about $60,814 average per product, an average likely skewed by top sellers). It reports that boilerplates and starter kits have almost no sales because thousands are free on GitHub, generic guides gained little traction, and tools compete with free alternatives and carry support expectations. One creator launched 50+ products and only 8 earned significant revenue. Every top seller is priced above $20, with $30-50 described as the sweet spot for downloads."
+      },
+      "claim": "Generic developer boilerplates and starter kits sell poorly on Gumroad because free alternatives exist, while specific products priced above $20 do better.",
+      "stance": "supports",
+      "confidence": "medium"
+    }
+  },
+  {
+    "direction": "A",
+    "evidence": {
+      "source": {
+        "url": "https://news.ycombinator.com/item?id=48045237",
+        "title": "Ask HN: What do you still do manually in 2026 that should be automated?",
+        "retrieved_on": "2026-12-20",
+        "published_on": null,
+        "terms_status": "unknown",
+        "kind": "summary",
+        "text": "Hacker News Ask HN thread (20 points, 34 comments; page shows only a relative age of about 7 months) asking which manual tasks people would pay $10-20/month to automate if it just worked. Replies list retrieving answers from personal notes, formatting Google Sheets for client work, job alerts after Upwork removed its RSS feed, merging sources into a decision, trip planning, test writing, file sorting and SVG drawing. One commenter says existing workflow tools break or need more setup than the task. Another argues a business built on $20 problems is hard to sustain because reaching and retaining 1,000 customers is costly."
+      },
+      "claim": "Developers name many small recurring chores they would automate, but commenters doubt that $10-20 problems support a sustainable business.",
+      "stance": "supports",
+      "confidence": "low"
+    }
+  },
+  {
+    "direction": "A",
+    "evidence": {
+      "source": {
+        "url": "https://gumroad.com/pricing",
+        "title": "Gumroad pricing: 10% + 50¢ direct, 30% via Discover",
+        "retrieved_on": "2026-12-20",
+        "published_on": null,
+        "terms_status": "unknown",
+        "kind": "summary",
+        "text": "Gumroad's official pricing page. Direct sales through a creator's profile or links cost 10% plus $0.50 per transaction; sales to new customers found via the Gumroad Discover marketplace cost 30%. There is no monthly fee. Since 1 January 2025 Gumroad collects and remits sales tax worldwide as merchant of record, so creators do not manage tax settings. Payouts go by direct deposit or PayPal depending on country. The page does not break out card processing separately; other help pages and third parties state processing is charged on top, which matters for low-priced products where the $0.50 flat fee is a large share."
+      },
+      "claim": "Selling small digital products on Gumroad costs 10% plus $0.50 per direct sale and 30% via its marketplace, which weighs heavily on low price points.",
+      "stance": "supports",
+      "confidence": "high"
+    }
+  },
+  {
+    "direction": "A",
+    "evidence": {
+      "source": {
+        "url": "https://news.ycombinator.com/item?id=46307973",
+        "title": "Ask HN: Those making $500/month on side projects in 2025 – Show and tell",
+        "retrieved_on": "2026-12-20",
+        "published_on": "2025-12-18",
+        "terms_status": "unknown",
+        "kind": "summary",
+        "text": "Large Hacker News thread (485 points, 560 comments) where builders report side projects earning around $500/month or more. Examples include a one-time-payment online fax service grossing over EUR 500/month from search traffic, a Chrome extension whose premium tier passed $500/month with 100,000+ users, a macOS file-deduplication app at about $5.99/year or $16.99 lifetime with 100+ payers, a desktop database client passing $1k MRR a month after launch, and a $5 desktop video library app at $300-500/month. Posters repeatedly say distribution, not building, is the main constraint, with growth from SEO, word of mouth and community posts."
+      },
+      "claim": "Small single-purpose utilities can reach a few hundred to a thousand dollars a month, mainly with one-time pricing and organic search, with distribution as the main limit.",
+      "stance": "supports",
+      "confidence": "medium"
+    }
+  },
+  {
+    "direction": "A",
+    "evidence": {
+      "source": {
+        "url": "https://docs.opensaas.sh/blog/2025-05-21-saas-cost-marketing-breakdown/",
+        "title": "Here's my SaaS Cost, Profit, and Marketing Breakdown",
+        "retrieved_on": "2026-12-20",
+        "published_on": "2025-05-21",
+        "terms_status": "unknown",
+        "kind": "summary",
+        "text": "First-hand breakdown from the developer of CoverLetterGPT, an open-source GPT wrapper that writes cover letters from a CV and job description, built in about a week on the Open SaaS template and launched in August 2023. It reports about $550 MRR from roughly 100 users, total net revenue of $9,912 after Stripe fees and about $9,567 profit. Costs are small: Railway hosting about $12/month, OpenAI about $3/month, a domain about $12/year, Stripe fees about $45/month. No paid ads were used; traffic came from SEO, Product Hunt, Reddit, Indie Hackers and social posting, with Reddit noted as high-return but ban-prone."
+      },
+      "claim": "A tiny AI-wrapper SaaS can earn about $550/month with near-zero running costs, but revenue stays modest and depends on organic marketing.",
+      "stance": "supports",
+      "confidence": "medium"
+    }
+  },
+  {
+    "direction": "A",
+    "evidence": {
+      "source": {
+        "url": "https://dev.to/0x1da49/how-developers-are-making-money-on-gumroad-in-the-ai-era-dj",
+        "title": "How Developers Are Making Money on Gumroad in the AI Era",
+        "retrieved_on": "2026-12-20",
+        "published_on": null,
+        "terms_status": "unknown",
+        "kind": "summary",
+        "text": "DEV Community opinion piece (dated April 25, no year shown) on what developer products sell on Gumroad. Citing a third-party analysis, it names software and dev tools as the top revenue category (about $65.8M). It lists Chrome extensions, CLI tools, automation scripts, niche AI wrappers and UI or Notion templates as typical products. It says generic AI prompt packs and basic PDFs no longer sell, while tools and workflow automations do, and stresses that Gumroad gives no distribution, so sellers must bring their own traffic. The author promotes his own product and does not verify the statistics."
+      },
+      "claim": "Low-effort AI prompt packs and basic PDFs have stopped selling to developers, and Gumroad sellers must bring their own traffic.",
+      "stance": "supports",
+      "confidence": "low"
+    }
+  },
+  {
+    "direction": "B",
+    "evidence": {
+      "source": {
+        "url": "https://rikatillsammans.se/forum/t/45-prishojning-pa-fortnox-bokforingsprogram-alternativ/120768",
+        "title": "45% prishöjning på Fortnox bokföringsprogram - alternativ?",
+        "retrieved_on": "2026-12-20",
+        "published_on": "2026-04-08",
+        "terms_status": "unknown",
+        "kind": "summary",
+        "text": "Swedish personal-finance forum thread. The opening post reports Fortnox raised its price for users who want only bookkeeping by 45% by bundling unwanted features, to 217 SEK plus 99 SEK per month excluding VAT. Replies note Spiris added a 3.50 SEK fee per automatically interpreted supplier invoice from September 2025, on a 199 SEK/month base. Suggested cheaper alternatives include Bokföring Online (300 SEK/year basic, 700 SEK/year with invoicing and VAT reporting), Mineko, Minibok and the open-source Fribok. Some discuss building a minimal system but note the archiving rules, and one accountant suggests outsourcing for firms with few receipts."
+      },
+      "claim": "Swedish micro-businesses that need only basic bookkeeping are actively looking for cheaper alternatives after Fortnox and Spiris price increases.",
+      "stance": "supports",
+      "confidence": "medium"
+    }
+  },
+  {
+    "direction": "B",
+    "evidence": {
+      "source": {
+        "url": "https://efn.se/ny-kritikstorm-mot-fortnox-kanner-mig-sarad",
+        "title": "Ny kritikstorm mot Fortnox: ”Känner mig sårad”",
+        "retrieved_on": "2026-12-20",
+        "published_on": "2026-12-01",
+        "terms_status": "unknown",
+        "kind": "summary",
+        "text": "EFN news article on renewed anger after Fortnox sent out new price lists. Critics say prices have risen repeatedly, about twice a year, since the buyout by EQT and partners, and that some services could roughly double. Users object to new mandatory services: to keep access to subscriptions they already pay for, they must buy an extra access service. One accounting professional estimates annual costs rising from about 6,000 to 58,000 SEK. A Facebook group of about 12,000 members voices dissatisfaction, and users report login problems, two-hour support waits and six-day email replies. Fortnox did not respond."
+      },
+      "claim": "Fortnox users, including small firms and accounting bureaus, report steep repeated price rises and mandatory add-ons in 2026, creating switching interest.",
+      "stance": "supports",
+      "confidence": "medium"
+    }
+  },
+  {
+    "direction": "B",
+    "evidence": {
+      "source": {
+        "url": "https://skatteverket.se/momsbefrielse",
+        "title": "I vissa fall behöver du inte registrera ditt företag för moms",
+        "retrieved_on": "2026-12-20",
+        "published_on": null,
+        "terms_status": "unknown",
+        "kind": "summary",
+        "text": "Official Skatteverket page on the small-business VAT exemption. A business with a Swedish seat does not need to register for VAT if taxable turnover (excluding VAT) is at most 120,000 SEK in the current calendar year and did not exceed 120,000 SEK in either of the two previous years. The exemption applies automatically; a VAT-registered business can apply to leave via verksamt.se or form SKV 4639, effective no earlier than Skatteverket's decision. When turnover passes the limit, the exemption ends, VAT must be charged from the sale that crosses it, and the business must register. The page shows an example from 1 January 2025."
+      },
+      "claim": "Swedish micro-businesses under 120,000 SEK turnover can skip VAT but must track turnover continuously, since crossing the limit mid-year triggers VAT from that sale.",
+      "stance": "supports",
+      "confidence": "high"
+    }
+  },
+  {
+    "direction": "B",
+    "evidence": {
+      "source": {
+        "url": "https://www.bokio.se/blogg/swish-foretag-kostnad/",
+        "title": "Vad kostar Swish Företag? Vi går igenom alla kostnader hos olika banker",
+        "retrieved_on": "2026-12-20",
+        "published_on": "2026-11-25",
+        "terms_status": "unknown",
+        "kind": "summary",
+        "text": "Bokio blog comparison (last updated 25 November 2026) of Swish for business fees by bank. Monthly fees run about 33-60 SEK and per-payment fees 1-2.50 SEK: Swedbank 39 SEK and 1.50 SEK with a business package (2 SEK without), Handelsbanken 49 SEK and 1.95 SEK, Nordea 60 SEK billed yearly plus 2 SEK and a 500 SEK setup fee, SEB 40 SEK and 2.50 SEK, Länsförsäkringar about 33 SEK with 1-2.50 SEK by amount, Svea and Bokio 49 SEK and 2 SEK. Swish for business is an add-on to a business account and suits in-person payments by number or QR code; webshops need the separate Swish Handel product."
+      },
+      "claim": "Accepting Swish as a Swedish small business costs a monthly fee plus about 1-2.50 SEK per payment, with terms that differ by bank.",
+      "stance": "supports",
+      "confidence": "medium"
+    }
+  },
+  {
+    "direction": "B",
+    "evidence": {
+      "source": {
+        "url": "https://bjornlunden.com/se/bjornkoll/blogg/slopat-arkiveringskrav-for-papperskvitton/",
+        "title": "Slopat arkiveringskrav för papperskvitton mm",
+        "retrieved_on": "2026-12-20",
+        "published_on": "2024-06-05",
+        "terms_status": "unknown",
+        "kind": "summary",
+        "text": "Björn Lundén blog post on the change to Bokföringslagen archiving rules. From 1 July 2024, accounting records such as paper receipts and invoices no longer need to be kept in original form once digitised, provided the transfer carries no risk the information is altered or lost; previously originals had to be kept for three years after digitising. Records must still be kept until the end of the seventh year after the calendar year in which the financial year ended. The post advises storing the digital copy securely, for example in the cloud, rather than only on a phone."
+      },
+      "claim": "Since July 2024 Swedish businesses may discard digitised paper receipts but must keep secure, unalterable digital copies for about seven years.",
+      "stance": "supports",
+      "confidence": "high"
+    }
+  },
+  {
+    "direction": "B",
+    "evidence": {
+      "source": {
+        "url": "https://skatteverket.se/foretag/inkomstdeklaration/deklareraenskildnaringsverksamhet",
+        "title": "Deklarera enskild näringsverksamhet | Skatteverket",
+        "retrieved_on": "2026-12-20",
+        "published_on": null,
+        "terms_status": "unknown",
+        "kind": "summary",
+        "text": "Official Skatteverket guide for sole traders (enskild firma). The business result is reported on the NE form (NE-bilaga) with the income tax return, due 3 May 2027 for the current cycle, with extensions to 31 May via Mina sidor. The owner must prepare and sign an annual closing (årsbokslut), keep it seven years, reconcile egenavgifter against any standard deduction, and split interest between private and business. The page notes the simplified annual-closing e-service is closed, leaving bookkeeping software or paper form SKV 2150. Data can be entered directly or imported as an SRU file from software."
+      },
+      "claim": "Sole traders in Sweden must produce a signed year-end closing and NE form themselves, and Skatteverket's simplified closing e-service is no longer available.",
+      "stance": "supports",
+      "confidence": "high"
+    }
+  },
+  {
+    "direction": "B",
+    "evidence": {
+      "source": {
+        "url": "https://www.bokio.se/priser/",
+        "title": "Priser för Bokios tjänster | Bokio",
+        "retrieved_on": "2026-12-20",
+        "published_on": null,
+        "terms_status": "unknown",
+        "kind": "summary",
+        "text": "Bokio's official price page (2026). Plans: Basic 269 SEK/month (319 SEK if not paid yearly), Premium 359 SEK, Business 459 SEK and Plus 599 SEK per month, with yearly payment saving 600 SEK. Start-up guidance is free. Basic users pay 99 SEK per NE form from 2026 and 89 SEK/month for private API integrations; bookkeeping support costs 100 SEK per verification except on Plus. The annual report (årsredovisning) is not included and is sold through a partner integration at 1,795 SEK. The page does not state whether prices exclude VAT."
+      },
+      "claim": "Even the cheapest mainstream Swedish bookkeeping plan costs over 3,000 SEK a year plus per-item extras such as the NE form.",
+      "stance": "supports",
+      "confidence": "high"
+    }
+  },
+  {
+    "direction": "C",
+    "evidence": {
+      "source": {
+        "url": "https://www.digitaltrends.com/computing/etsy-sellers-are-quitting-as-ai-slop-floods-the-handmade-marketplace/",
+        "title": "Etsy sellers are quitting as AI slop floods the handmade marketplace",
+        "retrieved_on": "2026-12-20",
+        "published_on": "2026-09-25",
+        "terms_status": "unknown",
+        "kind": "summary",
+        "text": "Digital Trends article reporting that AI-generated listings are hurting visibility and sales for human sellers on Etsy. Reported figures include a pet-portrait seller's sales falling 30% in 2022 and 50% the next year, a UK illustrator's 98% drop in one year, and a knitwear designer's pattern sales down at least 50% in six months; in one informal poll, 70% of respondents said they no longer buy patterns on Etsy. Etsy has allowed disclosed AI products since 2024, but sellers say enforcement is rare. Etsy says it is improving removal. A new marketplace, Fybe, bans AI goods."
+      },
+      "claim": "Etsy pattern and print sellers report steep sales drops in 2026 as cheap AI-generated listings crowd search results.",
+      "stance": "supports",
+      "confidence": "medium"
+    }
+  },
+  {
+    "direction": "C",
+    "evidence": {
+      "source": {
+        "url": "https://craftindustryalliance.org/etsys-ai-problem",
+        "title": "Etsy's AI Problem",
+        "retrieved_on": "2026-12-20",
+        "published_on": "2024-06-11",
+        "terms_status": "unknown",
+        "kind": "summary",
+        "text": "Craft Industry Alliance article on generative AI listings on Etsy. Illustrators and designers selling downloadable art, printables and custom work report being undercut by sellers using generative AI. In one sample search for a crochet pattern, three of the top eight results were clearly AI-generated and lacked photos of finished items. At the time, selling AI designs did not break Etsy rules. Etsy removed four times as many listings for Handmade Policy violations in 2023 as in 2022. Amazon Handmade bans digital downloads entirely. The article notes AI works may have weak copyright protection."
+      },
+      "claim": "Digital downloads and printables on Etsy face price undercutting from AI-generated listings that platform rules did little to restrict.",
+      "stance": "supports",
+      "confidence": "medium"
+    }
+  },
+  {
+    "direction": "C",
+    "evidence": {
+      "source": {
+        "url": "https://dev.to/fermainpariz/how-to-make-money-selling-notion-templates-in-2026-realistic-guide-5g09",
+        "title": "How to Make Money Selling Notion Templates in 2026 (Realistic Guide)",
+        "retrieved_on": "2026-12-20",
+        "published_on": null,
+        "terms_status": "unknown",
+        "kind": "summary",
+        "text": "DEV Community guide (posted March 14, year implied as 2026) on selling Notion templates. It says Gumroad's template marketplace has thousands of sellers and cites Notion's 30+ million users. Suggested prices: simple templates EUR 5-15, multi-database systems EUR 15-49, bundles EUR 49-99. Its earnings estimates run from EUR 0-50 in month one to EUR 500-2,000 by month twelve, and its case study reports EUR 2,280 total from 120 sales of 6 templates in a year. It says a template without traffic earns nothing. Fees: Gumroad and Notion Marketplace 10%, Etsy $0.20 listing plus 6.5%. Figures are unsourced."
+      },
+      "claim": "Notion templates are a crowded market where a realistic first-year result is a few thousand euros at most, and listings without traffic earn nothing.",
+      "stance": "supports",
+      "confidence": "low"
+    }
+  },
+  {
+    "direction": "C",
+    "evidence": {
+      "source": {
+        "url": "https://www.change.org/p/teachers-pay-teachers-tpt-keep-premium-membership",
+        "title": "Teachers Pay Teachers (TPT): Keep Premium Membership!",
+        "retrieved_on": "2026-12-20",
+        "published_on": "2026-10-02",
+        "terms_status": "unknown",
+        "kind": "summary",
+        "text": "Change.org petition (302 signatures when read) by Teachers Pay Teachers sellers objecting to TPT replacing its Premium Seller tier with an Exclusive membership. The Exclusive tier pays 77.5% but requires eligible products to be sold only on TPT, blocking personal websites and other marketplaces. The petition calls the Basic payout too low for established sellers, proposes about 90% for exclusivity, and argues exclusivity should be an optional third tier. It warns sellers may pull products or launch independent storefronts, and that single-platform dependence exposes them to future fee changes."
+      },
+      "claim": "Printable worksheet sellers on TPT face lower payouts or exclusivity terms in late 2026, pushing some toward their own storefronts.",
+      "stance": "supports",
+      "confidence": "low"
+    }
+  },
+  {
+    "direction": "C",
+    "evidence": {
+      "source": {
+        "url": "https://itch.io/docs/creators/payments",
+        "title": "Accepting Payments and Getting Paid - itch.io",
+        "retrieved_on": "2026-12-20",
+        "published_on": null,
+        "terms_status": "unknown",
+        "kind": "summary",
+        "text": "Official itch.io creator documentation. Sellers of games and assets choose the platform's share from 0% to 100% (default 10%); payment processor fees of about $0.30 plus 2.9% are then deducted, so a $10 sale nets about $8.41. In direct mode the seller is merchant of record and handles VAT; in payouts mode itch.io collects VAT. Payouts need at least $5, become available after 7 days, and take typically 10-14 days of staff review. A one-time $3 tax verification fee applies, and non-US sellers face 30% US withholding unless a tax treaty and tax ID reduce it."
+      },
+      "claim": "Game asset sellers on itch.io keep most revenue under a seller-set split, but fixed processing fees, payout delays and US tax withholding reduce small sales.",
+      "stance": "supports",
+      "confidence": "high"
+    }
+  },
+  {
+    "direction": "C",
+    "evidence": {
+      "source": {
+        "url": "https://forum.obsidian.md/t/i-created-an-all-in-one-productivity-template-for-obsidian-task-management-gtd-para-goal-tracking-reviews-and-more/85792",
+        "title": "I created an all-in-one productivity template for Obsidian: Task Management, GTD, PARA, Goal Tracking, Reviews, and more",
+        "retrieved_on": "2026-12-20",
+        "published_on": "2024-07-23",
+        "terms_status": "unknown",
+        "kind": "summary",
+        "text": "Obsidian community forum thread announcing Obsibrain, a paid downloadable Obsidian vault with task management, GTD, PARA, goal tracking and reviews, built on Dataview, Templater and a custom plugin. It is sold as a one-time purchase with lifetime updates, a free demo and a 30-day refund; the price is not stated in the thread. The creator says it was modelled on all-in-one Notion templates after moving from Notion. Replies call it complete and ask for video walkthroughs and habit tracking. One user doubts templates stay useful over time, and another asks for free access in exchange for contributions."
+      },
+      "claim": "There is some demand for complete paid Obsidian systems similar to Notion templates, alongside user doubts and expectations of free access.",
+      "stance": "supports",
+      "confidence": "low"
+    }
+  }
+]

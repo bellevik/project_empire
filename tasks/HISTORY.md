@@ -8,6 +8,8 @@ IG04 and IG05 verified rules and defer and the three routine call sites. Both IG
 
 ## Verified checkpoints
 
+- [IG07](IG07.md#automatic-verified-outcomes-19-december-2026) automatic verified outcomes: research filter reviews export as hashed outcomes, Core collects them hourly and reviews drift weekly into the Action Center. `npm run check` passed on a disposable PostgreSQL 17 cluster (61 Node, eight worker, 16 research tests); 28 app tests passed; the cluster was removed. 0 SEK.
+
 - [IG07](IG07.md#action-center-and-push-19-december-2026) Action Center and push: a drift alert opens a Core-raised item that push sends, and a rollback or promotion closes it; the `Action` contract gains `source`. `npm run check` passed on a disposable PostgreSQL 17 cluster (60 Node, eight worker, 15 research tests); 28 app tests passed; the cluster was removed. 0 SEK.
 
 - [IG07](IG07.md#phone-19-december-2026) phone: drift alerts on Overview's System health panel and a Model reviews panel on Intelligence; snapshot version 5. 27 app tests, the app type check and an iOS bundle export passed; no simulator or signed build. 0 SEK.
