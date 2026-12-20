@@ -15,9 +15,12 @@ import { researchReview } from '../../packages/core/research-review.ts';
 const flags = process.argv.slice(2);
 const cellular = flags.includes('--cellular');
 const withPush = flags.includes('--push');
-if (flags.some((flag) => flag !== '--cellular' && flag !== '--push') || new Set(flags).size !== flags.length ||
-    (withPush && !cellular)) {
-  throw new Error('Usage: node tasks/verification/p04-mobile.ts [--cellular [--push]]');
+// --owner-research=RUN serves the owner's research store instead of synthetic findings, so phone reviews are real (P09-03).
+const ownerRun = flags.find((flag) => flag.startsWith('--owner-research='))?.slice('--owner-research='.length);
+if (flags.some((flag) => flag !== '--cellular' && flag !== '--push' && !flag.startsWith('--owner-research=')) ||
+    new Set(flags).size !== flags.length || (withPush && !cellular) ||
+    (ownerRun !== undefined && (!cellular || !/^[a-z0-9][a-z0-9-]{0,63}$/.test(ownerRun)))) {
+  throw new Error('Usage: node tasks/verification/p04-mobile.ts [--cellular [--push] [--owner-research=RUN]]');
 }
 const postgres = '/opt/homebrew/opt/postgresql@17/bin';
 const tailscale = '/opt/homebrew/opt/tailscale/bin/tailscale';
@@ -53,8 +56,10 @@ const pool = new Pool(config);
 const core = buildApp(pool, token, cellular);
 // Read the APNs key before anything starts, so a missing key fails early.
 const push = withPush ? apnsSender(loadApnsKey(process.env.EMPIRE_APNS_DIRECTORY)) : undefined;
-// A synthetic research store inside the drill directory, so phone reviews never reach the owner's store (IG08).
-const researchStore = join(scratch, 'research.sqlite3');
+// A synthetic research store inside the drill directory, so phone reviews never reach the owner's store (IG08),
+// unless the owner asks for their own store with --owner-research.
+const researchStore = ownerRun ? (process.env.EMPIRE_RESEARCH_DB ?? '.dev/research.sqlite3') : join(scratch, 'research.sqlite3');
+const researchRun = ownerRun ?? 'drill';
 const mobile = buildMobileApp(core, pool, { logging: cellular, push, research: researchReview(researchStore) });
 const minutesFromNow = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
 try {
@@ -190,16 +195,21 @@ try {
     console.log('Four synthetic actions are ready for the phone check.');
     const research = (args: string[], input?: object) => execFileSync('python3', ['-E', '-s', '-B',
       'packages/research/cli.py', '--db', researchStore, ...args], { input: input ? JSON.stringify(input) : '', timeout: 30_000 });
-    research(['run-create'], { run_id: 'drill', topic_terms: ['desk toolkit'], max_items: 4 });
-    for (const [n, text] of [[1, 'Synthetic: a desk toolkit for small offices.'], [2, 'Synthetic: tools for desks, worded differently.'],
-      [3, 'Synthetic: a recipe for bread.']] as const) {
-      research(['enqueue', 'drill'], { cost_sek_minor: 0, evidence: {
-        source: { url: `https://evidence.example/drill/${n}`, title: `Synthetic research finding ${n}`,
-          retrieved_on: '2026-12-19', published_on: null, terms_status: 'unknown', kind: 'summary', text },
-        claim: 'Synthetic claim for the phone review check.', stance: 'supports', confidence: 'medium' } });
+    if (ownerRun) {
+      const { pending } = JSON.parse(research(['review-queue']).toString()) as { pending: number };
+      console.log(`Owner research store: ${pending} items await review under Discover.`);
+    } else {
+      research(['run-create'], { run_id: 'drill', topic_terms: ['desk toolkit'], max_items: 4 });
+      for (const [n, text] of [[1, 'Synthetic: a desk toolkit for small offices.'], [2, 'Synthetic: tools for desks, worded differently.'],
+        [3, 'Synthetic: a recipe for bread.']] as const) {
+        research(['enqueue', 'drill'], { cost_sek_minor: 0, evidence: {
+          source: { url: `https://evidence.example/drill/${n}`, title: `Synthetic research finding ${n}`,
+            retrieved_on: '2026-12-19', published_on: null, terms_status: 'unknown', kind: 'summary', text },
+          claim: 'Synthetic claim for the phone review check.', stance: 'supports', confidence: 'medium' } });
+      }
+      research(['triage', 'drill']);
+      console.log('Three synthetic research items are ready under Discover.');
     }
-    research(['triage', 'drill']);
-    console.log('Three synthetic research items are ready under Discover.');
     if (push) {
       const target = ready[1];
       console.log(`Test push target: "${target.title}". After pairing and allowing notifications, send it with`);
@@ -257,7 +267,7 @@ try {
     for (const row of phone) console.log(`${row.created_at.toISOString()} ${row.action} ${row.provenance} ${row.title}`);
     if (!phone.length) console.log('None.');
     const reviews = JSON.parse(execFileSync('python3', ['-E', '-s', '-B', 'packages/research/cli.py', '--db', researchStore,
-      'run-show', 'drill'], { timeout: 30_000 }).toString()).items as { evidence: { source: { title: string } };
+      'run-show', researchRun], { timeout: 30_000 }).toString()).items as { evidence: { source: { title: string } };
       state: string; review: { relevant: boolean } | null }[];
     console.log('Phone research reviews (filter decision → owner answer):');
     for (const item of reviews.filter(({ review }) => review)) {

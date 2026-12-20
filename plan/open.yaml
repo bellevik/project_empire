@@ -1,5 +1,16 @@
 # Full records for tasks that are not complete. Listed in index.yaml.
 tasks:
+  - id: P09-03
+    epic: "P09"
+    title: "Run the first real research collection"
+    depends_on: ["P09-02", "IG08"]
+    risk: "local"
+    estimated_hours: 3
+    status: "running"
+    spec: "docs/plan/p09-research.md"
+    acceptance: ["A bounded run of 20 real, dated public sources across the owner's three directions is enqueued at 0 SEK, triaged, and reviewed blind by the owner on the phone; the filter's misses and false shortlists are reported."]
+    evidence: ["tasks/P09-03.md"]
+    commit_ref: null
   - id: P07-01
     epic: "P07"
     title: "Inspect investment contracts"

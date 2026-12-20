@@ -7,7 +7,7 @@ current_gate: G3
 # investments or DarkHorse; finding such ideas is the research pipeline's job. G3 is deferred.
 focus:
   decided: "2026-12-17"
-  core: ["P05-03", "P16-02", "P16-03", "P16-04", "P20-03", "IG06", "IG07", "IG08", "P05-04"]
+  core: ["P05-03", "P16-02", "P16-03", "P16-04", "P20-03", "IG06", "IG07", "IG08", "P05-04", "P09-03"]
   deferred: ["P07-01", "P07-02", "P08-02"]
 gates:
   G0:
@@ -76,6 +76,7 @@ tasks:
   - {id: P08-02, status: blocked, file: open, depends_on: ["P08-01", "P03-02", "P06-02"], title: "Build historical DarkHorse evaluation"}
   - {id: P09-01, status: complete, file: done, depends_on: ["G0-06"], title: "Build local evidence store"}
   - {id: P09-02, status: complete, file: done, depends_on: ["P09-01", "IG02"], title: "Add bounded research collection and triage"}
+  - {id: P09-03, status: running, file: open, depends_on: ["P09-02", "IG08"], title: "Run the first real research collection"}
   - {id: P10-01, status: complete, file: done, depends_on: ["P09-01"], title: "Research Foundation opportunities"}
   - {id: P11-01, status: complete, file: done, depends_on: ["P09-01"], title: "Build historical mechanism library"}
   - {id: P12-01, status: complete, file: done, depends_on: ["P11-01"], title: "Develop and screen Moonshots"}
