@@ -302,7 +302,10 @@ export function useMobileCore() {
       if (error instanceof SessionRejected) throw new RenewalRejected();
       throw error;
     }
-    const signed = await approvalKey.sign(renewalMessage(challenge), 'Unlock Empire Core');
+    // Opening Empire already asked for Touch ID; reuse that fingerprint when it is fresh, otherwise ask.
+    const message = renewalMessage(challenge);
+    const reused = await snapshotFile?.signRenewal(message).catch(() => undefined);
+    const signed = reused?.status === 'signed' ? reused : await approvalKey.sign(message, 'Unlock Empire Core');
     if (signed.status === 'key_invalid') throw new RenewalRejected();
     if (signed.status !== 'signed') {
       autoRenew.current = false;

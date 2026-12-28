@@ -189,10 +189,20 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
                     )}
                   </>
                 ) : <Text style={{ color: colors.muted }}>Live data is unavailable.</Text>}
+                {!!core.message && (
+                  <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.muted }]}>{core.message}</Text>
+                )}
                 {!!core.storageMessage && <Text style={{ color: colors.warning }}>{core.storageMessage}</Text>}
                 {(core.expiresAt || core.renewable) && <Button
                   title={core.expiresAt ? 'Refresh Core' : 'Unlock Core with Touch ID'} colors={colors}
                   disabled={core.busy || core.offline} onPress={core.refresh} />}
+              </Panel>
+            )}
+            {screen === 'Overview' && core && !!core.message && !(core.expiresAt || core.dashboard) && (
+              // A revoked pairing clears the saved view, so say why Core is gone and where to pair again.
+              <Panel title={corePanelTitle} colors={colors}>
+                <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.muted }]}>{core.message}</Text>
+                <Text style={{ color: colors.muted }}>Pair under Settings → Private Core connection.</Text>
               </Panel>
             )}
             {screen === 'Life' && !core && lock.hasSnapshot && <CoreLocked colors={colors} lock={lock} />}
