@@ -10,7 +10,7 @@ tasks:
     spec: "docs/plan/p01-infrastructure.md"
     acceptance: ["Core starts at login and restarts if it stops; after one pairing the phone renews its session with Touch ID, including after a Core restart, with no new code; revoking from the Mac or the phone ends renewal; the private route is opened only by the owner."]
     evidence: ["tasks/P05-05.md"]
-    commit_ref: null
+    commit_ref: "d24926d300f1f70048ada74ea431dc700c7d5869"
   - id: P09-03
     epic: "P09"
     title: "Run the first real research collection"
