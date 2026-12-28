@@ -190,7 +190,8 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
                   </>
                 ) : <Text style={{ color: colors.muted }}>Live data is unavailable.</Text>}
                 {!!core.storageMessage && <Text style={{ color: colors.warning }}>{core.storageMessage}</Text>}
-                {core.expiresAt && <Button title="Refresh Core" colors={colors}
+                {(core.expiresAt || core.renewable) && <Button
+                  title={core.expiresAt ? 'Refresh Core' : 'Unlock Core with Touch ID'} colors={colors}
                   disabled={core.busy || core.offline} onPress={core.refresh} />}
               </Panel>
             )}
@@ -515,6 +516,14 @@ function CoreConnection({ colors, core, pairing, setPairing }: {
           <Row colors={colors} label="Notifications" value={pushLabel[core.push ?? 'pending']}
             detail={core.push === 'denied' ? 'Allow notifications for Empire in iOS Settings, then pair again.' : undefined} />
           <Button title="Revoke session" colors={colors} disabled={core.busy} onPress={core.disconnect} />
+        </>
+      ) : core.renewable ? (
+        <>
+          <Row colors={colors} label="Paired" value="Locked"
+            detail="Core renews the session when you unlock with Touch ID. Opening Empire asks for it." />
+          <Button title="Unlock Core with Touch ID" colors={colors} disabled={core.busy || core.offline}
+            onPress={core.refresh} />
+          <Button title="Forget pairing" colors={colors} disabled={core.busy} onPress={core.disconnect} />
         </>
       ) : (
         <>

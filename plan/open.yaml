@@ -1,5 +1,16 @@
 # Full records for tasks that are not complete. Listed in index.yaml.
 tasks:
+  - id: P05-05
+    epic: "P05"
+    title: "Keep Core reachable from the phone without a drill"
+    depends_on: ["P05-04", "P01-02"]
+    risk: "owner"
+    estimated_hours: 5
+    status: "verifying"
+    spec: "docs/plan/p01-infrastructure.md"
+    acceptance: ["Core starts at login and restarts if it stops; after one pairing the phone renews its session with Touch ID, including after a Core restart, with no new code; revoking from the Mac or the phone ends renewal; the private route is opened only by the owner."]
+    evidence: ["tasks/P05-05.md"]
+    commit_ref: null
   - id: P09-03
     epic: "P09"
     title: "Run the first real research collection"

@@ -45,7 +45,8 @@ test('mobile pairing and read-only sessions enforce both listener boundaries', a
   assert.equal(fetched.statusCode, 200);
   assert.equal(fetched.headers['cache-control'], 'no-store');
   assert.deepEqual(fetched.json(), { core_status: 'reachable', captured_at: new Date(now).toISOString(), projects: [project] });
-  assert.equal(query.mock.callCount(), 1);
+  // One read for the dashboard; the other call clears the renewal key, since this pairing has no device key (P05-05).
+  assert.deepEqual(query.mock.calls.map(({ arguments: [sql] }) => String(sql).trim().split(/\s+/)[0]), ['DELETE', 'SELECT']);
   now += 15 * 60_000;
   assert.equal((await mobile.inject({ url: dashboard, headers: active })).statusCode, 401);
 

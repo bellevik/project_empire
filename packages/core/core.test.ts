@@ -105,6 +105,7 @@ test('Core on a fresh PostgreSQL database', async (t) => {
       '0019-gateway-models.sql',
       '0020-core-actions.sql',
       '0021-gateway-outcomes.sql',
+      '0022-mobile-enrollment.sql',
     ]);
     assert.deepEqual(await migrate(testConfig), []);
     const ready = await app.inject({ url: '/v1/health', headers });
