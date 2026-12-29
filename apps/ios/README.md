@@ -80,6 +80,8 @@ After reviewing the archive and approving the upload, run the upload command. It
 npm --prefix apps/ios run testflight:upload
 ```
 
+The upload prints three expected `Upload Symbols Failed` warnings, for `React.framework`, `ReactNativeDependencies.framework` and `hermesvm.framework`. The app uses React Native's prebuilt frameworks (`RCT_USE_PREBUILT_RNCORE` and `RCT_USE_RN_DEP` in the Podfile), and those ship without debug symbols. The upload still succeeds. The only effect is that crash reports in App Store Connect show addresses instead of function names for frames inside React Native. The app's own code is still symbolicated.
+
 To select an earlier release, pass its absolute directory after `--`. The upload keeps its Xcode options and log in a new `delivery.*` directory under the selected release. Check App Store Connect for processing and confirm the build is in the owner-only group. After an interrupted upload, check whether Apple received the build before retrying.
 
 TestFlight builds stop opening 90 days after upload. The archive command records the archive time and build number in its temporary copy of `build-info.ts`. Settings shows the estimated expiry, and Overview shows a warning in the last 14 days. The estimate counts from the archive, so it errs a little early. Development and simulator builds show no expiry.
