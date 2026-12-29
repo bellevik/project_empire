@@ -70,6 +70,11 @@ export function approvalMessage(challenge: string, actionId: string, decisionId:
   return `empire-mobile-approval-v1\n${challenge}\n${actionId}\n${decisionId}\napprove`;
 }
 
+/** Must match Core's `renewalMessage` byte for byte (P05-05). */
+export function renewalMessage(challenge: string) {
+  return `empire-mobile-session-v1\n${challenge}\nrenew`;
+}
+
 export function formatAmount(amount: ActionAmount) {
   const whole = amount.amount_minor.endsWith('00') || amount.amount_minor === '0';
   return new Intl.NumberFormat('sv-SE', {

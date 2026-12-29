@@ -8,6 +8,8 @@ const supported = Platform.OS === 'ios';
 export const coreSnapshot = supported ? requireOptionalNativeModule<{
   hasSnapshot(): Promise<boolean>;
   unlock(): Promise<UnlockResult>;
+  /** Signs a session renewal with the fingerprint that just unlocked Empire, if under a minute old (P05-05). */
+  signRenewal(message: string): Promise<{ status: 'signed'; signature: string } | { status: 'unavailable' }>;
   isUnlocked(): Promise<boolean>;
   read(): Promise<string | null>;
   write(payload: string): Promise<void>;

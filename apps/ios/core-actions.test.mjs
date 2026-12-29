@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   actionsFrom, approvalMessage, approvalReason, canApprove, canComplete, canDecide, completionFrom, deferUntil, formatAmount,
+  renewalMessage,
 } from './core-actions.ts';
-import { approvalMessage as coreApprovalMessage } from '../../packages/core/mobile.ts';
+import { approvalMessage as coreApprovalMessage, renewalMessage as coreRenewalMessage } from '../../packages/core/mobile.ts';
 
 const now = Date.parse('2026-12-15T12:00:00Z');
 const action = {
@@ -18,6 +19,12 @@ const list = { captured_at: '2026-12-15T12:00:00Z', approvals: true, actions: [a
 test('signs exactly the bytes Core verifies', () => {
   const args = ['challenge', action.action_id, '22222222-2222-4222-8222-222222222222'];
   assert.equal(Buffer.from(approvalMessage(...args), 'utf8').equals(coreApprovalMessage(...args)), true);
+});
+
+test('signs exactly the renewal bytes Core verifies (P05-05)', () => {
+  const challenge = 'A'.repeat(43);
+  assert.equal(Buffer.from(renewalMessage(challenge), 'utf8').equals(coreRenewalMessage(challenge)), true);
+  assert.notEqual(renewalMessage(challenge), approvalMessage(challenge, action.action_id, action.action_id));
 });
 
 test('keeps only contract fields and rejects malformed actions', () => {

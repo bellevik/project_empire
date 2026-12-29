@@ -4,7 +4,7 @@ import * as SecureStore from 'expo-secure-store';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { requireOptionalNativeModule } from 'expo';
 import { AppState, Platform } from 'react-native';
-import { actionsFrom, approvalMessage, approvalReason, decisionErrors, deferUntil } from './core-actions';
+import { actionsFrom, approvalMessage, approvalReason, decisionErrors, deferUntil, renewalMessage } from './core-actions';
 import type { ActionList, Completion, Decision, MobileAction } from './core-actions';
 import { coreSnapshot as snapshotFile } from './core-unlock';
 import { dashboardFrom, liveLifeFrom, parseSnapshot, serializeSnapshot } from './core-snapshot';
@@ -51,6 +51,8 @@ export function useNotificationTaps(onOpen: (actionId: string) => void) {
 }
 
 const key = 'empire-core-session-v1';
+// The origin of a pairing whose Secure Enclave key Core enrolled, so the session can renew with Touch ID (P05-05).
+const enrollmentKey = 'empire-core-enrollment-v1';
 const keychainOptions = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 const credential = /^[A-Za-z0-9_-]{43}$/;
 const privateHost = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.){2}ts\.net$/;
@@ -62,6 +64,8 @@ function coreOrigin(input: string) {
 }
 
 class SessionRejected extends Error {}
+/** Core refused a Touch ID renewal: the phone was revoked or paired elsewhere. */
+class RenewalRejected extends Error {}
 class CoreRefused extends Error {
   constructor(readonly code: string) { super(code); }
 }
@@ -127,6 +131,11 @@ export function useMobileCore() {
   const [decisionMessage, setDecisionMessage] = useState('');
   const [push, setPush] = useState<PushStatus>();
   const pushRegistered = useRef<string | undefined>(undefined);
+  const enrolled = useRef<string | undefined>(undefined);
+  const [renewable, setRenewable] = useState(false);
+  // A cancelled Touch ID prompt stops automatic renewal until the owner taps Unlock, so iOS's return to the
+  // foreground after the prompt does not reopen it.
+  const autoRenew = useRef(true);
 
   // Registers this phone for notifications once per session. Core keeps the registration until access is revoked.
   const registerPush = useCallback(async (current: Session) => {
@@ -179,12 +188,19 @@ export function useMobileCore() {
     await snapshotFile?.clear();
   }, []);
 
+  const forgetEnrollment = useCallback(async () => {
+    enrolled.current = undefined;
+    setRenewable(false);
+    await SecureStore.deleteItemAsync(enrollmentKey, keychainOptions);
+  }, []);
+
   const revokeLocally = useCallback(async () => {
-    const cleanup = await Promise.allSettled([clearSnapshot(), forgetSession(), approvalKey?.deleteKey()]);
+    const cleanup = await Promise.allSettled([clearSnapshot(), forgetSession(), forgetEnrollment(),
+      approvalKey?.deleteKey()]);
     if (cleanup.some(({ status }) => status === 'rejected')) {
       setStorageMessage('Could not clear all local Core data. Try clearing the saved snapshot in Settings.');
     }
-  }, [clearSnapshot, forgetSession]);
+  }, [clearSnapshot, forgetEnrollment, forgetSession]);
 
   const run = useCallback(async (action: () => Promise<void>, fallback: string) => {
     if (lifetime.signal.aborted || inFlight.current) return;
@@ -195,7 +211,14 @@ export function useMobileCore() {
       if (await snapshotFile?.isUnlocked() && !lifetime.signal.aborted) await action();
     } catch (error) {
       if (lifetime.signal.aborted) return;
-      if (error instanceof SessionRejected) {
+      if (error instanceof RenewalRejected) {
+        await revokeLocally();
+        setMessage('Core no longer accepts this phone. Pair again on the Mac.');
+      } else if (error instanceof SessionRejected && enrolled.current) {
+        // Core restarted or the session ended; the enrolled key can renew it.
+        await forgetSession();
+        setMessage('The Core session ended. Unlock with Touch ID to continue.');
+      } else if (error instanceof SessionRejected) {
         await revokeLocally();
         setMessage('Core rejected this session. Pair again on the Mac.');
       } else {
@@ -205,7 +228,7 @@ export function useMobileCore() {
       inFlight.current = false;
       setBusy(false);
     }
-  }, [lifetime, revokeLocally]);
+  }, [forgetSession, lifetime, revokeLocally]);
 
   const read = useCallback(async (current: Session) => {
     if (Date.parse(current.expires_at) <= Date.now()) {
@@ -268,6 +291,66 @@ export function useMobileCore() {
     }
   }, [forgetSession, lifetime]);
 
+  // Renews the session by signing Core's challenge with the approval key, which asks for Touch ID (P05-05).
+  const renew = useCallback(async (): Promise<Session | undefined> => {
+    const origin = enrolled.current;
+    if (!origin || !approvalKey) return;
+    let challenge: string;
+    try {
+      ({ challenge } = await request(origin, 'session/challenge', 'POST', lifetime.signal, { body: {} }));
+    } catch (error) {
+      if (error instanceof SessionRejected) throw new RenewalRejected();
+      throw error;
+    }
+    // Opening Empire already asked for Touch ID; reuse that fingerprint when it is fresh, otherwise ask.
+    const message = renewalMessage(challenge);
+    const reused = await snapshotFile?.signRenewal(message).catch(() => undefined);
+    const signed = reused?.status === 'signed' ? reused : await approvalKey.sign(message, 'Unlock Empire Core');
+    if (signed.status === 'key_invalid') throw new RenewalRejected();
+    if (signed.status !== 'signed') {
+      autoRenew.current = false;
+      setMessage(signed.status === 'unavailable' ? 'Touch ID is unavailable, so Core stays locked.'
+        : 'Core stays locked. Tap Unlock to try Touch ID again.');
+      return;
+    }
+    let result: unknown;
+    try {
+      result = await request(origin, 'session/renew', 'POST', lifetime.signal,
+        { body: { challenge, signature: signed.signature } });
+    } catch (error) {
+      if (error instanceof SessionRejected) throw new RenewalRejected();
+      throw error;
+    }
+    if (lifetime.signal.aborted) return;
+    const current = sessionFrom(origin, result);
+    await SecureStore.setItemAsync(key, JSON.stringify(current), keychainOptions);
+    session.current = current;
+    setExpiresAt(current.expires_at);
+    setMessage('');
+    void registerPush(current).catch(() => setPush('failed'));
+    return current;
+  }, [lifetime, registerPush]);
+
+  // Reads live data, renewing first when the session is missing, expired or no longer known to Core.
+  const live = useCallback(async (manual: boolean) => {
+    const current = session.current;
+    if (current && Date.parse(current.expires_at) > Date.now()) {
+      try {
+        await read(current);
+        return;
+      } catch (error) {
+        if (!(error instanceof SessionRejected) || !enrolled.current) throw error;
+        await forgetSession();
+      }
+    } else if (current) {
+      await forgetSession();
+    }
+    if (!enrolled.current || (!manual && !autoRenew.current)) return;
+    autoRenew.current = true;
+    const renewed = await renew();
+    if (renewed) await read(renewed);
+  }, [forgetSession, read, renew]);
+
   const restoreSnapshot = useCallback(async () => {
     try {
       const payload = await snapshotFile?.read();
@@ -294,29 +377,42 @@ export function useMobileCore() {
     void run(async () => {
       await restoreSnapshot();
       if (lifetime.signal.aborted) return;
-      const saved = await SecureStore.getItemAsync(key, keychainOptions);
-      if (!saved || lifetime.signal.aborted) return;
-      let restored: Session;
-      try {
-        const data = JSON.parse(saved);
-        restored = sessionFrom(coreOrigin(data.origin), data);
-      } catch {
-        await forgetSession();
-        return;
+      const enrollment = await SecureStore.getItemAsync(enrollmentKey, keychainOptions);
+      if (enrollment) {
+        try {
+          enrolled.current = coreOrigin(JSON.parse(enrollment).origin);
+          setRenewable(true);
+        } catch {
+          await forgetEnrollment();
+        }
       }
-      if (savedOrigin.current && savedOrigin.current !== restored.origin) await clearSnapshot();
-      session.current = restored;
-      setExpiresAt(restored.expires_at);
-      if (!networkRef.current) {
-        await read(restored);
-        void registerPush(restored).catch(() => setPush('failed'));
+      const saved = await SecureStore.getItemAsync(key, keychainOptions);
+      if (lifetime.signal.aborted) return;
+      let restored: Session | undefined;
+      if (saved) {
+        try {
+          const data = JSON.parse(saved);
+          restored = sessionFrom(coreOrigin(data.origin), data);
+        } catch {
+          await forgetSession();
+        }
+      }
+      if (restored) {
+        if (savedOrigin.current && savedOrigin.current !== restored.origin) await clearSnapshot();
+        session.current = restored;
+        setExpiresAt(restored.expires_at);
+      }
+      if (!networkRef.current && (restored || enrolled.current)) {
+        await live(false);
+        if (restored && session.current === restored) void registerPush(restored).catch(() => setPush('failed'));
       }
     }, 'Could not restore a live Core dashboard.');
-  }, [clearSnapshot, forgetSession, lifetime, read, registerPush, restoreSnapshot, run]);
+  }, [clearSnapshot, forgetEnrollment, forgetSession, lifetime, live, registerPush, restoreSnapshot, run]);
 
-  const refresh = useCallback(() => run(async () => {
-    if (session.current && !networkRef.current) await read(session.current);
-  }, 'Core is unreachable. Check your private connection and refresh.'), [read, run]);
+  const refresh = useCallback((manual = false) => run(async () => {
+    if (!networkRef.current) await live(manual);
+  }, 'Core is unreachable. Check your private connection and refresh.'), [live, run]);
+  const unlock = useCallback(() => refresh(true), [refresh]);
 
   const wasOffline = useRef(offline);
   useEffect(() => {
@@ -328,13 +424,27 @@ export function useMobileCore() {
     if (!expiresAt) return;
     const timer = setTimeout(() => {
       void forgetSession().catch(() => undefined);
-      setMessage('The Core session expired. Pair again on the Mac.');
+      setMessage(enrolled.current ? 'The Core session expired. Unlock with Touch ID to continue.'
+        : 'The Core session expired. Pair again on the Mac.');
     }, Math.max(0, Date.parse(expiresAt) - Date.now()));
+    return () => clearTimeout(timer);
+  }, [expiresAt, forgetSession]);
+
+  // Opening the app refreshes, renewing with Touch ID when the session has ended. Today the app lock remounts
+  // this hook after the background, so the mount read covers it; this listener is the fallback. Only a return
+  // from the background counts: a Touch ID sheet makes the app inactive, and refreshing when it closed cleared
+  // the "Core stays locked" message and flickered the page after a cancel (P05-05, build 14).
+  useEffect(() => {
+    let wasBackground = false;
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void refresh();
+      if (state === 'background') wasBackground = true;
+      else if (state === 'active' && wasBackground) {
+        wasBackground = false;
+        void refresh();
+      }
     });
-    return () => { clearTimeout(timer); subscription.remove(); };
-  }, [expiresAt, forgetSession, refresh]);
+    return () => subscription.remove();
+  }, [refresh]);
 
   function connect(host: string, code: string) {
     const trimmed = code.trim();
@@ -371,6 +481,14 @@ export function useMobileCore() {
         throw error;
       }
       if (lifetime.signal.aborted) return;
+      if (current.approvals) {
+        await SecureStore.setItemAsync(enrollmentKey, JSON.stringify({ origin }), keychainOptions);
+        enrolled.current = origin;
+        autoRenew.current = true;
+        setRenewable(true);
+      } else {
+        await forgetEnrollment();
+      }
       session.current = current;
       setExpiresAt(current.expires_at);
       await read(current);
@@ -383,7 +501,8 @@ export function useMobileCore() {
       const current = session.current;
       if (current) await request(current.origin, 'session', 'DELETE', lifetime.signal, { token: current.token });
       await revokeLocally();
-      setMessage('The Core session was revoked.');
+      setMessage(current ? 'The Core session was revoked.'
+        : 'This phone forgot its Core pairing. To remove it from Core too, run npm run core:mobile -- revoke on the Mac.');
     }, 'Could not revoke the session. Retry here or revoke it on the Mac.');
   }
 
@@ -480,7 +599,7 @@ export function useMobileCore() {
   return {
     dashboard: snapshot?.dashboard, life: snapshot?.life, ledger: snapshot?.ledger, treasury: snapshot?.treasury,
     intelligence: snapshot?.intelligence, push, status, expiresAt, busy, message, storageMessage,
-    connect, disconnect, refresh, offline, actions, decide, decisionMessage, research, reviewResearch, reviewMessage,
+    connect, disconnect, refresh: unlock, offline, renewable, actions, decide, decisionMessage, research, reviewResearch, reviewMessage,
     approvals: session.current?.approvals ?? false,
     removeSnapshot: () => run(clearSnapshot, 'Could not clear the saved Core snapshot.'),
   };

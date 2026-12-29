@@ -28,6 +28,7 @@ const digest = (token: string) => createHash('sha256').update(token).digest();
 
 type Session = { digest: Buffer; expiresAt: number; deviceKey?: KeyObject };
 type Challenge = { session: Session; actionId: string; decisionId: string; value: string; expiresAt: number };
+type Renewal = { value: string; deviceKey: string; expiresAt: number };
 type MobileDecision = ActionDecisionInput & { signature?: string };
 
 function issue(now: number, lifetime: number) {
@@ -46,6 +47,34 @@ function unauthorized(reply: FastifyReply) {
 /** The exact bytes the device signs for one approval. Core never accepts a signature over anything else. */
 export function approvalMessage(challenge: string, actionId: string, decisionId: string) {
   return Buffer.from(`empire-mobile-approval-v1\n${challenge}\n${actionId}\n${decisionId}\napprove`, 'utf8');
+}
+
+/** The exact bytes the device signs, with Touch ID, to renew its session (P05-05). */
+export function renewalMessage(challenge: string) {
+  return Buffer.from(`empire-mobile-session-v1\n${challenge}\nrenew`, 'utf8');
+}
+
+async function enrolledKey(pool: Pool) {
+  const { rows: [row] } = await pool.query<{ device_key: string }>(
+    'SELECT device_key FROM empire_core.mobile_enrollment WHERE singleton');
+  return row?.device_key;
+}
+
+async function enroll(pool: Pool, deviceKey: string | undefined) {
+  if (deviceKey === undefined) {
+    await pool.query('DELETE FROM empire_core.mobile_enrollment');
+    return;
+  }
+  await pool.query(`
+    INSERT INTO empire_core.mobile_enrollment (singleton, device_key) VALUES (true, $1)
+    ON CONFLICT (singleton) DO UPDATE SET device_key = EXCLUDED.device_key, enrolled_at = clock_timestamp()
+  `, [deviceKey]);
+}
+
+/** Revoking phone access forgets its key and its notification registration. */
+async function forgetPhone(pool: Pool) {
+  await pool.query('DELETE FROM empire_core.mobile_enrollment');
+  await forgetDevice(pool);
 }
 
 function deviceKeyFrom(encoded: string) {
@@ -90,6 +119,7 @@ export function buildMobileApp(operator: FastifyInstance, pool: Pool, {
   let pairing: ReturnType<typeof issue>['state'] | undefined;
   let session: Session | undefined;
   let challenge: Challenge | undefined;
+  let renewal: Renewal | undefined;
   function authorizedSession(request: FastifyRequest) {
     const bearer = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(request.headers.authorization ?? '')?.[1];
     if (session && session.expiresAt > now() && bearer && timingSafeEqual(session.digest, digest(bearer))) {
@@ -113,9 +143,9 @@ export function buildMobileApp(operator: FastifyInstance, pool: Pool, {
     return reply.header('Cache-Control', 'no-store').code(201).send(issued.response);
   });
   operator.delete('/v1/mobile/pairing', async (_request, reply) => {
-    pairing = session = challenge = undefined;
-    // Revoking phone access also stops notifications to it.
-    await forgetDevice(pool);
+    pairing = session = challenge = renewal = undefined;
+    // Revoking phone access also stops notifications to it and ends Touch ID renewal.
+    await forgetPhone(pool);
     return reply.header('Cache-Control', 'no-store').code(204).send();
   });
   operator.post<{ Body: { action_id: string } }>('/v1/push/test', {
@@ -148,15 +178,57 @@ export function buildMobileApp(operator: FastifyInstance, pool: Pool, {
     if (!pairing || pairing.expiresAt <= now() || !timingSafeEqual(pairing.digest, digest(request.body.code))) {
       return unauthorized(reply);
     }
-    pairing = challenge = undefined;
+    pairing = challenge = renewal = undefined;
+    // A pairing without a device key is read-only and cannot renew.
+    await enroll(pool, deviceKey && request.body.device_key);
     const issued = issue(now(), sessionLifetime);
     session = { ...issued.state, deviceKey };
     return reply.code(201).send({ ...issued.response, approvals: deviceKey !== undefined });
   });
+  // Renewal: the enrolled phone signs a fresh challenge with Touch ID and gets a new session (P05-05).
+  app.post('/v1/mobile/session/challenge', {
+    schema: { body: { type: 'object', additionalProperties: false, properties: {} } },
+  }, async (_request, reply) => {
+    const deviceKey = await enrolledKey(pool);
+    if (!deviceKey) return unauthorized(reply);
+    const value = randomBytes(32).toString('base64url');
+    const expiresAt = now() + challengeLifetime;
+    renewal = { value, deviceKey, expiresAt };
+    return reply.code(201).send({ challenge: value, expires_at: new Date(expiresAt).toISOString() });
+  });
+  app.post<{ Body: { challenge: string; signature: string } }>('/v1/mobile/session/renew', {
+    schema: { body: {
+      type: 'object', additionalProperties: false, required: ['challenge', 'signature'],
+      properties: {
+        challenge: { type: 'string', pattern: credentialFormat.source },
+        signature: { type: 'string', pattern: signatureFormat.source },
+      },
+    } },
+  }, async (request, reply) => {
+    // Consume the challenge before verifying, so every challenge admits at most one attempt.
+    const pending = renewal;
+    renewal = undefined;
+    const enrolled = await enrolledKey(pool);
+    const key = enrolled === undefined ? undefined : deviceKeyFrom(enrolled);
+    const valid = pending !== undefined && key !== undefined && pending.deviceKey === enrolled &&
+      pending.expiresAt > now() &&
+      timingSafeEqual(digest(pending.value), digest(request.body.challenge)) &&
+      verify('sha256', renewalMessage(pending.value), { key, dsaEncoding: 'der' },
+        Buffer.from(request.body.signature, 'base64url'));
+    if (!valid) {
+      request.log.warn('Mobile session renewal rejected');
+      return unauthorized(reply);
+    }
+    challenge = undefined;
+    const issued = issue(now(), sessionLifetime);
+    session = { ...issued.state, deviceKey: key };
+    request.log.info('Mobile session renewed with Touch ID');
+    return reply.code(201).send({ ...issued.response, approvals: true });
+  });
   app.delete('/v1/mobile/session', async (request, reply) => {
     if (!authorizedSession(request)) return unauthorized(reply);
-    session = challenge = undefined;
-    await forgetDevice(pool);
+    session = challenge = renewal = undefined;
+    await forgetPhone(pool);
     return reply.code(204).send();
   });
   // The registration outlives the fifteen-minute session so notifications can arrive later.

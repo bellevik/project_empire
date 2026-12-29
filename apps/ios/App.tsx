@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState } from 'react';
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import {
-  Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View, useColorScheme, useWindowDimensions,
+  Pressable, RefreshControl, ScrollView, StatusBar, StyleSheet, Text, TextInput, View, useColorScheme, useWindowDimensions,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -84,7 +84,7 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
   const dark = useColorScheme() === 'dark';
   const colors = palettes[dark ? 'dark' : 'light'];
   const { width, height, fontScale } = useWindowDimensions();
-  const { left, right } = useSafeAreaInsets();
+  const { left, right, bottom } = useSafeAreaInsets();
   // The Duo reports its system control column as a large, asymmetric safe-area inset.
   const hasRightColumn = right >= 68 && right > left;
   const railWidth = hasRightColumn ? right : 64;
@@ -94,6 +94,14 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
   const { tab, details } = navigation;
   const trail = [tab, ...details];
   const screen = trail[trail.length - 1];
+  // Pull to refresh does what Refresh Core does, including the Touch ID renewal when the session has ended.
+  const [pulling, setPulling] = useState(false);
+  const pullToRefresh = core && !core.offline && (core.expiresAt || core.renewable) ? (
+    <RefreshControl refreshing={pulling} tintColor={colors.muted} onRefresh={() => {
+      setPulling(true);
+      void core.refresh().finally(() => setPulling(false));
+    }} />
+  ) : undefined;
 
   useEffect(() => {
     let mounted = true;
@@ -160,13 +168,16 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
     live: 'Live Core · Read only', offline: 'Offline Core · Read only', saved: 'Saved Core · Read only',
   }[core?.status ?? 'saved'];
 
+  // The bottom inset goes inside the scroll view, so content scrolls under the home indicator
+  // instead of stopping at a strip above it.
   return (
-    <SafeAreaView edges={['top', 'left', 'bottom']} style={[styles.root, { backgroundColor: colors.background }]}>
+    <SafeAreaView edges={['top', 'left']} style={[styles.root, { backgroundColor: colors.background }]}>
       <StatusBar barStyle={dark ? 'light-content' : 'dark-content'} />
       <View style={[styles.workspace, { paddingRight: rightPadding }]}>
         <View style={styles.main}>
-          <ScrollView key={screen} style={styles.root} contentContainerStyle={[styles.frame, styles.content]}
-            keyboardShouldPersistTaps="handled">
+          <ScrollView key={screen} style={styles.root}
+            contentContainerStyle={[styles.frame, styles.content, { paddingBottom: 32 + bottom }]}
+            keyboardShouldPersistTaps="handled" refreshControl={pullToRefresh}>
             <View style={styles.pageHeading}>
               <Text style={[styles.wordmark, { color: colors.accent }]}>Empire</Text>
               <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{screen}</Text>
@@ -189,9 +200,20 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
                     )}
                   </>
                 ) : <Text style={{ color: colors.muted }}>Live data is unavailable.</Text>}
+                {!!core.message && (
+                  <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.muted }]}>{core.message}</Text>
+                )}
                 {!!core.storageMessage && <Text style={{ color: colors.warning }}>{core.storageMessage}</Text>}
-                {core.expiresAt && <Button title="Refresh Core" colors={colors}
+                {(core.expiresAt || core.renewable) && <Button
+                  title={core.expiresAt ? 'Refresh Core' : 'Unlock Core with Touch ID'} colors={colors}
                   disabled={core.busy || core.offline} onPress={core.refresh} />}
+              </Panel>
+            )}
+            {screen === 'Overview' && core && !!core.message && !(core.expiresAt || core.dashboard) && (
+              // A revoked pairing clears the saved view, so say why Core is gone and where to pair again.
+              <Panel title={corePanelTitle} colors={colors}>
+                <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.muted }]}>{core.message}</Text>
+                <Text style={{ color: colors.muted }}>Pair under Settings → Private Core connection.</Text>
               </Panel>
             )}
             {screen === 'Life' && !core && lock.hasSnapshot && <CoreLocked colors={colors} lock={lock} />}
@@ -515,6 +537,14 @@ function CoreConnection({ colors, core, pairing, setPairing }: {
           <Row colors={colors} label="Notifications" value={pushLabel[core.push ?? 'pending']}
             detail={core.push === 'denied' ? 'Allow notifications for Empire in iOS Settings, then pair again.' : undefined} />
           <Button title="Revoke session" colors={colors} disabled={core.busy} onPress={core.disconnect} />
+        </>
+      ) : core.renewable ? (
+        <>
+          <Row colors={colors} label="Paired" value="Locked"
+            detail="Core renews the session when you unlock with Touch ID. Opening Empire asks for it." />
+          <Button title="Unlock Core with Touch ID" colors={colors} disabled={core.busy || core.offline}
+            onPress={core.refresh} />
+          <Button title="Forget pairing" colors={colors} disabled={core.busy} onPress={core.disconnect} />
         </>
       ) : (
         <>
