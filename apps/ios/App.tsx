@@ -84,7 +84,7 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
   const dark = useColorScheme() === 'dark';
   const colors = palettes[dark ? 'dark' : 'light'];
   const { width, height, fontScale } = useWindowDimensions();
-  const { left, right } = useSafeAreaInsets();
+  const { left, right, bottom } = useSafeAreaInsets();
   // The Duo reports its system control column as a large, asymmetric safe-area inset.
   const hasRightColumn = right >= 68 && right > left;
   const railWidth = hasRightColumn ? right : 64;
@@ -168,12 +168,15 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
     live: 'Live Core · Read only', offline: 'Offline Core · Read only', saved: 'Saved Core · Read only',
   }[core?.status ?? 'saved'];
 
+  // The bottom inset goes inside the scroll view, so content scrolls under the home indicator
+  // instead of stopping at a strip above it.
   return (
-    <SafeAreaView edges={['top', 'left', 'bottom']} style={[styles.root, { backgroundColor: colors.background }]}>
+    <SafeAreaView edges={['top', 'left']} style={[styles.root, { backgroundColor: colors.background }]}>
       <StatusBar barStyle={dark ? 'light-content' : 'dark-content'} />
       <View style={[styles.workspace, { paddingRight: rightPadding }]}>
         <View style={styles.main}>
-          <ScrollView key={screen} style={styles.root} contentContainerStyle={[styles.frame, styles.content]}
+          <ScrollView key={screen} style={styles.root}
+            contentContainerStyle={[styles.frame, styles.content, { paddingBottom: 32 + bottom }]}
             keyboardShouldPersistTaps="handled" refreshControl={pullToRefresh}>
             <View style={styles.pageHeading}>
               <Text style={[styles.wordmark, { color: colors.accent }]}>Empire</Text>
