@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState } from 'react';
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import {
-  Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View, useColorScheme, useWindowDimensions,
+  Pressable, RefreshControl, ScrollView, StatusBar, StyleSheet, Text, TextInput, View, useColorScheme, useWindowDimensions,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -94,6 +94,14 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
   const { tab, details } = navigation;
   const trail = [tab, ...details];
   const screen = trail[trail.length - 1];
+  // Pull to refresh does what Refresh Core does, including the Touch ID renewal when the session has ended.
+  const [pulling, setPulling] = useState(false);
+  const pullToRefresh = core && !core.offline && (core.expiresAt || core.renewable) ? (
+    <RefreshControl refreshing={pulling} tintColor={colors.muted} onRefresh={() => {
+      setPulling(true);
+      void core.refresh().finally(() => setPulling(false));
+    }} />
+  ) : undefined;
 
   useEffect(() => {
     let mounted = true;
@@ -166,7 +174,7 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
       <View style={[styles.workspace, { paddingRight: rightPadding }]}>
         <View style={styles.main}>
           <ScrollView key={screen} style={styles.root} contentContainerStyle={[styles.frame, styles.content]}
-            keyboardShouldPersistTaps="handled">
+            keyboardShouldPersistTaps="handled" refreshControl={pullToRefresh}>
             <View style={styles.pageHeading}>
               <Text style={[styles.wordmark, { color: colors.accent }]}>Empire</Text>
               <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{screen}</Text>
