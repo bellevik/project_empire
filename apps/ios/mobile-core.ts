@@ -430,10 +430,18 @@ export function useMobileCore() {
     return () => clearTimeout(timer);
   }, [expiresAt, forgetSession]);
 
-  // Opening the app refreshes, renewing with Touch ID when the session has ended.
+  // Opening the app refreshes, renewing with Touch ID when the session has ended. Today the app lock remounts
+  // this hook after the background, so the mount read covers it; this listener is the fallback. Only a return
+  // from the background counts: a Touch ID sheet makes the app inactive, and refreshing when it closed cleared
+  // the "Core stays locked" message and flickered the page after a cancel (P05-05, build 14).
   useEffect(() => {
+    let wasBackground = false;
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void refresh();
+      if (state === 'background') wasBackground = true;
+      else if (state === 'active' && wasBackground) {
+        wasBackground = false;
+        void refresh();
+      }
     });
     return () => subscription.remove();
   }, [refresh]);
