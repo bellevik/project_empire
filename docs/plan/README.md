@@ -31,3 +31,4 @@ The split specifications below are the working plan. The original [v1.2 blueprin
 | P19 | [Empire Life](p19-empire-life.md) |
 | P20 | [Sentinel, security, and recovery](p20-sentinel.md) |
 | P21 | [Delivery and rollout](p21-delivery.md) |
+| P22 | [Game studio](p22-games.md) |
