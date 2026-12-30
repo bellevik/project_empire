@@ -605,3 +605,25 @@ tasks:
     acceptance: ["A bounded run of 20 real, dated public sources across the owner's three directions is enqueued at 0 SEK, triaged, and reviewed blind by the owner on the phone; the filter's misses and false shortlists are reported."]
     evidence: ["tasks/P09-03.md"]
     commit_ref: "cb821f5926ab730e73621bba69bca2ad327f4a15"
+  - id: P22-01
+    epic: "P22"
+    title: "Research proven casual game formulas"
+    depends_on: ["P09-03"]
+    risk: "local"
+    estimated_hours: 4
+    status: "complete"
+    spec: "docs/plan/p22-games.md"
+    acceptance: ["Using official feeds and pages whose terms allow it, record a shortlist of recurring simple-game formulas with sources, ease of building, how the clones slow progression, a fair-play twist and one new feature idea for each; the owner picks the first formula."]
+    evidence: ["tasks/P22-01.md", "tasks/research/P22-01.json"]
+    commit_ref: "7cc9c1ee6678e232ff4f51f71050d6b8f13fe748"
+  - id: P22-02
+    epic: "P22"
+    title: "Choose the game concepts with the owner"
+    depends_on: ["P22-01"]
+    risk: "owner"
+    estimated_hours: 2
+    status: "complete"
+    spec: "docs/plan/p22-games.md"
+    acceptance: ["For colour sort, a vertical climber and any one-tap game the owner adds, record the chosen name and theme, core loop, controls, own feature, fair progression and the shared family look; no name, art or levels from an existing game."]
+    evidence: ["tasks/P22-02.md"]
+    commit_ref: "73c85900034e8a095d927a01064cd29887909381"

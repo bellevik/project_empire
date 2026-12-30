@@ -143,69 +143,36 @@ tasks:
     acceptance: ["Review operating capacity and record approved next discovery, optimization and recovery actions."]
     evidence: []
     commit_ref: null
-  - id: P22-01
-    epic: "P22"
-    title: "Research proven casual game formulas"
-    depends_on: ["P09-03"]
-    risk: "local"
-    estimated_hours: 4
-    status: "ready"
-    spec: "docs/plan/p22-games.md"
-    acceptance: ["Using official feeds and pages whose terms allow it, record a shortlist of recurring simple-game formulas with sources, ease of building, how the clones slow progression, a fair-play twist and one new feature idea for each; the owner picks the first formula."]
-    evidence: []
-    commit_ref: null
-  - id: P22-02
-    epic: "P22"
-    title: "Build the shared game toolkit and style"
-    depends_on: ["P03-02"]
-    risk: "local"
-    estimated_hours: 8
-    status: "ready"
-    spec: "docs/plan/p22-games.md"
-    acceptance: ["Record the game stack decision in an ADR; an isolated workspace holds a shared style system, script-generated graphics and a procedural level framework whose automatic checks reject unsolvable levels, broken difficulty curves and repetitive runs, with tests."]
-    evidence: []
-    commit_ref: null
   - id: P22-03
     epic: "P22"
-    title: "Build the first game locally"
-    depends_on: ["P22-01", "P22-02"]
+    title: "Write the game design briefs"
+    depends_on: ["P22-02"]
     risk: "local"
-    estimated_hours: 10
-    status: "queued"
+    estimated_hours: 6
+    status: "ready"
     spec: "docs/plan/p22-games.md"
-    acceptance: ["The owner-picked formula plays in the iOS simulator under its own name and theme, with endless generated levels that pass the checks, fair progression without ads or purchases, at least one new feature and no network, ads or tracking yet."]
+    acceptance: ["Each chosen game has a brief a separate build repository can start from: mechanics, level generation and its automatic checks, difficulty curve, fair progression and monetization limits, the shared style guide, guideline 4.1 and 4.3 differentiation, privacy and the approvals the build needs."]
     evidence: []
     commit_ref: null
   - id: P22-04
     epic: "P22"
-    title: "Check the first game on the phone"
-    depends_on: ["P22-03"]
-    risk: "owner"
-    estimated_hours: 2
-    status: "queued"
+    title: "Connect external games to the ledger"
+    depends_on: ["P03-02", "P06-02", "P22-01"]
+    risk: "local"
+    estimated_hours: 6
+    status: "ready"
     spec: "docs/plan/p22-games.md"
-    acceptance: ["The owner installs an internal TestFlight build, plays it and records findings; fixes are rechecked on a later build."]
+    acceptance: ["A runbook and checked-in script register an external game as an Empire project and import App Store proceeds and ad network payout reports into the ledger with source references, FX and reconciliation evidence; synthetic report fixtures prove retries and overlapping reports do not double count; the owner's manual download steps are documented."]
     evidence: []
     commit_ref: null
   - id: P22-05
     epic: "P22"
-    title: "Prepare monetization and store review"
-    depends_on: ["P22-04", "P06-02"]
+    title: "Connect the first released game"
+    depends_on: ["P22-04"]
     risk: "owner"
-    estimated_hours: 6
+    estimated_hours: 2
     status: "queued"
     spec: "docs/plan/p22-games.md"
-    acceptance: ["With owner approval for the ad network account and purchases, wire opt-in rewarded ads and optional purchases that give boosts or cosmetics only, consent and tracking prompts, the privacy declaration, a guideline 4.1 and 4.3 self-review and a ledger mapping for payouts; verified in a test build."]
-    evidence: []
-    commit_ref: null
-  - id: P22-06
-    epic: "P22"
-    title: "Release the first game"
-    depends_on: ["P22-05"]
-    risk: "owner"
-    estimated_hours: 3
-    status: "queued"
-    spec: "docs/plan/p22-games.md"
-    acceptance: ["The owner approves and submits the release; the game is registered as a stoppable project, its costs and reconciled payouts reach the ledger, and owner minutes are tracked."]
+    acceptance: ["After the owner releases a game from its own repository, it is registered and its first real payout report is imported, reconciled and shown in the ledger summary; owner minutes are recorded."]
     evidence: []
     commit_ref: null
