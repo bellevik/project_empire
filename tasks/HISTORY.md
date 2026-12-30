@@ -8,6 +8,7 @@ IG04 and IG05 verified rules and defer and the three routine call sites. Both IG
 
 ## Verified checkpoints
 
+- Games idea promoted to [P22](../docs/plan/p22-games.md): specification, six tasks in the index and open.yaml, the idea moved to Promoted. Both YAML files parse. Plan change only. 0 SEK.
 - [Build 16 phone check](P05-05.md#phone-check-on-build-16-30-december-2026): the strip at the bottom of every screen is gone. 0 SEK.
 - [P09-03 owner review](P09-03.md#owner-review-29-december-2026): all 20 items reviewed blind on build 15 against always-on Core. `run-show` reports 20 reviewed, 6 missed relevant and 1 irrelevant shortlist. Recall 67%, precision 92%. Marked complete by the owner on 30 December 2026. The next-run terms catch 18 of 18 relevant items when replayed on this run. 0 SEK.
 - [Build 15 phone check](P05-05.md#phone-check-on-build-15-29-december-2026): pull to refresh works and the cancel flicker is gone. The bottom-strip fix `8d5e426` needs build 16. 0 SEK.

@@ -4,17 +4,11 @@ Branch `main`. The [task index](../plan/index.yaml) holds task status and depend
 
 **Scope (owner, 30 December 2026):** this repository builds the Empire app and its Core. Apps, games and services are created in their own repositories. Each connects back for revenue tracking either automatically (project contract and ledger API) or by the owner entering it manually, depending on the product.
 
-## Next: P09-04 owner steps (first real scheduled research run)
+## Next: owner reviews the first scheduled research on the phone (P09-04)
 
-[P09-04](P09-04.md) is implemented and verified locally (`fdbfa3d`, status `verifying`). The scheduler plans runs from the owner's schedule file and queues a gateway-routed `research.collect` task for the coding agent. The usage governor paces the task, and its check imports the agent's packets at 0 SEK and triages them for the phone's research review. No real agent has run. Acceptance needs the [owner steps](P09-04.md#remaining-for-acceptance-owner):
+[P09-04](P09-04.md#owner-approval-and-first-real-run-30-december-2026) ran for real on 30 December 2026. The owner approved web search for the collection agent. The four-direction schedule (`income`, `games`, `game-income`, `game-genres`) is installed, and the login job `org.projectempire.scheduler` runs it. Four Codex collections succeeded and imported 33 items at 0 SEK. The phone queue under **Discover → Research review** shows 53 pending: these 33 plus the 20 from P22-01. Acceptance waits on the owner's review. After the review, compare each run's misses and false shortlists with `run-show`. Status stays `verifying`.
 
-1. Approve web search for the unattended collection agent. This is a security boundary change.
-2. Write the schedule from the [example](../docs/runbooks/research-schedule.example.json).
-3. Record a fresh Codex usage snapshot.
-4. Start the first collection, with `node scripts/always-on.ts research-install` or one `research-plan` plus `tick`.
-5. Check the items on the phone. No new build is needed.
-
-[Runbook](../docs/runbooks/scheduled-research.md). P12-02 (original concepts from patterns and cycles) waits for P09-04. The owner wants Core kept as the focus.
+Next slots: `income` on Monday 4 January 2027 at 06:00. The three game directions on Monday 4 January 2027 at 06:30, 07:00 and 07:30, because their 14-day slots fall on 4 January. The collector now aims for each run's full item cap. P12-02 (original concepts from patterns and cycles) is next in Core once P09-04 is accepted. The owner's game income and genre ideas are in [ideas](../docs/ideas.md) and feed the `game-income` and `game-genres` directions.
 
 Games (P22) status: P22-01 to P22-03 complete and merged; [game briefs](../docs/games/README.md) for Pour Tones and Epoch Hop (Godot, Android kept possible). P22-04 (ledger import of game payouts, synthetic fixtures first) is ready. P22-05 waits for a released game. P22-06 (legal research) and P22-07 (a shared games playbook repository with the rules, a brief template, a guide AI agents follow to plan and build any new game, and the legal checklists) are on hold until the owner asks. Games are built in their own repositories.
 
@@ -24,9 +18,11 @@ Owner ideas live in [docs/ideas.md](../docs/ideas.md). The owner runs signed iOS
 
 ## Local state
 
-Core runs always-on as the login LaunchAgent `org.projectempire.core`, with the private Serve route open and Shields Up off ([runbook](../docs/runbooks/always-on-core.md)); the phone is paired again (build 14, 29 December 2026). The worker and the mock scheduler are stopped. The research scheduler login job (`org.projectempire.scheduler`) is not installed, and no research schedule file exists, so scheduled research is off. Development PostgreSQL is running in Docker Desktop on 127.0.0.1:55432 (started by the owner on 19 December 2026). The three temporary reboot jobs, isolated database and credentials were removed. Tailscale 1.106.5 is running with the iPhone-only policy retained. Native PostgreSQL is 17.12. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets. The [synthetic dashboard preview](P04-PREVIEW.md) and [Expo prototype](P04-01.md) are available locally. Both preview servers and the disposable PostgreSQL test clusters are stopped. All 22 migrations are applied to the development volume (0022 on 28 December 2026). The APNs key is installed at `~/Library/Application Support/Empire/apns/` ([runbook](../docs/runbooks/push-notifications.md)). The installed app is TestFlight build 16, installed 30 December 2026. The cellular drill is no longer needed for phone checks while always-on Core runs; it conflicts with it on ports 4310 and 4311.
+Core runs always-on as the login LaunchAgent `org.projectempire.core`, with the private Serve route open and Shields Up off ([runbook](../docs/runbooks/always-on-core.md)); the phone is paired again (build 14, 29 December 2026). The worker and the mock scheduler are stopped. The research scheduler login job `org.projectempire.scheduler` was installed on 30 December 2026. It runs the scheduler runner with Codex dispatch on, from this checkout, so the branch checked out decides the code it runs. Its logs are in `~/Library/Logs/Empire/scheduler.log`. The schedule is `~/Library/Application Support/Empire/research-schedule.json`, and collection folders are under `~/Library/Application Support/Empire/agent-work/research/`. Remove the job with `node scripts/always-on.ts research-uninstall`. No fresh Codex `/status` reading has been recorded since 19 December. Development PostgreSQL is running in Docker Desktop on 127.0.0.1:55432 (started by the owner on 19 December 2026). The three temporary reboot jobs, isolated database and credentials were removed. Tailscale 1.106.5 is running with the iPhone-only policy retained. Native PostgreSQL is 17.12. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets. The [synthetic dashboard preview](P04-PREVIEW.md) and [Expo prototype](P04-01.md) are available locally. Both preview servers and the disposable PostgreSQL test clusters are stopped. All 22 migrations are applied to the development volume (0022 on 28 December 2026). The APNs key is installed at `~/Library/Application Support/Empire/apns/` ([runbook](../docs/runbooks/push-notifications.md)). The installed app is TestFlight build 16, installed 30 December 2026. The cellular drill is no longer needed for phone checks while always-on Core runs; it conflicts with it on ports 4310 and 4311.
 
 ## Last verified
+
+- [P09-04 first real runs](P09-04.md#owner-approval-and-first-real-run-30-december-2026): four scheduled Codex collections with web search, each succeeded on the first attempt. 33 items imported and triaged at 0 SEK, 30 of 33 URLs answered 200 to `curl` (the other three sites refuse scripted clients). The login job is installed. 0 SEK.
 
 - [P09-04](P09-04.md#verification-30-december-2026) scheduled research: planner, `research.collect` route, web flag for collection only, `collect-import` check, optional `org.projectempire.scheduler` login job (not installed). `npm run check` passed: 70 Node, eight worker, 24 research tests, including prompt-injection and budget fixtures with a stand-in agent. No real agent ran. 0 SEK.
 
@@ -35,8 +31,6 @@ Core runs always-on as the login LaunchAgent `org.projectempire.core`, with the 
 - [P22-03 briefs](../docs/games/README.md): written from P22-01 and P22-02; Epoch Hop and Pour Tones returned no App Store match on 30 December 2026 (not a trademark check). Plan files parse. 0 SEK.
 
 - [P22-01 collection](P22-01.md#collection-30-december-2026): 20 packets, three spot-checked against their pages, dry run on a copy, then run created, enqueued and triaged; `run-show` reports 20 items and 0 SEK spent. 0 SEK.
-
-- Games idea promoted to [P22](../docs/plan/p22-games.md): specification, six tasks in the index and open.yaml, the idea moved to Promoted. Both YAML files parse. Plan change only. 0 SEK.
 
 Earlier checkpoints: [HISTORY.md](HISTORY.md).
 
