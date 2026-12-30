@@ -56,6 +56,15 @@ const registry: ReadonlyMap<string, TaskPolicy> = new Map([
     risk: 'advisory',
     fallback: 'defer',
   }],
+  // P09-04: scheduled collection of public sources. The owner's research schedule is the opt-in.
+  ['research.collect', {
+    providers: ['remote-agent'],
+    minimumQuality: 0.85,
+    maximumLatencyMs: 120_000,
+    maximumLocalMemoryMiB: 128,
+    risk: 'advisory',
+    fallback: 'defer',
+  }],
   ['implementation.complex', {
     providers: ['remote-agent'],
     minimumQuality: 0.85,

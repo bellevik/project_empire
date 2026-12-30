@@ -4,9 +4,17 @@ Branch `main`. The [task index](../plan/index.yaml) holds task status and depend
 
 **Scope (owner, 30 December 2026):** this repository builds the Empire app and its Core. Apps, games and services are created in their own repositories. Each connects back for revenue tracking either automatically (project contract and ledger API) or by the owner entering it manually, depending on the product.
 
-## Next: P09-04 (Empire runs research from its own scheduler), with the owner's go-ahead
+## Next: P09-04 owner steps (first real scheduled research run)
 
-On 30 December 2026 the owner pointed out that research is meant to be Empire's job, not something done by hand with an agent in a chat session, and that research must also produce original ideas from patterns and cycles, not only find existing apps to follow. P09-03 and P22-01 were both collected by hand; Empire cannot yet collect research on its own. Two Core tasks were added: [P09-04](../plan/index.yaml) (ready: the scheduler dispatches collection and research-role agents through the gateway within the usage governor, results reach the phone's research review, directions such as games are owner-configured) and P12-02 (queued: record patterns and cycles in the mechanism library and have scheduled inventor and skeptic roles propose original concepts with prior-art checks). The owner wants Core kept as the focus.
+[P09-04](P09-04.md) is implemented and verified locally (`fdbfa3d`, status `verifying`). The scheduler plans runs from the owner's schedule file and queues a gateway-routed `research.collect` task for the coding agent. The usage governor paces the task, and its check imports the agent's packets at 0 SEK and triages them for the phone's research review. No real agent has run. Acceptance needs the [owner steps](P09-04.md#remaining-for-acceptance-owner):
+
+1. Approve web search for the unattended collection agent. This is a security boundary change.
+2. Write the schedule from the [example](../docs/runbooks/research-schedule.example.json).
+3. Record a fresh Codex usage snapshot.
+4. Start the first collection, with `node scripts/always-on.ts research-install` or one `research-plan` plus `tick`.
+5. Check the items on the phone. No new build is needed.
+
+[Runbook](../docs/runbooks/scheduled-research.md). P12-02 (original concepts from patterns and cycles) waits for P09-04. The owner wants Core kept as the focus.
 
 Games (P22) status: P22-01 to P22-03 complete and merged; [game briefs](../docs/games/README.md) for Pour Tones and Epoch Hop (Godot, Android kept possible). P22-04 (ledger import of game payouts, synthetic fixtures first) is ready. P22-05 waits for a released game. P22-06 (legal research) and P22-07 (a shared games playbook repository with the rules, a brief template, a guide AI agents follow to plan and build any new game, and the legal checklists) are on hold until the owner asks. Games are built in their own repositories.
 
@@ -16,9 +24,11 @@ Owner ideas live in [docs/ideas.md](../docs/ideas.md). The owner runs signed iOS
 
 ## Local state
 
-Core runs always-on as the login LaunchAgent `org.projectempire.core`, with the private Serve route open and Shields Up off ([runbook](../docs/runbooks/always-on-core.md)); the phone is paired again (build 14, 29 December 2026). The worker and the mock scheduler are stopped. Development PostgreSQL is running in Docker Desktop on 127.0.0.1:55432 (started by the owner on 19 December 2026). The three temporary reboot jobs, isolated database and credentials were removed. Tailscale 1.106.5 is running with the iPhone-only policy retained. Native PostgreSQL is 17.12. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets. The [synthetic dashboard preview](P04-PREVIEW.md) and [Expo prototype](P04-01.md) are available locally. Both preview servers and the disposable PostgreSQL test clusters are stopped. All 22 migrations are applied to the development volume (0022 on 28 December 2026). The APNs key is installed at `~/Library/Application Support/Empire/apns/` ([runbook](../docs/runbooks/push-notifications.md)). The installed app is TestFlight build 16, installed 30 December 2026. The cellular drill is no longer needed for phone checks while always-on Core runs; it conflicts with it on ports 4310 and 4311.
+Core runs always-on as the login LaunchAgent `org.projectempire.core`, with the private Serve route open and Shields Up off ([runbook](../docs/runbooks/always-on-core.md)); the phone is paired again (build 14, 29 December 2026). The worker and the mock scheduler are stopped. The research scheduler login job (`org.projectempire.scheduler`) is not installed, and no research schedule file exists, so scheduled research is off. Development PostgreSQL is running in Docker Desktop on 127.0.0.1:55432 (started by the owner on 19 December 2026). The three temporary reboot jobs, isolated database and credentials were removed. Tailscale 1.106.5 is running with the iPhone-only policy retained. Native PostgreSQL is 17.12. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets. The [synthetic dashboard preview](P04-PREVIEW.md) and [Expo prototype](P04-01.md) are available locally. Both preview servers and the disposable PostgreSQL test clusters are stopped. All 22 migrations are applied to the development volume (0022 on 28 December 2026). The APNs key is installed at `~/Library/Application Support/Empire/apns/` ([runbook](../docs/runbooks/push-notifications.md)). The installed app is TestFlight build 16, installed 30 December 2026. The cellular drill is no longer needed for phone checks while always-on Core runs; it conflicts with it on ports 4310 and 4311.
 
 ## Last verified
+
+- [P09-04](P09-04.md#verification-30-december-2026) scheduled research: planner, `research.collect` route, web flag for collection only, `collect-import` check, optional `org.projectempire.scheduler` login job (not installed). `npm run check` passed: 70 Node, eight worker, 24 research tests, including prompt-injection and budget fixtures with a stand-in agent. No real agent ran. 0 SEK.
 
 - Plan updated on 30 December 2026: P09-04 and P12-02 added to the Core focus, P22 specification says game research runs inside Empire and seeks original concepts. Plan files parse. 0 SEK.
 
@@ -27,16 +37,6 @@ Core runs always-on as the login LaunchAgent `org.projectempire.core`, with the 
 - [P22-01 collection](P22-01.md#collection-30-december-2026): 20 packets, three spot-checked against their pages, dry run on a copy, then run created, enqueued and triaged; `run-show` reports 20 items and 0 SEK spent. 0 SEK.
 
 - Games idea promoted to [P22](../docs/plan/p22-games.md): specification, six tasks in the index and open.yaml, the idea moved to Promoted. Both YAML files parse. Plan change only. 0 SEK.
-
-- [Build 16 phone check](P05-05.md#phone-check-on-build-16-30-december-2026): the strip at the bottom of every screen is gone. 0 SEK.
-
-- [P09-03 owner review](P09-03.md#owner-review-29-december-2026): all 20 items reviewed blind on build 15 against always-on Core. `run-show` reports 20 reviewed, 6 missed relevant and 1 irrelevant shortlist. Recall 67%, precision 92%. Marked complete by the owner on 30 December 2026. The next-run terms catch 18 of 18 relevant items when replayed on this run. 0 SEK.
-
-- [Build 15 phone check](P05-05.md#phone-check-on-build-15-29-december-2026): pull to refresh works and the cancel flicker is gone. The bottom-strip fix `8d5e426` needs build 16. 0 SEK.
-
-- [Build 14 phone check](P05-05.md#phone-check-on-build-14-29-december-2026): pairing, cancel and retry, and revoke on the Mac passed with Wi-Fi off. The page flicker after cancelling Touch ID is fixed in source: the app refreshes only after a real return from the background. Pull to refresh was added on every screen, doing what Refresh Core does. The type check, 33 app tests and an iOS bundle export passed. 0 SEK.
-
-- [P05-05](P05-05.md#verification-28-december-2026) always-on Core: Touch ID session renewal (migration 0022, two mobile routes, app renewal flow) and `scripts/always-on.ts` for a login LaunchAgent and the private route. `npm run check` passed (65 Node, eight worker, 17 research tests); 33 app tests, type checks, an iOS bundle export and the drill loopback passed. Build 13 findings fixed in `0e40d53` (single Touch ID prompt on unlock, Overview message after revoke): 33 app tests, type check and an unsigned simulator build passed; needs build 14 on the phone. 0 SEK.
 
 Earlier checkpoints: [HISTORY.md](HISTORY.md).
 

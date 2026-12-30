@@ -2,7 +2,10 @@
 // Serve route forwards private HTTPS to its mobile listener. Installing Core changes nothing outside this Mac.
 // Opening the route is the owner's step: `expose` and `close`.
 //
-//   node scripts/always-on.ts install | uninstall | status | expose | close
+// Scheduled research (P09-04) is a second, optional job: the scheduler runner with agent dispatch on. Installing
+// it is the owner's step, because it lets the coding agent run unattended with web search.
+//
+//   node scripts/always-on.ts install | uninstall | status | expose | close | research-install | research-uninstall
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -19,6 +22,9 @@ const apnsDirectory = join(homedir(), 'Library', 'Application Support', 'Empire'
 const tailscale = '/opt/homebrew/bin/tailscale';
 const domain = `gui/${userInfo().uid}`;
 const mobileTarget = 'http://127.0.0.1:4311';
+const researchLabel = 'org.projectempire.scheduler';
+const researchPlist = join(homedir(), 'Library', 'LaunchAgents', `${researchLabel}.plist`);
+const researchSchedule = join(homedir(), 'Library', 'Application Support', 'Empire', 'research-schedule.json');
 
 const run = (file: string, args: string[], input?: string) =>
   execFileSync(file, args, { encoding: 'utf8', input, stdio: ['pipe', 'pipe', 'pipe'] });
@@ -94,10 +100,48 @@ if (command === 'install') {
   quiet('/bin/launchctl', ['bootout', `${domain}/${label}`]);
   rmSync(plist, { force: true });
   console.log(`Removed ${label}. Core no longer starts at login.`);
+} else if (command === 'research-install') {
+  if (!existsSync(node)) throw new Error(`The pinned Node.js is missing: ${node}`);
+  if (!existsSync(researchSchedule)) throw new Error(`Write the research schedule first: ${researchSchedule}`);
+  const agent = process.env.EMPIRE_AGENT ?? 'codex';
+  const binary = process.env.EMPIRE_AGENT_BIN;
+  mkdirSync(logs, { recursive: true, mode: 0o700 });
+  const definition = {
+    Label: researchLabel,
+    ProgramArguments: [node, 'packages/scheduler/mock.ts', 'run'],
+    WorkingDirectory: repo,
+    EnvironmentVariables: {
+      PATH: '/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin',
+      LC_ALL: 'en_US.UTF-8',
+      EMPIRE_AGENT_DISPATCH: '1',
+      EMPIRE_AGENT: agent,
+      ...(binary ? { EMPIRE_AGENT_BIN: binary } : {}),
+    },
+    RunAtLoad: true,
+    KeepAlive: true,
+    ThrottleInterval: 30,
+    ExitTimeOut: 25,
+    ProcessType: 'Background',
+    StandardOutPath: join(logs, 'scheduler.log'),
+    StandardErrorPath: join(logs, 'scheduler.log'),
+  };
+  const xml = run('/usr/bin/plutil', ['-convert', 'xml1', '-o', '-', '--', '-'], JSON.stringify(definition));
+  quiet('/bin/launchctl', ['bootout', `${domain}/${researchLabel}`]);
+  writeFileSync(researchPlist, xml, { mode: 0o644 });
+  run('/usr/bin/plutil', ['-lint', '--', researchPlist]);
+  run('/bin/launchctl', ['bootstrap', domain, researchPlist]);
+  console.log(`Installed ${researchLabel}: the scheduler runs at login with ${agent} dispatch on and plans research ` +
+    `from ${researchSchedule}. Logs: ${join(logs, 'scheduler.log')}`);
+} else if (command === 'research-uninstall') {
+  quiet('/bin/launchctl', ['bootout', `${domain}/${researchLabel}`]);
+  rmSync(researchPlist, { force: true });
+  console.log(`Removed ${researchLabel}. No agent runs unattended.`);
 } else if (command === 'status') {
   const job = quiet('/bin/launchctl', ['print', `${domain}/${label}`]);
   const state = job ? /^\s*state = (.+)$/m.exec(job)?.[1] ?? 'unknown' : 'not installed';
   console.log(`Core job: ${state}`);
+  const scheduler = quiet('/bin/launchctl', ['print', `${domain}/${researchLabel}`]);
+  console.log(`Research scheduler job: ${scheduler ? /^\s*state = (.+)$/m.exec(scheduler)?.[1] ?? 'unknown' : 'not installed'}`);
   console.log(`Core health: ${await health()}`);
   const status = serve();
   console.log(`Private route: ${onlyCoreRoute(status) ? 'open (HTTPS 443 → Core mobile listener, no Funnel)'
@@ -118,5 +162,6 @@ if (command === 'install') {
   if (onlyCoreRoute(serve())) run(tailscale, ['serve', '--https=443', 'off']);
   console.log(`Private route closed. Shields Up: ${shieldsUp() ? 'on' : 'off'}. Serve: ${JSON.stringify(serve())}`);
 } else {
-  throw new Error('Usage: node scripts/always-on.ts install | uninstall | status | expose | close');
+  throw new Error('Usage: node scripts/always-on.ts install | uninstall | status | expose | close | ' +
+    'research-install | research-uninstall');
 }

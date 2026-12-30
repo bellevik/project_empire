@@ -74,8 +74,11 @@ export async function enqueueMockTask(pool: Pool, input: TaskInput) {
   }
   const base = { id: input.id, taskType: input.taskType, manualAgent: input.manualAgent,
     dependencies: Array.from(new Set(input.dependencies)).sort() };
+  // Only research collection may read the web; every other agent task stays offline.
+  if (input.agent?.web && input.taskType !== 'research.collect') throw new Error('Invalid mock task');
   const normalized: TaskInput = input.agent === undefined ? { ...base, fixture: input.fixture! } : { ...base, agent: {
     prompt: input.agent.prompt, workdir: input.agent.workdir, sandbox: input.agent.sandbox,
+    ...(input.agent.web ? { web: true } : {}),
     timeout_seconds: input.agent.timeout_seconds, check: input.agent.check, priority: input.agent.priority ?? 'normal',
   } };
   const route = routeTask(input.taskType, observations, { manualAgent: input.manualAgent });

@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "timeout_seconds": 1800,
+  "directions": [
+    {
+      "id": "income",
+      "enabled": true,
+      "description": "Small paid tools or templates for developers and makers; problems specific to Swedish small businesses or individuals, such as Swish, Skatteverket or BankID workflows; and other self-service digital products (game assets, note-app templates, worksheets) with gaps that free alternatives do not cover.",
+      "topic_terms": [
+        "pay",
+        "price",
+        "pricing",
+        "fees",
+        "payment",
+        "sellers",
+        "revenue",
+        "money",
+        "bookkeeping",
+        "vat"
+      ],
+      "max_items": 20,
+      "every_days": 7,
+      "at": "06:00"
+    },
+    {
+      "id": "games",
+      "enabled": true,
+      "description": "Casual mobile games: which mechanics recur and in what cycles, what players pay for, how small studios earn from ads and purchases, and which mechanics have not been combined yet.",
+      "topic_terms": [
+        "casual",
+        "mechanic",
+        "mechanics",
+        "downloads",
+        "installs",
+        "retention",
+        "ads",
+        "monetization",
+        "revenue",
+        "players"
+      ],
+      "max_items": 20,
+      "every_days": 14,
+      "at": "06:30"
+    },
+    {
+      "id": "game-income",
+      "enabled": true,
+      "description": "How casual and mid-core mobile games earn money without annoying players. Look for models players praise rather than resent: purely cosmetic skins; supporter packs or one-time purchases that bundle cosmetics with lasting small perks; daily challenges with limited high-score retries and paid extra retries, while campaign modes keep unlimited retries; opt-in rewarded ads. Find player reactions (reviews, forums, developer postmortems) and any revenue figures, and note where players call a model unfair or pay-to-win.",
+      "topic_terms": [
+        "purchase",
+        "purchases",
+        "skins",
+        "cosmetic",
+        "supporter",
+        "retries",
+        "monetization",
+        "revenue",
+        "fair",
+        "players"
+      ],
+      "max_items": 20,
+      "every_days": 14,
+      "at": "07:00"
+    },
+    {
+      "id": "game-genres",
+      "enabled": true,
+      "description": "Mobile game genres players currently love that a small studio could build: roguelites (including recent hits such as a very popular rope-jumping roguelite) and gear-forging idle RPGs (such as Forge Master). For each, find which mechanics make it sticky, how it earns money, how crowded it is, and which mechanics have not yet been combined. Look for patterns and cycles, not games to copy.",
+      "topic_terms": [
+        "roguelite",
+        "roguelike",
+        "idle",
+        "rpg",
+        "loot",
+        "gear",
+        "mechanics",
+        "retention",
+        "revenue",
+        "players"
+      ],
+      "max_items": 20,
+      "every_days": 14,
+      "at": "07:30"
+    }
+  ]
+}

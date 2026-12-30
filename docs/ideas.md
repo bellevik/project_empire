@@ -14,6 +14,15 @@ This file keeps the owner’s ideas until someone decides what to do with them. 
 - **2026-12-15 · Touch ID for more decisions.** The owner chose Touch ID for approvals only. Revisit whether reject or defer should also need a fingerprint once real actions exist.
 - **2026-12-16 · Other DarkHorse ideas.** The owner disabled DarkHorse for lack of compliant data but kept it and may bring other ideas. Any new approach still needs a licensed or permitted data source ([P08-01](../tasks/P08-01.md#outcome-16-december-2026)).
 
+- **2026-12-30 · Game income without annoyance.** The owner wants the games to earn money without being annoying, and wants Empire's researchers, not a chat agent, to find the ideas. The owner's examples:
+  - Daily challenges with a limited number of high-score retries, and more retries for sale. Campaign and other modes keep unlimited retries.
+  - Purely cosmetic skins.
+  - A supporter pack at a good price: all skins plus some extra daily retries, forever.
+
+  Questions for the research: do players see paid retries on a daily leaderboard as fair, or as paying to win? Which models do players praise rather than resent? This feeds the `game-income` direction in the [example research schedule](runbooks/research-schedule.example.json). It also touches the [game rules](games/README.md), which currently allow cosmetics and a one-time supporter purchase. Any rule change is the owner's decision. Consumer rules for in-game purchases belong to the legal research (P22-06).
+- **2026-12-30 · Roguelite games.** The owner notes that players love roguelites, for example a recent, very popular rope-jumping game. Not for Pour Tones or Epoch Hop, but possibly for later games. This feeds the `game-genres` direction in the example schedule.
+- **2026-12-30 · Games like Forge Master.** The owner loves gear-forging idle RPGs such as Forge Master and would like something in that genre, as Empire's own concept rather than a copy. This feeds the `game-genres` direction in the example schedule.
+
 ## Promoted
 
 - **2026-12-30 · Simple ad-funded mobile games** → [P22](plan/p22-games.md), tasks P22-01 to P22-06 in [the task index](../plan/index.yaml). Promoted by the owner on 30 December 2026. The owner's clarifications (own name and theme on a proven formula, fair progression without forced ads, procedural levels and generated graphics, one shared look) are carried into the specification.

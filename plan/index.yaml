@@ -120,5 +120,5 @@ tasks:
   - {id: P22-05, status: queued, file: open, depends_on: ["P22-04"], title: "Connect the first released game"}
   - {id: P22-06, status: ready, file: open, depends_on: ["P22-02"], title: "Research the legal side of publishing games"}
   - {id: P22-07, status: queued, file: open, depends_on: ["P22-03"], title: "Set up the shared games playbook repository"}
-  - {id: P09-04, status: ready, file: open, depends_on: ["P09-03", "P16-04"], title: "Run research from Empire's own scheduler"}
+  - {id: P09-04, status: verifying, file: open, depends_on: ["P09-03", "P16-04"], title: "Run research from Empire's own scheduler"}
   - {id: P12-02, status: queued, file: open, depends_on: ["P09-04", "P11-01", "P12-01"], title: "Invent original concepts from patterns and cycles"}

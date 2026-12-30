@@ -7,7 +7,8 @@ import { isAbsolute } from 'node:path';
  */
 export type AgentId = 'codex' | 'claude';
 export type Sandbox = 'read_only' | 'workspace_write';
-export type AgentTask = { prompt: string; workdir: string; sandbox: Sandbox };
+/** web: the agent may search and read public web pages. Only research collection tasks may ask for it (P09-04). */
+export type AgentTask = { prompt: string; workdir: string; sandbox: Sandbox; web?: boolean };
 export type AgentUsage = { input_tokens: number; cached_input_tokens: number; output_tokens: number };
 export type AgentResult =
   | { kind: 'completed'; sessionId: string; finalMessage: string; usage: AgentUsage | null }
@@ -54,7 +55,8 @@ function usageOf(input: unknown, cached: unknown, output: unknown): AgentUsage |
 export function validTask(task: AgentTask) {
   return typeof task.prompt === 'string' && task.prompt.length > 0 && task.prompt.length <= 16_000 &&
     !task.prompt.startsWith('-') && !/[\u0000-\u0009\u000b-\u001f\u007f]/.test(task.prompt) &&
-    typeof task.workdir === 'string' && isAbsolute(task.workdir) && ['read_only', 'workspace_write'].includes(task.sandbox);
+    typeof task.workdir === 'string' && isAbsolute(task.workdir) && ['read_only', 'workspace_write'].includes(task.sandbox) &&
+    (task.web === undefined || typeof task.web === 'boolean');
 }
 
 /** OpenAI Codex CLI, `codex exec --json`. Verified with 0.179.0-alpha.5.1 on 18 December 2026 (P16-02). */
@@ -65,7 +67,10 @@ export const codex: CodingAgent = {
     return {
       file: binary,
       args: ['exec', '--json', '--ephemeral', '--skip-git-repo-check', '--ignore-user-config', '--ignore-rules',
-        '--sandbox', task.sandbox === 'read_only' ? 'read-only' : 'workspace-write', '-C', task.workdir, task.prompt],
+        '--sandbox', task.sandbox === 'read_only' ? 'read-only' : 'workspace-write', '-C', task.workdir,
+        // Web search is a model-side tool; the sandbox still keeps commands off the network. Listed in
+        // `codex exec --help` for 0.180.0-alpha.5.1 (30 December 2026).
+        ...(task.web ? ['--web-search', 'live'] : []), task.prompt],
     };
   },
   parse(stdout, exitCode) {
@@ -110,7 +115,9 @@ export const claude: CodingAgent = {
   invocation(binary, task) {
     // --restricted ignores user, project and local settings, removes the code-running tools and confines the file
     // tools; --permission-prompts none denies anything that would ask. Like Codex, unattended runs fail closed.
-    const tools = task.sandbox === 'read_only' ? 'Read,Glob,Grep' : 'Read,Glob,Grep,Edit,Write';
+    // --restricted removes WebFetch unless --tools names it (`claude --help`, 2.1.355).
+    const tools = (task.sandbox === 'read_only' ? 'Read,Glob,Grep' : 'Read,Glob,Grep,Edit,Write') +
+      (task.web ? ',WebSearch,WebFetch' : '');
     return {
       file: binary,
       args: ['-p', '--output-format', 'stream-json', '--verbose', '--no-session-persistence', '--restricted',
