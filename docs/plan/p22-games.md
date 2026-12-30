@@ -3,6 +3,9 @@ Promoted by the owner on 30 December 2026 from [the games idea](../ideas.md#prom
 
 Build simple mobile games on proven, easy-to-make formulas, and make them good. Research finds recurring formulas (mechanic, genre, session length, how the clones slow players down). Agents write the code. The owner signs up for the ad network, handles the manual Apple work and runs the signed builds.
 
+### Where the work happens (owner, 30 December 2026)
+This repository is the research and planning place. Here P22 researches formulas, settles concepts with the owner, writes the design briefs that the build starts from, and connects released games to Empire so their revenue is tracked. The games themselves are built, tested, signed and released in their own repositories, outside this plan. A connected game registers as an Empire project, and its App Store proceeds and ad payouts reach the ledger through a documented import. The owner may download the payout reports by hand.
+
 ### Product rules
 - **Own game, common formula.** Use common mechanics and genres, never a specific game's name, art, characters, music or levels. Each game has its own name and theme, for example a one-tap flier through gaps sold as "Gassy Plane". Each adds at least one feature of its own. App Store Review rejects copycats and near-identical template apps (guidelines 4.1 and 4.3), so games built on the shared toolkit must still differ in substance.
 - **Fair progression.** Players progress at a fair pace without paying or watching ads. There are no forced ads and no progression slowed until ads are effectively required. Optional purchases and opt-in rewarded ads give small boosts or cosmetics only. This player-friendly model is the twist that sets each game apart from the clones.
@@ -13,4 +16,6 @@ Build simple mobile games on proven, easy-to-make formulas, and make them good. 
 ### Boundaries
 The ad network account, tax profile, App Store privacy declaration, in-app purchase setup and every public release need owner approval with exact scope. No automatic purchase of accounts, assets or advertising. Research uses official feeds and pages whose terms allow it; no unauthorized scraping of app stores or ad libraries. Ads and analytics follow Swedish and EU privacy rules (consent where required, App Tracking Transparency on iOS), with data kept to a minimum. Revenue counts only when it is paid out and reconciled in the ledger. Game progression inside these games is unrelated to Empire Life and never touches Empire money or limits.
 
-Acceptance: a researched formula becomes a locally playable game with generated levels that pass the automatic checks, a fair progression model and the shared style; the owner checks it on the phone; nothing is published, monetized or signed up for without approval.
+These rules go into every design brief, so the build repositories inherit them.
+
+Acceptance: researched formulas become owner-chosen concepts and design briefs that a separate build can start from; a released game registers as a project and a sample of its payout reports imports into the ledger without double counting, with reconciliation evidence; nothing is published, monetized or signed up for from this repository.
