@@ -193,11 +193,11 @@ tasks:
     depends_on: ["P09-03", "P16-04"]
     risk: "local"
     estimated_hours: 10
-    status: "ready"
+    status: "verifying"
     spec: "docs/plan/p09-research.md"
     acceptance: ["Empire starts bounded research runs itself: the scheduler dispatches collection and research-role agents through the gateway within the usage governor, packets are enqueued at 0 SEK and triaged in the research store, and results reach the phone's research review; directions (including games) and cadence are owner-configured; no chat session is needed; prompt-injection and budget fixtures pass."]
-    evidence: []
-    commit_ref: null
+    evidence: ["tasks/P09-04.md", "docs/runbooks/scheduled-research.md", "packages/scheduler/research.test.ts", "packages/research/test_collect.py"]
+    commit_ref: "fdbfa3d"
   - id: P12-02
     epic: "P12"
     title: "Invent original concepts from patterns and cycles"
