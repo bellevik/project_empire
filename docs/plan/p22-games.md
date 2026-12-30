@@ -6,6 +6,8 @@ Build simple mobile games on proven, easy-to-make formulas, and make them good. 
 ### Where the work happens (owner, 30 December 2026)
 This repository is the research and planning place. Here P22 researches formulas, settles concepts with the owner, writes the design briefs that the build starts from, and connects released games to Empire so their revenue is tracked. The games themselves are built, tested, signed and released in their own repositories, outside this plan. A connected game registers as an Empire project, and its App Store proceeds and ad payouts reach the ledger through a documented import. The owner may download the payout reports by hand.
 
+The rules for every game, the brief template, the legal checklists and a guide that AI agents follow to plan and build any new game will move to a shared games playbook repository that each game repository includes (owner, 30 December 2026; P22-07). Until then they live in [docs/games](../games/README.md).
+
 ### Product rules
 - **Own game, common formula.** Use common mechanics and genres, never a specific game's name, art, characters, music or levels. Each game has its own name and theme, for example a one-tap flier through gaps sold as "Gassy Plane". Each adds at least one feature of its own. App Store Review rejects copycats and near-identical template apps (guidelines 4.1 and 4.3), so games built on the shared toolkit must still differ in substance.
 - **Fair progression.** Players progress at a fair pace without paying or watching ads. There are no forced ads and no progression slowed until ads are effectively required. Optional purchases and opt-in rewarded ads give small boosts or cosmetics only. This player-friendly model is the twist that sets each game apart from the clones.

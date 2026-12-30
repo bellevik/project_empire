@@ -11,7 +11,10 @@ focus:
   deferred: ["P07-01", "P07-02", "P08-02"]
   # Owner decision 2026-12-30: promote the games idea as P22, alongside the core work.
   # 2026-12-30 owner: games are built in their own repositories; P22 here researches, plans and connects revenue.
-  games: ["P22-01", "P22-02", "P22-03", "P22-04", "P22-05", "P22-06"]
+  games: ["P22-01", "P22-02", "P22-03", "P22-04", "P22-05", "P22-06", "P22-07"]
+  # 2026-12-30 owner: Core stays the focus; the legal research (P22-06) and the shared playbook
+  # repository (P22-07) are a separate matter and start only when the owner asks.
+  games_on_hold: ["P22-06", "P22-07"]
 gates:
   G0:
     tasks: ["G0-06"]
@@ -110,7 +113,8 @@ tasks:
   - {id: P21-03, status: queued, file: open, depends_on: ["P17-02", "P18-02", "P20-03", "P21-04"], title: "Hand off continuing operations"}
   - {id: P22-01, status: complete, file: done, depends_on: ["P09-03"], title: "Research proven casual game formulas"}
   - {id: P22-02, status: complete, file: done, depends_on: ["P22-01"], title: "Choose the game concepts with the owner"}
-  - {id: P22-03, status: review, file: open, depends_on: ["P22-02"], title: "Write the game design briefs"}
+  - {id: P22-03, status: complete, file: done, depends_on: ["P22-02"], title: "Write the game design briefs"}
   - {id: P22-04, status: ready, file: open, depends_on: ["P03-02", "P06-02", "P22-01"], title: "Connect external games to the ledger"}
   - {id: P22-05, status: queued, file: open, depends_on: ["P22-04"], title: "Connect the first released game"}
   - {id: P22-06, status: ready, file: open, depends_on: ["P22-02"], title: "Research the legal side of publishing games"}
+  - {id: P22-07, status: queued, file: open, depends_on: ["P22-03"], title: "Set up the shared games playbook repository"}

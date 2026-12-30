@@ -143,17 +143,6 @@ tasks:
     acceptance: ["Review operating capacity and record approved next discovery, optimization and recovery actions."]
     evidence: []
     commit_ref: null
-  - id: P22-03
-    epic: "P22"
-    title: "Write the game design briefs"
-    depends_on: ["P22-02"]
-    risk: "local"
-    estimated_hours: 6
-    status: "review"
-    spec: "docs/plan/p22-games.md"
-    acceptance: ["Each chosen game has a brief a separate build repository can start from: mechanics, level generation and its automatic checks, difficulty curve, fair progression and monetization limits, the shared style guide, guideline 4.1 and 4.3 differentiation, privacy and the approvals the build needs."]
-    evidence: ["docs/games/README.md", "docs/games/pour-tones.md", "docs/games/epoch-hop.md"]
-    commit_ref: null
   - id: P22-04
     epic: "P22"
     title: "Connect external games to the ledger"
@@ -184,6 +173,17 @@ tasks:
     estimated_hours: 6
     status: "ready"
     spec: "docs/plan/p22-games.md"
-    acceptance: ["From official and authoritative sources, a guide for the owner as a private person in Sweden publishing games on the App Store and Google Play covers: protecting game names (whether registration is needed or first use is enough, PRV and EUIPO, costs, clearance searches), business form and registration, income tax and VAT including how the stores handle VAT, store and ad network agreements, EU trader disclosure, consumer rights, privacy and ad consent, children and age ratings, in-game purchases, and licences for engine, fonts, sounds and generated assets; a one-time checklist and a per-game checklist; points needing a lawyer or accountant flagged; sources dated."]
+    acceptance: ["From official and authoritative sources, a guide for the owner as a private person in Sweden publishing games on the App Store and Google Play covers: protecting game names (whether registration is needed or first use is enough, PRV and EUIPO, costs, clearance searches), business form and registration, income tax and VAT including how the stores handle VAT, store and ad network agreements, EU trader disclosure, consumer rights, privacy and ad consent, children and age ratings, in-game purchases, and licences for engine, fonts, sounds and generated assets; a one-time checklist and a per-game checklist; points needing a lawyer or accountant flagged; sources dated. The guide and checklists live in the shared games playbook repository (P22-07)."]
+    evidence: []
+    commit_ref: null
+  - id: P22-07
+    epic: "P22"
+    title: "Set up the shared games playbook repository"
+    depends_on: ["P22-03"]
+    risk: "owner"
+    estimated_hours: 4
+    status: "queued"
+    spec: "docs/plan/p22-games.md"
+    acceptance: ["A separate repository, created with the owner's approval and added to each game repository (for example as a Git submodule), holds the rules for every game, a design brief template, the guide an AI agent must follow to take a new game idea from research and concept through brief, build, release and Empire connection, and the P22-06 legal checklists; Empire links to it instead of keeping its own copy."]
     evidence: []
     commit_ref: null
