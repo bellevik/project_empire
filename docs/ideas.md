@@ -13,6 +13,7 @@ This file keeps the owner’s ideas until someone decides what to do with them. 
 
 - **2026-12-15 · Touch ID for more decisions.** The owner chose Touch ID for approvals only. Revisit whether reject or defer should also need a fingerprint once real actions exist.
 - **2026-12-16 · Other DarkHorse ideas.** The owner disabled DarkHorse for lack of compliant data but kept it and may bring other ideas. Any new approach still needs a licensed or permitted data source ([P08-01](../tasks/P08-01.md#outcome-16-december-2026)).
+- **2026-12-30 · Simple ad-funded mobile games.** The owner's idea: watch the typical mobile game ads, where many simple games follow similar formulas, and make our own versions with in-app ads. The owner's Apple developer account already exists, so building costs only tokens, and easy-to-ship games might each pick up a few players and "POTENTIALLY make some money". The owner also still wants to make good apps and games alongside them. Agent notes for when it is reviewed: use the common mechanics and genres, never a copy of a specific game's name, art, characters or levels. App Store Review rejects copycats and near-identical template apps (guidelines 4.1 and 4.3). An ad network needs an account, a tax profile and an App Store privacy declaration, so it needs owner approval. Research could scan ad libraries and app charts for recurring formulas.
 
 ## Promoted
 
