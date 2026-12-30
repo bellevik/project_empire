@@ -1,8 +1,10 @@
 # Current handoff
 
-Branch `claude/promote-games`. The [task index](../plan/index.yaml) holds task status and dependencies; full records for unfinished tasks are in [open.yaml](../plan/open.yaml). Older checkpoints are in [HISTORY.md](HISTORY.md), which sessions do not read at startup.
+Branch `claude/p22-01`. The [task index](../plan/index.yaml) holds task status and dependencies; full records for unfinished tasks are in [open.yaml](../plan/open.yaml). Older checkpoints are in [HISTORY.md](HISTORY.md), which sessions do not read at startup.
 
-## Next: P22-01 (game formula research) or P22-02 (shared game toolkit)
+## Next: P22-01 (game formula research) in progress
+
+The owner merged the P22 promotion into `main` and started [P22-01](P22-01.md) on 30 December 2026. The run definition is fixed and committed. A collection agent is gathering the 20 packets into `tasks/research/P22-01.json`; if a session stops before that file exists, collect again from the brief. Then create the run, enqueue, triage and write the shortlist for the owner's pick.
 
 The owner promoted the games idea on 30 December 2026 as the new [P22 game studio](../docs/plan/p22-games.md) phase, alongside the core work. P22-01 and P22-02 are ready and independent: P22-01 researches simple-game formulas from official feeds and pages whose terms allow it, and the owner picks the first formula; P22-02 records the game stack in an ADR and builds the shared style, generated graphics and level checks. P22-03 builds the first game locally, P22-04 is the owner's phone check, and P22-05 and P22-06 (ad network, purchases, store review, release) need owner approval with exact scope.
 
