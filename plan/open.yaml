@@ -163,7 +163,7 @@ tasks:
     status: "ready"
     spec: "docs/plan/p22-games.md"
     acceptance: ["For colour sort, a vertical climber and any one-tap game the owner adds, record the chosen name and theme, core loop, controls, own feature, fair progression and the shared family look; no name, art or levels from an existing game."]
-    evidence: []
+    evidence: ["tasks/P22-02.md"]
     commit_ref: null
   - id: P22-03
     epic: "P22"
