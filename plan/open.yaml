@@ -176,3 +176,14 @@ tasks:
     acceptance: ["After the owner releases a game from its own repository, it is registered and its first real payout report is imported, reconciled and shown in the ledger summary; owner minutes are recorded."]
     evidence: []
     commit_ref: null
+  - id: P22-06
+    epic: "P22"
+    title: "Research the legal side of publishing games"
+    depends_on: ["P22-02"]
+    risk: "local"
+    estimated_hours: 6
+    status: "ready"
+    spec: "docs/plan/p22-games.md"
+    acceptance: ["From official and authoritative sources, a guide for the owner as a private person in Sweden publishing games on the App Store and Google Play covers: protecting game names (whether registration is needed or first use is enough, PRV and EUIPO, costs, clearance searches), business form and registration, income tax and VAT including how the stores handle VAT, store and ad network agreements, EU trader disclosure, consumer rights, privacy and ad consent, children and age ratings, in-game purchases, and licences for engine, fonts, sounds and generated assets; a one-time checklist and a per-game checklist; points needing a lawyer or accountant flagged; sources dated."]
+    evidence: []
+    commit_ref: null

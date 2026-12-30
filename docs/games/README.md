@@ -5,7 +5,7 @@ Design briefs for the [P22 game studio](../plan/p22-games.md). Each game is buil
 | Game | Formula | Brief |
 | --- | --- | --- |
 | Pour Tones | Colour sort where every colour is a note | [pour-tones.md](pour-tones.md) |
-| Epoch Hop (proposed name) | Tap-to-jump vertical climber through a tower of eras | [epoch-hop.md](epoch-hop.md) |
+| Epoch Hop | Tap-to-jump vertical climber through a tower of eras | [epoch-hop.md](epoch-hop.md) |
 
 The research behind these choices is in [P22-01](../../tasks/P22-01.md); the owner's choices are in [P22-02](../../tasks/P22-02.md).
 
@@ -46,7 +46,7 @@ The family look is decided later (owner, 30 December 2026); a mascot may follow 
 - Game Center is optional (leaderboards for the daily challenge); it needs no extra account from the owner.
 
 ### Technology
-The first decision record in each build repository chooses the engine. Use the same engine for both games, so the seeded random generator, the generator test harness, the style tokens and the sound synthesis are shared. SpriteKit with Swift is simplest for iOS only. Godot is free and also exports to Android, if Android is wanted later (that needs a Google Play account, an owner approval).
+The owner wants Android kept possible (30 December 2026), so use **Godot**: it is free, open source (MIT licence) and exports to both iOS and Android. Use it for both games, so the seeded random generator, the generator test harness, the style tokens and the sound synthesis are shared. Release on iOS first; an Android release needs a Google Play developer account, an owner approval. The first decision record in each build repository confirms the Godot version and how the shared code is shared between the two repositories.
 
 ### Approvals the build needs from the owner
 Agents do not do any of these without the owner's approval with exact scope:
@@ -55,6 +55,9 @@ Agents do not do any of these without the owner's approval with exact scope:
 - Any analytics, crash reporting or other third-party SDK that collects data.
 - External TestFlight testing and every public release or update.
 - Any paid service, asset or advertising.
+
+### Legal
+What the owner must consider before publishing (names and trademarks, business registration, tax and VAT, store agreements, consumer and privacy law, ads and children) is researched separately in P22-06. Its guide will be linked here, and no game is released before it exists.
 
 ### Connecting to Empire
 Each game has an Empire project ID: `pour-tones` and `epoch-hop`. After release, the owner downloads the App Store proceeds and ad network payout reports, and the P22-04 import records them in the Empire ledger with reconciliation evidence. The build repository records the app's Apple ID and bundle ID in its README so the import can match reports to the game. Owner minutes spent on each game are recorded too.

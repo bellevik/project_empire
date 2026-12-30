@@ -1,10 +1,10 @@
-# Epoch Hop (proposed name)
+# Epoch Hop
 
 A tap-to-jump vertical climber through a tower of eras. Chosen by the owner on 30 December 2026 ([P22-02](../../tasks/P22-02.md)). Read the [rules for every game](README.md#rules-for-every-game) first. The formula is the common momentum climber; the name, characters, art and tower design of the game that inspired the owner are not used.
 
-**Name:** Epoch Hop is a proposal for the owner to confirm. On 30 December 2026, Apple's App Store search returned no app of that name; recheck it and run a trademark search before release.
+**Name:** Epoch Hop, confirmed by the owner on 30 December 2026. On 30 December 2026, Apple's App Store search returned no app of that name; recheck it and run a trademark search before release.
 
-**Character (proposal):** a small time-hopping courier with a long scarf. Their outfit changes with each era, as a visible sign that a new era has begun. The owner confirms or changes this; a family mascot may replace it later.
+**Character:** a small time-hopping courier with a long scarf, confirmed by the owner on 30 December 2026. Their outfit changes with each era, as a visible sign that a new era has begun. A family mascot may be added later.
 
 ## Core loop
 
@@ -29,7 +29,7 @@ The owner's rule: about every 100 floors something changes, through a set number
 
 - The courier's outfit, the palette, the music and the background change at each border. A short "new era" banner marks the change without stopping play.
 - Each era's hazard is introduced gently over its first floors, so the change feels new rather than punishing.
-- The era list and order are a proposal; the owner can change them.
+- The owner confirmed this era list and order on 30 December 2026.
 
 ## Daily tower (own feature)
 
