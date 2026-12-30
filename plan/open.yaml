@@ -187,3 +187,25 @@ tasks:
     acceptance: ["A separate repository, created with the owner's approval and added to each game repository (for example as a Git submodule), holds the rules for every game, a design brief template, the guide an AI agent must follow to take a new game idea from research and concept through brief, build, release and Empire connection, and the P22-06 legal checklists; Empire links to it instead of keeping its own copy."]
     evidence: []
     commit_ref: null
+  - id: P09-04
+    epic: "P09"
+    title: "Run research from Empire's own scheduler"
+    depends_on: ["P09-03", "P16-04"]
+    risk: "local"
+    estimated_hours: 10
+    status: "ready"
+    spec: "docs/plan/p09-research.md"
+    acceptance: ["Empire starts bounded research runs itself: the scheduler dispatches collection and research-role agents through the gateway within the usage governor, packets are enqueued at 0 SEK and triaged in the research store, and results reach the phone's research review; directions (including games) and cadence are owner-configured; no chat session is needed; prompt-injection and budget fixtures pass."]
+    evidence: []
+    commit_ref: null
+  - id: P12-02
+    epic: "P12"
+    title: "Invent original concepts from patterns and cycles"
+    depends_on: ["P09-04", "P11-01", "P12-01"]
+    risk: "local"
+    estimated_hours: 8
+    status: "queued"
+    spec: "docs/plan/p11-p12-moonshot.md"
+    acceptance: ["The mechanism library records recurring patterns and cycles (such as the yearly rotation of sort-game mechanics found in P22-01) with dated evidence; scheduled inventor and skeptic roles propose original concepts that combine mechanisms rather than copy existing products, each with a prior-art and rights check, and the best reach the owner as comparable proposals."]
+    evidence: []
+    commit_ref: null

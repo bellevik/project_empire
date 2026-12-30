@@ -3,6 +3,9 @@ Promoted by the owner on 30 December 2026 from [the games idea](../ideas.md#prom
 
 Build simple mobile games on proven, easy-to-make formulas, and make them good. Research finds recurring formulas (mechanic, genre, session length, how the clones slow players down). Agents write the code. The owner signs up for the ad network, handles the manual Apple work and runs the signed builds.
 
+### Research is Empire's job (owner, 30 December 2026)
+Game research is a research direction inside Empire, not work done by hand in a chat session. [P22-01](../../tasks/P22-01.md) was a one-off manual run. Later game research runs through Empire's own scheduled research ([P09-04](p09-research.md)), and it looks for patterns and cycles, not only for existing games to follow: the mechanism library and the Moonshot inventor propose original concepts that combine mechanisms ([P12-02](p11-p12-moonshot.md)). Proven formulas remain a valid starting point, never the only one.
+
 ### Where the work happens (owner, 30 December 2026)
 This repository is the research and planning place. Here P22 researches formulas, settles concepts with the owner, writes the design briefs that the build starts from, and connects released games to Empire so their revenue is tracked. The games themselves are built, tested, signed and released in their own repositories, outside this plan. A connected game registers as an Empire project, and its App Store proceeds and ad payouts reach the ledger through a documented import. The owner may download the payout reports by hand.
 

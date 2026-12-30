@@ -7,11 +7,13 @@ current_gate: G3
 # investments or DarkHorse; finding such ideas is the research pipeline's job. G3 is deferred.
 focus:
   decided: "2026-12-17"
-  core: ["P05-03", "P16-02", "P16-03", "P16-04", "P20-03", "IG06", "IG07", "IG08", "P05-04", "P09-03", "P05-05"]
+  core: ["P05-03", "P16-02", "P16-03", "P16-04", "P20-03", "IG06", "IG07", "IG08", "P05-04", "P09-03", "P05-05", "P09-04", "P12-02"]
   deferred: ["P07-01", "P07-02", "P08-02"]
   # Owner decision 2026-12-30: promote the games idea as P22, alongside the core work.
   # 2026-12-30 owner: games are built in their own repositories; P22 here researches, plans and connects revenue.
   games: ["P22-01", "P22-02", "P22-03", "P22-04", "P22-05", "P22-06", "P22-07"]
+  # 2026-12-30 owner: research is Empire's job, not chat sessions, and must also produce original ideas
+  # from patterns and cycles, not only copies of existing apps (P09-04, P12-02 added to core).
   # 2026-12-30 owner: Core stays the focus; the legal research (P22-06) and the shared playbook
   # repository (P22-07) are a separate matter and start only when the owner asks.
   games_on_hold: ["P22-06", "P22-07"]
@@ -118,3 +120,5 @@ tasks:
   - {id: P22-05, status: queued, file: open, depends_on: ["P22-04"], title: "Connect the first released game"}
   - {id: P22-06, status: ready, file: open, depends_on: ["P22-02"], title: "Research the legal side of publishing games"}
   - {id: P22-07, status: queued, file: open, depends_on: ["P22-03"], title: "Set up the shared games playbook repository"}
+  - {id: P09-04, status: ready, file: open, depends_on: ["P09-03", "P16-04"], title: "Run research from Empire's own scheduler"}
+  - {id: P12-02, status: queued, file: open, depends_on: ["P09-04", "P11-01", "P12-01"], title: "Invent original concepts from patterns and cycles"}
