@@ -143,28 +143,6 @@ tasks:
     acceptance: ["Review operating capacity and record approved next discovery, optimization and recovery actions."]
     evidence: []
     commit_ref: null
-  - id: P22-01
-    epic: "P22"
-    title: "Research proven casual game formulas"
-    depends_on: ["P09-03"]
-    risk: "local"
-    estimated_hours: 4
-    status: "review"
-    spec: "docs/plan/p22-games.md"
-    acceptance: ["Using official feeds and pages whose terms allow it, record a shortlist of recurring simple-game formulas with sources, ease of building, how the clones slow progression, a fair-play twist and one new feature idea for each; the owner picks the first formula."]
-    evidence: ["tasks/P22-01.md", "tasks/research/P22-01.json"]
-    commit_ref: null
-  - id: P22-02
-    epic: "P22"
-    title: "Choose the game concepts with the owner"
-    depends_on: ["P22-01"]
-    risk: "owner"
-    estimated_hours: 2
-    status: "review"
-    spec: "docs/plan/p22-games.md"
-    acceptance: ["For colour sort, a vertical climber and any one-tap game the owner adds, record the chosen name and theme, core loop, controls, own feature, fair progression and the shared family look; no name, art or levels from an existing game."]
-    evidence: ["tasks/P22-02.md"]
-    commit_ref: null
   - id: P22-03
     epic: "P22"
     title: "Write the game design briefs"

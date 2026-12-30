@@ -108,8 +108,8 @@ tasks:
   - {id: P21-05, status: complete, file: done, depends_on: ["P04-01", "P05-02", "P06-02", "P06A-02", "P04-03"], title: "Review G2 evidence"}
   - {id: P21-04, status: queued, file: open, depends_on: ["P21-02"], title: "Verify three closed qualifying months"}
   - {id: P21-03, status: queued, file: open, depends_on: ["P17-02", "P18-02", "P20-03", "P21-04"], title: "Hand off continuing operations"}
-  - {id: P22-01, status: review, file: open, depends_on: ["P09-03"], title: "Research proven casual game formulas"}
-  - {id: P22-02, status: review, file: open, depends_on: ["P22-01"], title: "Choose the game concepts with the owner"}
+  - {id: P22-01, status: complete, file: done, depends_on: ["P09-03"], title: "Research proven casual game formulas"}
+  - {id: P22-02, status: complete, file: done, depends_on: ["P22-01"], title: "Choose the game concepts with the owner"}
   - {id: P22-03, status: ready, file: open, depends_on: ["P22-02"], title: "Write the game design briefs"}
   - {id: P22-04, status: ready, file: open, depends_on: ["P03-02", "P06-02", "P22-01"], title: "Connect external games to the ledger"}
   - {id: P22-05, status: queued, file: open, depends_on: ["P22-04"], title: "Connect the first released game"}
