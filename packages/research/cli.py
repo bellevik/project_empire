@@ -6,6 +6,7 @@ import json
 import sqlite3
 import sys
 
+from collect import import_packets, read_packets_file
 from opportunities import SCHEMA as OPPORTUNITY_SCHEMA, record_review, show_review
 from store import claim_report, open_store, record_evidence
 from triage import (
@@ -51,6 +52,9 @@ def main():
         ("filter-review", "record a reviewer decision from JSON stdin"),
     ):
         commands.add_parser(name, help=description).add_argument("run_id")
+    collect = commands.add_parser("collect-import", help="check and import a collection agent's packets file")
+    collect.add_argument("run_id")
+    collect.add_argument("--packets", required=True)
     commands.add_parser("outcomes", help="export reviewed items as verified gateway outcomes, without content")
     commands.add_parser("review-queue", help="list unreviewed triaged items for a blind review, without decisions")
     commands.add_parser("opportunity-review", help="record an opportunity review from JSON stdin")
@@ -80,6 +84,8 @@ def main():
                     result = triage_run(db, args.run_id)
                 elif args.command == "filter-review":
                     result = review_item(db, args.run_id, read_input())
+                elif args.command == "collect-import":
+                    result = import_packets(db, args.run_id, read_packets_file(args.packets))
                 elif args.command == "outcomes":
                     result = reviewed_outcomes(db)
                 elif args.command == "review-queue":

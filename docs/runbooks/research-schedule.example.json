@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "timeout_seconds": 1800,
+  "directions": [
+    {
+      "id": "income",
+      "enabled": true,
+      "description": "Small paid tools or templates for developers and makers; problems specific to Swedish small businesses or individuals, such as Swish, Skatteverket or BankID workflows; and other self-service digital products (game assets, note-app templates, worksheets) with gaps that free alternatives do not cover.",
+      "topic_terms": ["pay", "price", "pricing", "fees", "payment", "sellers", "revenue", "money", "bookkeeping", "vat"],
+      "max_items": 20,
+      "every_days": 7,
+      "at": "06:00"
+    },
+    {
+      "id": "games",
+      "enabled": true,
+      "description": "Casual mobile games: which mechanics recur and in what cycles, what players pay for, how small studios earn from ads and purchases, and which mechanics have not been combined yet.",
+      "topic_terms": ["casual", "mechanic", "mechanics", "downloads", "installs", "retention", "ads", "monetization", "revenue", "players"],
+      "max_items": 20,
+      "every_days": 14,
+      "at": "06:30"
+    }
+  ]
+}

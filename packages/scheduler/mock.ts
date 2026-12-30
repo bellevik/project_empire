@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -8,6 +8,7 @@ import { isFixture } from './fake-cli.ts';
 import { configuredAgent } from './agents.ts';
 import type { Dispatch } from './agent-run.ts';
 import { readPace, recordSnapshot, zonedTime } from './governor.ts';
+import { planResearch, readSchedule, researchPaths } from './research.ts';
 import { runNextMockTask } from './runner.ts';
 import { cancelMockTask, enqueueMockTask, inspectMockTask, resumeMockScheduler } from './store.ts';
 
@@ -21,12 +22,21 @@ function print(result: unknown) {
   console.log(JSON.stringify(result ?? null));
 }
 
+const workRoot = process.env.EMPIRE_AGENT_WORKROOT ?? join(homedir(), 'Library/Application Support/Empire/agent-work');
+
 // Real agent turns run only when the owner starts the runner with EMPIRE_AGENT_DISPATCH=1.
 function dispatch(): Dispatch | undefined {
   if (process.env.EMPIRE_AGENT_DISPATCH !== '1') return undefined;
   const { agent, binary } = configuredAgent();
-  const workRoot = process.env.EMPIRE_AGENT_WORKROOT ?? join(homedir(), 'Library/Application Support/Empire/agent-work');
   return { agent, binary, workRoot };
+}
+
+// Scheduled research (P09-04) is on when the owner's schedule file exists. Planning only queues collection tasks;
+// they run when dispatch is on and the usage governor allows normal work.
+const research = researchPaths(process.env, workRoot);
+async function planScheduledResearch(required: boolean) {
+  if (!required && !existsSync(research.schedule)) return undefined;
+  return planResearch(pool, readSchedule(research.schedule), research);
 }
 
 try {
@@ -52,9 +62,22 @@ try {
     print({ resumed: await resumeMockScheduler(pool) });
   } else if (command === 'tick' && id === undefined) {
     print(await runNextMockTask(pool, stop.signal, dispatch()));
+  } else if (command === 'research-plan' && id === undefined) {
+    print(await planScheduledResearch(true));
   } else if (command === 'run' && id === undefined) {
     const configured = dispatch();
+    let planned = 0;
     while (!stop.signal.aborted) {
+      if (Date.now() - planned >= 60_000) {
+        planned = Date.now();
+        // A bad schedule is reported and retried; it does not stop other scheduled work.
+        try {
+          const plan = await planScheduledResearch(false);
+          if (plan?.some((entry) => entry.result === 'queued')) print({ research: plan });
+        } catch (error) {
+          console.error(`research-plan: ${(error as Error).message}`);
+        }
+      }
       const run = await runNextMockTask(pool, stop.signal, configured);
       if (run) print(run);
       else await delay(250, undefined, { signal: stop.signal });
@@ -62,7 +85,7 @@ try {
   } else {
     throw new Error('Use enqueue <id> <fixture> [dependencies...], enqueue-agent <id> <spec.json> [dependencies...], ' +
       'usage <codex|claude> [<five_hour|weekly> <percent used> <reset YYYY-MM-DDTHH:MM>], ' +
-      'status <id>, cancel <id>, resume, tick, or run');
+      'status <id>, cancel <id>, resume, tick, research-plan, or run');
   }
 } catch (error) {
   if (!stop.signal.aborted || (error as Error).name !== 'AbortError') {

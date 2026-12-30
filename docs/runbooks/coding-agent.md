@@ -28,7 +28,7 @@ The agent CLI must be signed in to the subscription (`codex login status` or `cl
    }
    ```
 
-   `sandbox` is `read_only` or `workspace_write`. `check` is either `final_message` (exact match) or `command`, an argument list with an absolute program path, run without a shell in the working directory; exit 0 passes.
+   `sandbox` is `read_only` or `workspace_write`. `"web": true` gives the agent web search; only research collection tasks may use it ([scheduled research](scheduled-research.md)). `check` is either `final_message` (exact match) or `command`, an argument list with an absolute program path, run without a shell in the working directory; exit 0 passes.
 3. With development PostgreSQL running and migrations applied (`npm run core:migrate`):
 
    ```sh
