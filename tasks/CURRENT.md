@@ -1,6 +1,6 @@
 # Current handoff
 
-Branch `main` (P09-03 review merged). The [task index](../plan/index.yaml) holds task status and dependencies; full records for unfinished tasks are in [open.yaml](../plan/open.yaml). Older checkpoints are in [HISTORY.md](HISTORY.md), which sessions do not read at startup.
+Branch `main` (games idea merged). The [task index](../plan/index.yaml) holds task status and dependencies; full records for unfinished tasks are in [open.yaml](../plan/open.yaml). Older checkpoints are in [HISTORY.md](HISTORY.md), which sessions do not read at startup.
 
 ## Next: build 16 checks the bottom-strip fix; owner decides on opportunity reviews from P09-03
 
