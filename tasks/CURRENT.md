@@ -1,6 +1,6 @@
 # Current handoff
 
-Branch `claude/build-16-check`. The [task index](../plan/index.yaml) holds task status and dependencies; full records for unfinished tasks are in [open.yaml](../plan/open.yaml). Older checkpoints are in [HISTORY.md](HISTORY.md), which sessions do not read at startup.
+Branch `main`. The [task index](../plan/index.yaml) holds task status and dependencies; full records for unfinished tasks are in [open.yaml](../plan/open.yaml). Older checkpoints are in [HISTORY.md](HISTORY.md), which sessions do not read at startup.
 
 ## Next: owner decides on opportunity reviews from P09-03, P20-03 drill and open ideas
 
