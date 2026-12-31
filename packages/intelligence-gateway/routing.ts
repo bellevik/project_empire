@@ -65,6 +65,23 @@ const registry: ReadonlyMap<string, TaskPolicy> = new Map([
     risk: 'advisory',
     fallback: 'defer',
   }],
+  // P12-02: scheduled invention rounds, an inventor and a separate skeptic. The schedule's invention block is the opt-in.
+  ['moonshot.invent', {
+    providers: ['remote-agent'],
+    minimumQuality: 0.85,
+    maximumLatencyMs: 120_000,
+    maximumLocalMemoryMiB: 128,
+    risk: 'advisory',
+    fallback: 'defer',
+  }],
+  ['moonshot.review', {
+    providers: ['remote-agent'],
+    minimumQuality: 0.85,
+    maximumLatencyMs: 120_000,
+    maximumLocalMemoryMiB: 128,
+    risk: 'advisory',
+    fallback: 'defer',
+  }],
   ['implementation.complex', {
     providers: ['remote-agent'],
     minimumQuality: 0.85,

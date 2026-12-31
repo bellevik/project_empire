@@ -23,12 +23,14 @@ export type Direction = {
   every_days: number;
   at: string;
 };
-export type ResearchSchedule = { version: 1; timeout_seconds: number; directions: Direction[] };
+/** Scheduled invention (P12-02), optional. See moonshot.ts. */
+export type Invention = { enabled: boolean; every_days: number; at: string; max_concepts: number };
+export type ResearchSchedule = { version: 1; timeout_seconds: number; directions: Direction[]; invention?: Invention };
 export type ResearchPaths = { researchDb: string; workRoot: string; python: string };
 type Slot = { direction: Direction; runId: string; taskId: string; date: string };
 
 const repo = resolve(import.meta.dirname, '..', '..');
-const researchCli = join(repo, 'packages', 'research', 'cli.py');
+export const researchCli = join(repo, 'packages', 'research', 'cli.py');
 const directionId = /^[a-z0-9][a-z0-9-]{0,23}$/;
 const executeFile = promisify(execFile);
 /** Slots count whole days from this date, so a cadence of 7 days always falls on the same weekday. */
@@ -41,8 +43,10 @@ const plainText = (value: unknown, maximum: number) => typeof value === 'string'
 
 export function parseSchedule(value: unknown): ResearchSchedule {
   const data = value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : fail('not an object');
-  if (Object.keys(data).sort().join() !== 'directions,timeout_seconds,version' || data.version !== 1) {
-    fail('use exactly version 1, timeout_seconds and directions');
+  const keys = Object.keys(data).sort().join();
+  if (!['directions,timeout_seconds,version', 'directions,invention,timeout_seconds,version'].includes(keys) ||
+    data.version !== 1) {
+    fail('use exactly version 1, timeout_seconds, directions and an optional invention');
   }
   if (!Number.isSafeInteger(data.timeout_seconds) || (data.timeout_seconds as number) < 60 ||
     (data.timeout_seconds as number) > 3_600) fail('timeout_seconds must be 60 to 3600');
@@ -64,7 +68,24 @@ export function parseSchedule(value: unknown): ResearchSchedule {
     if (typeof d.at !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(d.at)) fail('at must be HH:MM, Stockholm time');
     return d as Direction;
   });
-  return { version: 1, timeout_seconds: data.timeout_seconds as number, directions };
+  return { version: 1, timeout_seconds: data.timeout_seconds as number, directions,
+    ...(data.invention === undefined ? {} : { invention: parseInvention(data.invention) }) };
+}
+
+function parseInvention(value: unknown): Invention {
+  const data = value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : fail('bad invention');
+  if (Object.keys(data).sort().join() !== 'at,enabled,every_days,max_concepts') {
+    fail('invention has exactly enabled, every_days, at and max_concepts');
+  }
+  if (typeof data.enabled !== 'boolean') fail('invention enabled must be true or false');
+  if (!Number.isSafeInteger(data.every_days) || (data.every_days as number) < 7 || (data.every_days as number) > 28) {
+    fail('invention every_days must be 7-28');
+  }
+  if (typeof data.at !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(data.at)) fail('invention at must be HH:MM');
+  if (!Number.isSafeInteger(data.max_concepts) || (data.max_concepts as number) < 1 || (data.max_concepts as number) > 5) {
+    fail('invention max_concepts must be 1-5');
+  }
+  return data as Invention;
 }
 
 export function readSchedule(path: string) {
@@ -75,12 +96,17 @@ const stockholmDate = (at: number) => new Intl.DateTimeFormat('en-CA', { timeZon
 const addDays = (day: string, days: number) => new Date(Date.parse(`${day}T00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00Z`) - Date.parse(`${from}T00:00Z`)) / 86_400_000);
 
+/** The day of the latest slot that has started for a cadence, in Stockholm time. */
+export function slotDay(everyDays: number, at: string, now: number) {
+  let day = stockholmDate(now);
+  if (zonedTime(`${day}T${at}`).valueOf() > now) day = addDays(day, -1);
+  return addDays(day, -(((daysBetween(anchor, day) % everyDays) + everyDays) % everyDays));
+}
+
 /** The latest slot that has started for each enabled direction. Missed earlier slots are not made up. */
 export function dueSlots(schedule: ResearchSchedule, now: number): Slot[] {
   return schedule.directions.filter((direction) => direction.enabled).map((direction) => {
-    let day = stockholmDate(now);
-    if (zonedTime(`${day}T${direction.at}`).valueOf() > now) day = addDays(day, -1);
-    day = addDays(day, -(((daysBetween(anchor, day) % direction.every_days) + direction.every_days) % direction.every_days));
+    const day = slotDay(direction.every_days, direction.at, now);
     const runId = `${direction.id}-${day.replaceAll('-', '')}`;
     return { direction, runId, taskId: `collect-${runId}`, date: day };
   });
@@ -118,7 +144,7 @@ export function collectionPrompt(direction: Direction, maxItems: number, schedul
   ].join('\n');
 }
 
-async function cli(paths: ResearchPaths, args: string[], input: string) {
+export async function researchCommand(paths: ResearchPaths, args: string[], input: string) {
   const child = executeFile(paths.python, ['-E', '-s', '-B', researchCli, '--db', paths.researchDb, ...args], {
     env: { PATH: '/usr/bin:/bin' }, timeout: 30_000, maxBuffer: 4 * 1024 * 1024,
   });
@@ -151,7 +177,7 @@ export async function planResearch(pool: Pool, schedule: ResearchSchedule, paths
       continue;
     }
     const { direction } = slot;
-    await cli(paths, ['run-create'], JSON.stringify({
+    await researchCommand(paths, ['run-create'], JSON.stringify({
       run_id: slot.runId, max_items: direction.max_items, topic_terms: direction.topic_terms,
     }));
     const workdir = join(paths.workRoot, 'research', slot.runId);

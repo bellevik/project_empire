@@ -30,9 +30,9 @@ export const researchReviewSchema = {
   },
 } as const;
 
-class CliRefused extends Error {}
+export class CliRefused extends Error {}
 
-function cli(path: string, args: string[], input?: string) {
+export function cli(path: string, args: string[], input?: string) {
   return new Promise<string>((resolve, reject) => {
     // Not -I: the CLI imports its sibling modules from the script directory. -E and -s still ignore the
     // environment and user site-packages.

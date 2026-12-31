@@ -64,6 +64,8 @@ async function recordEvent(client: PoolClient, taskId: string, status: Status, r
   `, [taskId, runId, status, reason]);
 }
 
+const webTaskTypes = ['research.collect', 'moonshot.invent', 'moonshot.review'];
+
 export async function enqueueMockTask(pool: Pool, input: TaskInput) {
   const work = input.agent === undefined ? isFixture(input.fixture!)
     : input.fixture === undefined && validSpec(input.agent);
@@ -74,8 +76,9 @@ export async function enqueueMockTask(pool: Pool, input: TaskInput) {
   }
   const base = { id: input.id, taskType: input.taskType, manualAgent: input.manualAgent,
     dependencies: Array.from(new Set(input.dependencies)).sort() };
-  // Only research collection may read the web; every other agent task stays offline.
-  if (input.agent?.web && input.taskType !== 'research.collect') throw new Error('Invalid mock task');
+  // Only research collection (P09-04) and invention rounds (P12-02) may read the web; every other agent task stays
+  // offline.
+  if (input.agent?.web && !webTaskTypes.includes(input.taskType)) throw new Error('Invalid mock task');
   const normalized: TaskInput = input.agent === undefined ? { ...base, fixture: input.fixture! } : { ...base, agent: {
     prompt: input.agent.prompt, workdir: input.agent.workdir, sandbox: input.agent.sandbox,
     ...(input.agent.web ? { web: true } : {}),

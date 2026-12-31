@@ -35,19 +35,23 @@ def parse_json(raw):
         raise ValueError("Expected one UTF-8 JSON document") from None
 
 
-def read_packets_file(path):
-    """Reads a regular file, not a link, of at most 256 KiB."""
+def read_agent_file(path, label="packets"):
+    """Reads an agent's output: a regular file, not a link, of at most 256 KiB."""
     try:
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0))
     except OSError:
-        raise ValueError("The collection left no readable packets file") from None
+        raise ValueError(f"The agent left no readable {label} file") from None
     with os.fdopen(fd, "rb") as handle:
         if not stat.S_ISREG(os.fstat(handle.fileno()).st_mode):
-            raise ValueError("The packets file must be a regular file")
+            raise ValueError(f"The {label} file must be a regular file")
         raw = handle.read(MAX_FILE_BYTES + 1)
     if len(raw) > MAX_FILE_BYTES:
-        raise ValueError("The packets file exceeds 256 KiB")
+        raise ValueError(f"The {label} file exceeds 256 KiB")
     return parse_json(raw)
+
+
+def read_packets_file(path):
+    return read_agent_file(path)
 
 
 def import_packets(db, run_id, value, today=None):

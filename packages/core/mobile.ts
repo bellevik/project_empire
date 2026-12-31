@@ -12,6 +12,8 @@ import { readMobileLedger } from './ledger-report.ts';
 import { readProgression } from './life.ts';
 import { deviceTokenFormat, forgetDevice, pushAction, registerDevice } from './push.ts';
 import type { PushSender } from './push.ts';
+import { emptyProposals, proposalDecisionSchema } from './proposals.ts';
+import type { Proposals } from './proposals.ts';
 import { researchReviewSchema } from './research-review.ts';
 import type { ResearchReview } from './research-review.ts';
 import { readMobileTreasury } from './treasury.ts';
@@ -102,11 +104,13 @@ export type MobileOptions = {
   push?: PushSender;
   /** The research store's blind review queue (IG08). Without one the phone sees no research to review. */
   research?: ResearchReview;
+  /** Ranked invention proposals (P12-02). Without them the phone sees no proposals. */
+  proposals?: Proposals;
 };
 
 export function buildMobileApp(operator: FastifyInstance, pool: Pool, {
   now = Date.now, logging = false, destinations = [], progression = readProgression, push,
-  ledger = readMobileLedger, treasury = readMobileTreasury, intelligence = readIntelligence, research,
+  ledger = readMobileLedger, treasury = readMobileTreasury, intelligence = readIntelligence, research, proposals,
 }: MobileOptions = {}) {
   const allowed = actionDestinations(destinations);
   const app = Fastify({
@@ -300,6 +304,27 @@ export function buildMobileApp(operator: FastifyInstance, pool: Pool, {
     if (result === 'not_found') return reply.code(404).send({ error: 'research_item_not_found' });
     if (result === 'conflict') return reply.code(409).send({ error: 'research_review_conflict' });
     // The review stands even if the session expired meanwhile; the phone learns that on its next request.
+    return reply.code(201).send({ recorded: true });
+  });
+
+  // Invention proposals, asked for by the owner on 31 December 2026 (P12-02). The phone compares the best concepts
+  // that passed the skeptic and the gates, and records pursue or decline. A decision starts no work by itself.
+  app.get('/v1/mobile/proposals', { exposeHeadRoute: false }, async (request, reply) => {
+    const lease = authorizedSession(request);
+    if (!lease) return unauthorized(reply);
+    const list = proposals ? await proposals.list() : emptyProposals;
+    if (!current(lease)) return unauthorized(reply);
+    return { captured_at: new Date(now()).toISOString(), proposals: list };
+  });
+  app.post<{ Body: { concept_id: string; decision: 'pursue' | 'decline' } }>('/v1/mobile/proposals/decisions', {
+    schema: { body: proposalDecisionSchema },
+  }, async (request, reply) => {
+    const lease = authorizedSession(request);
+    if (!lease) return unauthorized(reply);
+    const result = proposals ? await proposals.decide(request.body) : 'not_found';
+    request.log.info({ result }, 'Mobile proposal decision');
+    if (result === 'not_found') return reply.code(404).send({ error: 'proposal_not_found' });
+    if (result === 'conflict') return reply.code(409).send({ error: 'proposal_decision_conflict' });
     return reply.code(201).send({ recorded: true });
   });
 
