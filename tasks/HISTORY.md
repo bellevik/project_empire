@@ -8,6 +8,7 @@ IG04 and IG05 verified rules and defer and the three routine call sites. Both IG
 
 ## Verified checkpoints
 
+- Plan updated on 30 December 2026: P09-04 and P12-02 added to the Core focus, P22 specification says game research runs inside Empire and seeks original concepts. Plan files parse. 0 SEK.
 - [P22-03 briefs](../docs/games/README.md): written from P22-01 and P22-02; Epoch Hop and Pour Tones returned no App Store match on 30 December 2026 (not a trademark check). Plan files parse. 0 SEK.
 - [P22-01 collection](P22-01.md#collection-30-december-2026): 20 packets, three spot-checked against their pages, dry run on a copy, then run created, enqueued and triaged; `run-show` reports 20 items and 0 SEK spent. 0 SEK.
 - Games idea promoted to [P22](../docs/plan/p22-games.md): specification, six tasks in the index and open.yaml, the idea moved to Promoted. Both YAML files parse. Plan change only. 0 SEK.
