@@ -5,6 +5,7 @@ import { buildMobileApp } from './mobile.ts';
 import { apnsSender, loadApnsKey } from './push.ts';
 import { researchOutcomes, startOutcomeReview } from './intelligence-outcomes.ts';
 import { startNotifier } from './push-policy.ts';
+import { researchProposals } from './proposals.ts';
 import { researchReview } from './research-review.ts';
 
 const token = readCoreToken();
@@ -18,6 +19,7 @@ const push = process.env.EMPIRE_MOBILE_ENABLED === '1' && process.env.EMPIRE_PUS
 const mobile = process.env.EMPIRE_MOBILE_ENABLED === '1'
   ? buildMobileApp(app, pool, {
     logging: true, destinations: actionDestinations, push, research: researchReview(researchDb),
+    proposals: researchProposals(researchDb),
   }) : undefined;
 
 let stopNotifier: (() => void) | undefined;
