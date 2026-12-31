@@ -1,0 +1,196 @@
+{
+  "mechanisms": [
+    {
+      "mechanism_id": "sort-mechanic-rotation",
+      "kind": "cycle",
+      "name": "Sort mechanic rotation",
+      "summary": "Sort puzzles change their leading twist about once a year: each wave adds one new board rule to a simple sort, and a hit lasts roughly 18 to 24 months without strong live operations.",
+      "recurs_every_days": 365,
+      "observations": [
+        {
+          "claim_id": "0ff2ebd6f7bc357a5dcc4210f4d1c27dd06f998523db48cedd533e11b8554e4b",
+          "period": "2023",
+          "note": "Basic water sort earned little collectively until about 2023, before hybrid twists."
+        },
+        {
+          "claim_id": "60768cf6bb5715a789c05e42c2aea093f241da89c06786f21de1ae8c18945cd4",
+          "period": "2024",
+          "note": "Traffic sorting led the sort subgenre."
+        },
+        {
+          "claim_id": "60768cf6bb5715a789c05e42c2aea093f241da89c06786f21de1ae8c18945cd4",
+          "period": "2025",
+          "note": "Water and ball sorting led."
+        },
+        {
+          "claim_id": "60768cf6bb5715a789c05e42c2aea093f241da89c06786f21de1ae8c18945cd4",
+          "period": "2026",
+          "note": "Conveyor shooters led; at least half the top 20 were new entrants each year."
+        }
+      ]
+    },
+    {
+      "mechanism_id": "twist-on-simple-mechanic",
+      "kind": "pattern",
+      "name": "Fresh twist on a simple mechanic",
+      "summary": "Hits in crowded casual genres come from one new rule on a known simple mechanic, not from cloning; creativity rather than capital is the barrier.",
+      "recurs_every_days": null,
+      "observations": [
+        {
+          "claim_id": "0ff2ebd6f7bc357a5dcc4210f4d1c27dd06f998523db48cedd533e11b8554e4b",
+          "period": "2026",
+          "note": "Each sort wave is credited to a mechanical twist; plain cloning rarely works."
+        },
+        {
+          "claim_id": "d1d2a43587203ae4cfb95e52f42191d17587068f0bea9e9954fc4a1ca1b5f118",
+          "period": "2026",
+          "note": "Sort is democratised, with creativity the main barrier."
+        },
+        {
+          "claim_id": "e90057052581121636c3510e551f28dc28505b5dbcf3b143e886af9333ebad68",
+          "period": "2026",
+          "note": "Sort keeps room for new mechanics while screw saturates with reskins."
+        }
+      ]
+    },
+    {
+      "mechanism_id": "engineered-friction-backlash",
+      "kind": "pattern",
+      "name": "Engineered friction drives players away",
+      "summary": "Free casual games convert easy early levels into bottlenecks (lives, timers, forced ads, coin-priced tools), and players name exactly that as why they quit; some prefer to pay once.",
+      "recurs_every_days": null,
+      "observations": [
+        {
+          "claim_id": "d1d2a43587203ae4cfb95e52f42191d17587068f0bea9e9954fc4a1ca1b5f118",
+          "period": "2026",
+          "note": "Easy early levels, then bottlenecks converted through ads, lives and pay-to-continue."
+        },
+        {
+          "claim_id": "cf72fcf74a97334523356a6217e29f7c1ecb541399419dd6f078fdcf1298106b",
+          "period": "2026",
+          "note": "Ad-driven difficulty manipulation is publicly framed as exploitative."
+        },
+        {
+          "claim_id": "b23eabc5e801c611a80db2561714451ed5281cbe68093d3abfbf929fe11e4ca3",
+          "period": "2025",
+          "note": "Surveys report players quit over disruptive or deceptive ads."
+        },
+        {
+          "claim_id": "8be1a4322c77cf97e335ff0d860293b4326572e24dbaf2b596c2af6bda1f35c8",
+          "period": "2025",
+          "note": "Players look for ad-free puzzle games and prefer a one-time payment."
+        },
+        {
+          "claim_id": "16478443ba323dd4043fda96d2b355a90c1fd34fa68f9ba846fa41fa935312af",
+          "period": "2022",
+          "note": "Forced ads and level gating are documented as driving players away."
+        }
+      ]
+    },
+    {
+      "mechanism_id": "compact-share-result",
+      "kind": "pattern",
+      "name": "Compact shareable result",
+      "summary": "A short no-account session that ends in a spoiler-light result lets sharing work as an invitation; timing and press reach outside the maker's control can dominate.",
+      "recurs_every_days": null,
+      "observations": [
+        {
+          "claim_id": "6967d77a6d061536e5b0afd8a77f75d962ae5e2fc21d37ec4c7f921278d8dcd4",
+          "period": "2022",
+          "note": "Wordle's shareable result grid accompanied rapid growth."
+        },
+        {
+          "claim_id": "2c7251de045528c5b859625952096d585377cc80227574f906e1020a532736c4",
+          "period": "2022",
+          "note": "Newsletter and press coverage carried early distribution."
+        }
+      ]
+    },
+    {
+      "mechanism_id": "collective-finite-canvas",
+      "kind": "pattern",
+      "name": "Collective finite canvas",
+      "summary": "A tiny contribution matters when everyone can see its place in one shared, finite artifact; the cold start can leave it empty and a hot launch brings coordination and abuse work.",
+      "recurs_every_days": null,
+      "observations": [
+        {
+          "claim_id": "be8f7c3cc29641f58dec1457b800bf1002de4dc610d61e15f0dced3999277fe0",
+          "period": "2005",
+          "note": "One-dollar pixels in a finite page sold out."
+        },
+        {
+          "claim_id": "95e4c37b1832721a236114187608426074bbf97a2be8b9b5a1e21da724269a35",
+          "period": "2017",
+          "note": "Over a million people placed 16.5 million tiles in 72 hours."
+        },
+        {
+          "claim_id": "6706005d5ce7862317e7eb1d20ad4e8ccf1631538868c6f2c767a59142ac9aac",
+          "period": "2017",
+          "note": "An existing platform supplied distribution and shared-state capacity."
+        }
+      ]
+    },
+    {
+      "mechanism_id": "single-input-loop",
+      "kind": "pattern",
+      "name": "Single input, immediate consequence",
+      "summary": "One tap and an instant result shorten the learning loop to seconds; high replay can burden players and maintainers, and the formula alone now has weak market evidence.",
+      "recurs_every_days": null,
+      "observations": [
+        {
+          "claim_id": "7ec93dcda25aac0765a5116bb50d68eb6546a2f8b61341128381b88f9f95df31",
+          "period": "2014",
+          "note": "Flappy Bird topped both stores, then was pulled over player behaviour concerns."
+        },
+        {
+          "claim_id": "33090a7b7cdae04128be72a35faa04b8b761aa9b2ab5e94925ce93465e67c109",
+          "period": "2026",
+          "note": "A hole-swallowing one-tap formula still charts, but reviews centre on forced ads."
+        }
+      ]
+    },
+    {
+      "mechanism_id": "live-event-obligation",
+      "kind": "pattern",
+      "name": "Live shared moments create obligations",
+      "summary": "Scheduled live events and shared real-time spaces draw invitations, but hosts, prizes, uptime and moderation keep costing after attention falls.",
+      "recurs_every_days": null,
+      "observations": [
+        {
+          "claim_id": "5fc14242db151f7a608e5402495efe489d51f02d4ce0b0cfaed35cd80827dccd",
+          "period": "2020",
+          "note": "Nightly live trivia drew large audiences and sponsors."
+        },
+        {
+          "claim_id": "c67c1f70dcaeb0ac2ad6d6c6be23a85b48a4b1dbc4e432d5f30992846dc46328",
+          "period": "2020",
+          "note": "The operation closed when funding fell through."
+        },
+        {
+          "claim_id": "6706005d5ce7862317e7eb1d20ad4e8ccf1631538868c6f2c767a59142ac9aac",
+          "period": "2017",
+          "note": "A shared real-time canvas needed engineering and abuse handling."
+        }
+      ]
+    },
+    {
+      "mechanism_id": "third-party-dependency-decay",
+      "kind": "pattern",
+      "name": "Value that depends on a third party decays",
+      "summary": "When a product's value rests on another provider's data or on outbound links, repricing or link rot erodes it; self-contained content and exports keep it alive.",
+      "recurs_every_days": null,
+      "observations": [
+        {
+          "claim_id": "19983364b680a80879ada29600d618328940cd6b42bd074ee883ae974dec8567",
+          "period": "2023",
+          "note": "Rising Street View API prices pushed GeoGuessr to change its model."
+        },
+        {
+          "claim_id": "fb21851af4dcbf5a0eb92f7c3547fdbf9368c37720298fefd59593af3626b830",
+          "period": "2017",
+          "note": "Many advertiser links on the finished page had decayed."
+        }
+      ]
+    }
+  ]
+}

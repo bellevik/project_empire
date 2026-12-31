@@ -68,3 +68,26 @@ python3 packages/research/cli.py run-show <run id>      # items, filter decision
 ```
 
 Review the items on the phone. The filter's misses and false shortlists show in `run-show` once you have reviewed them. Change a direction's terms in the schedule; a run keeps the terms it started with.
+
+## Invention rounds
+
+Empire also invents ([P12-02](../../tasks/P12-02.md)). An optional `invention` block in the same schedule opens one round per slot:
+
+```json
+"invention": { "enabled": true, "every_days": 7, "at": "05:00", "max_concepts": 3 }
+```
+
+- `every_days`: 7 to 28, counted like the directions. `max_concepts`: 1 to 5 per round. Without the block, or with `enabled: false`, no round runs.
+- **Inventor** (`moonshot.invent`, round `invent-<YYYYMMDD>`). The planner creates the round in the research store and writes `briefing.json` to `moonshot/<round>/inventor` in the work root. The briefing holds the mechanism library, up to 60 recent claims that you have not marked irrelevant, and earlier concept titles. The agent searches the web for prior art and rights and writes `concepts.json`. The check `concept-import` accepts the whole file or nothing. Each concept combines 2 to 4 library mechanisms and carries prior art and a rights check, and an earlier title is skipped. Library additions must cite stored claims. The check then writes the stored concepts to the skeptic's folder.
+- **Skeptic** (`moonshot.review`, `skeptic-<YYYYMMDD>`). This is a separate agent session that starts only after the inventor's check passed. It searches again, writes `reviews.json` with one review per concept, and `concept-review` imports it.
+- **Gates.** These are deterministic rules. A concept is rejected for the skeptic's reject, any prior art marked `same`, a high rights risk or non-original assets, dark patterns, user content without moderation, any downside or test cost above 0 SEK, or 30 owner minutes a week or more. The survivors are ranked by the moonshot weights of the opportunity screen.
+- **Phone.** The best three undecided appear under **Discover → Proposals**. **Pursue** or **Decline** is recorded and starts nothing. A pursued concept enters the plan only when you promote it.
+
+The same holds as for collections: one round per slot, missed slots are not made up, an outstanding round holds back the next, and a failed inventor blocks its skeptic.
+
+```sh
+python3 packages/research/cli.py mechanism-library   # patterns and cycles with dated evidence
+python3 packages/research/cli.py proposals           # what the phone shows, with the counts
+```
+
+Seed or extend the library by hand with `mechanism-record --by <who> < file.json` (see [the seed](../../tasks/research/P12-02-mechanisms.json)). A pattern needs observations from two claims, a cycle observations in two periods, and every claim must already be in the store.

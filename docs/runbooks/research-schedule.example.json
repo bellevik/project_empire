@@ -82,5 +82,11 @@
       "every_days": 14,
       "at": "07:30"
     }
-  ]
+  ],
+  "invention": {
+    "enabled": false,
+    "every_days": 7,
+    "at": "05:00",
+    "max_concepts": 3
+  }
 }

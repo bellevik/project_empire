@@ -193,8 +193,8 @@ tasks:
     depends_on: ["P09-04", "P11-01", "P12-01"]
     risk: "local"
     estimated_hours: 8
-    status: "ready"
+    status: "review"
     spec: "docs/plan/p11-p12-moonshot.md"
     acceptance: ["The mechanism library records recurring patterns and cycles (such as the yearly rotation of sort-game mechanics found in P22-01) with dated evidence; scheduled inventor and skeptic roles propose original concepts that combine mechanisms rather than copy existing products, each with a prior-art and rights check, and the best reach the owner as comparable proposals."]
-    evidence: []
+    evidence: ["tasks/P12-02.md", "tasks/research/P12-02-mechanisms.json"]
     commit_ref: null
