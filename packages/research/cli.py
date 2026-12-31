@@ -6,7 +6,9 @@ import json
 import sqlite3
 import sys
 
-from collect import import_packets, read_packets_file
+from collect import import_packets, read_agent_file, read_packets_file
+from concepts import SCHEMA as CONCEPT_SCHEMA, create_round, decide, import_concepts, import_reviews, proposals
+from mechanisms import SCHEMA as MECHANISM_SCHEMA, library, record_mechanisms
 from opportunities import SCHEMA as OPPORTUNITY_SCHEMA, record_review, show_review
 from store import claim_report, open_store, record_evidence
 from triage import (
@@ -61,6 +63,19 @@ def main():
     opportunity = commands.add_parser("opportunity-show", help="show current evidence and screening for a review")
     opportunity.add_argument("opportunity_id")
     opportunity.add_argument("--review-id")
+    mechanism = commands.add_parser("mechanism-record", help="record patterns or cycles from JSON stdin (P12-02)")
+    mechanism.add_argument("--by", required=True, help="who recorded them, such as a task ID")
+    commands.add_parser("mechanism-library", help="list the mechanism library with its dated evidence")
+    commands.add_parser("round-create", help="create an invention round from JSON stdin and print its briefing")
+    concepts = commands.add_parser("concept-import", help="check and import an inventor's concepts file")
+    concepts.add_argument("round_id")
+    concepts.add_argument("--file", required=True)
+    concepts.add_argument("--handoff", help="write the stored concepts here for the skeptic")
+    reviews = commands.add_parser("concept-review", help="check and import a skeptic's reviews file")
+    reviews.add_argument("round_id")
+    reviews.add_argument("--file", required=True)
+    commands.add_parser("proposals", help="list the best undecided concepts that passed every gate")
+    commands.add_parser("proposal-decide", help="record the owner's pursue or decline from JSON stdin")
     args = parser.parse_args()
     try:
         with closing(open_store(args.db)) as db:
@@ -68,6 +83,22 @@ def main():
                 result = record_evidence(db, read_input())
             elif args.command == "claim":
                 result = claim_report(db, args.claim_id)
+            elif args.command.startswith(("mechanism-", "round-", "concept-", "proposal")):
+                db.executescript(TRIAGE_SCHEMA + MECHANISM_SCHEMA + CONCEPT_SCHEMA)
+                if args.command == "mechanism-record":
+                    result = record_mechanisms(db, read_input(), args.by)
+                elif args.command == "mechanism-library":
+                    result = {"mechanisms": library(db)}
+                elif args.command == "round-create":
+                    result = create_round(db, read_input())
+                elif args.command == "concept-import":
+                    result = import_concepts(db, args.round_id, read_agent_file(args.file, "concepts"), args.handoff)
+                elif args.command == "concept-review":
+                    result = import_reviews(db, args.round_id, read_agent_file(args.file, "reviews"))
+                elif args.command == "proposals":
+                    result = proposals(db)
+                else:
+                    result = decide(db, read_input())
             elif args.command in ("opportunity-review", "opportunity-show"):
                 db.executescript(OPPORTUNITY_SCHEMA)
                 if args.command == "opportunity-review":
