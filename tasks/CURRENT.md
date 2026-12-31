@@ -4,9 +4,9 @@ Branch `main`. The [task index](../plan/index.yaml) holds task status and depend
 
 **Scope (owner, 30 December 2026):** this repository builds the Empire app and its Core. Apps, games and services are created in their own repositories. Each connects back for revenue tracking either automatically (project contract and ledger API) or by the owner entering it manually, depending on the product.
 
-## Next: owner reviews the first scheduled research on the phone (P09-04)
+## Next: P12-02 (invent original concepts from patterns and cycles), with the owner's go-ahead
 
-[P09-04](P09-04.md#owner-approval-and-first-real-run-30-december-2026) ran for real on 30 December 2026. The owner approved web search for the collection agent. The four-direction schedule (`income`, `games`, `game-income`, `game-genres`) is installed, and the login job `org.projectempire.scheduler` runs it. Four Codex collections succeeded and imported 33 items at 0 SEK. The phone queue under **Discover → Research review** shows 53 pending: these 33 plus the 20 from P22-01. Acceptance waits on the owner's review. After the review, compare each run's misses and false shortlists with `run-show`. Status stays `verifying`.
+The owner marked [P09-04](P09-04.md#owner-review-31-december-2026) complete on 31 December 2026. Empire now collects research itself on the owner's schedule. P12-02 is ready: its dependencies P09-04, P11-01 and P12-01 are complete. It records patterns and cycles in the mechanism library and adds scheduled inventor and skeptic roles that propose original concepts, each with prior-art and rights checks. The owner wants Core kept as the focus.
 
 Next slots: `income` on Monday 4 January 2027 at 06:00. The three game directions on Monday 4 January 2027 at 06:30, 07:00 and 07:30, because their 14-day slots fall on 4 January. The collector now aims for each run's full item cap. P12-02 (original concepts from patterns and cycles) is next in Core once P09-04 is accepted. The owner's game income and genre ideas are in [ideas](../docs/ideas.md) and feed the `game-income` and `game-genres` directions.
 
@@ -22,6 +22,8 @@ Core runs always-on as the login LaunchAgent `org.projectempire.core`, with the 
 
 ## Last verified
 
+- [P09-04 owner review](P09-04.md#owner-review-31-december-2026): 33 scheduled items reviewed blind on the phone. 26 relevant; the filter shortlisted 22 of them (recall 85%) with 3 irrelevant shortlists (precision 88%). `income` collected 2 relevant out of 6. 0 SEK.
+
 - [P09-04 first real runs](P09-04.md#owner-approval-and-first-real-run-30-december-2026): four scheduled Codex collections with web search, each succeeded on the first attempt. 33 items imported and triaged at 0 SEK, 30 of 33 URLs answered 200 to `curl` (the other three sites refuse scripted clients). The login job is installed. 0 SEK.
 
 - [P09-04](P09-04.md#verification-30-december-2026) scheduled research: planner, `research.collect` route, web flag for collection only, `collect-import` check, optional `org.projectempire.scheduler` login job (not installed). `npm run check` passed: 70 Node, eight worker, 24 research tests, including prompt-injection and budget fixtures with a stand-in agent. No real agent ran. 0 SEK.
@@ -29,8 +31,6 @@ Core runs always-on as the login LaunchAgent `org.projectempire.core`, with the 
 - Plan updated on 30 December 2026: P09-04 and P12-02 added to the Core focus, P22 specification says game research runs inside Empire and seeks original concepts. Plan files parse. 0 SEK.
 
 - [P22-03 briefs](../docs/games/README.md): written from P22-01 and P22-02; Epoch Hop and Pour Tones returned no App Store match on 30 December 2026 (not a trademark check). Plan files parse. 0 SEK.
-
-- [P22-01 collection](P22-01.md#collection-30-december-2026): 20 packets, three spot-checked against their pages, dry run on a copy, then run created, enqueued and triaged; `run-show` reports 20 items and 0 SEK spent. 0 SEK.
 
 Earlier checkpoints: [HISTORY.md](HISTORY.md).
 
