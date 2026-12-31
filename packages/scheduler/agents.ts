@@ -7,7 +7,7 @@ import { isAbsolute } from 'node:path';
  */
 export type AgentId = 'codex' | 'claude';
 export type Sandbox = 'read_only' | 'workspace_write';
-/** web: the agent may search and read public web pages. Only research collection tasks may ask for it (P09-04). */
+/** web: the agent may search and read public web pages. Only research collection (P09-04) and invention (P12-02) may. */
 export type AgentTask = { prompt: string; workdir: string; sandbox: Sandbox; web?: boolean };
 export type AgentUsage = { input_tokens: number; cached_input_tokens: number; output_tokens: number };
 export type AgentResult =

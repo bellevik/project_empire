@@ -8,6 +8,7 @@ import { isFixture } from './fake-cli.ts';
 import { configuredAgent } from './agents.ts';
 import type { Dispatch } from './agent-run.ts';
 import { readPace, recordSnapshot, zonedTime } from './governor.ts';
+import { planInvention } from './moonshot.ts';
 import { planResearch, readSchedule, researchPaths } from './research.ts';
 import { runNextMockTask } from './runner.ts';
 import { cancelMockTask, enqueueMockTask, inspectMockTask, resumeMockScheduler } from './store.ts';
@@ -36,7 +37,8 @@ function dispatch(): Dispatch | undefined {
 const research = researchPaths(process.env, workRoot);
 async function planScheduledResearch(required: boolean) {
   if (!required && !existsSync(research.schedule)) return undefined;
-  return planResearch(pool, readSchedule(research.schedule), research);
+  const schedule = readSchedule(research.schedule);
+  return [...await planResearch(pool, schedule, research), ...await planInvention(pool, schedule, research)];
 }
 
 try {
