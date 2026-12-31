@@ -4,16 +4,15 @@ Branch `main`. The [task index](../plan/index.yaml) holds task status and depend
 
 **Scope (owner, 30 December 2026):** this repository builds the Empire app and its Core. Apps, games and services are created in their own repositories. Each connects back for revenue tracking either automatically (project contract and ledger API) or by the owner entering it manually, depending on the product.
 
-## Next: P12-02 awaits the owner's completion
+## Next: no Core task is ready; ask the owner
 
-[P12-02](P12-02.md) (invent original concepts from patterns and cycles) is built, verified with stand-in agents and merged into `main`; it is in `review`. The owner approved web search for both roles on 31 December 2026. The owner decided on 31 December 2026 that the inventor and skeptic both get web search for prior art and rights, and that proposals reach the phone under **Discover → Proposals**.
-- The mechanism library is seeded in `.dev/research.sqlite3`: 8 mechanisms, including the yearly sort-mechanic cycle, with 24 dated observations.
-- Scheduled rounds run an inventor and then a separate skeptic. Deterministic gates and the moonshot score pick up to three proposals, and the owner can pursue or decline each.
-- The [owner steps](P12-02.md#remaining-for-acceptance-owner) are:
-  1. ~~Build 17~~: archived from `083a2b9` and installed by the owner on 31 December 2026.
-  2. ~~Check the proposals on the phone~~: [passed](P12-02.md#phone-check-on-build-17-31-december-2026) on 31 December 2026. The owner pursued Pourallax, which is now in [ideas](../docs/ideas.md). P12-02 is in `review` until the owner marks it complete.
+The owner marked [P12-02](P12-02.md) complete on 31 December 2026, after the [first real round](P12-02.md#first-real-round-31-december-2026) and the [phone check on build 17](P12-02.md#phone-check-on-build-17-31-december-2026). Invention runs weekly on Mondays at 05:00; the next round, `invent-20270104`, is on Monday 4 January 2027. The pursued concept Pourallax is in [ideas](../docs/ideas.md) and becomes a task only when the owner asks.
 
-  The owner restarted Core. The [first real round](P12-02.md#first-real-round-31-december-2026) `invent-20261228` ran on 31 December 2026. The inventor proposed **Pourallax**, the skeptic advanced it with four close prior-art entries, and it scored 63/100. It waits under **Discover → Proposals**. Invention runs weekly on Mondays at 05:00. The next round, `invent-20270104`, is on Monday 4 January 2027.
+Every Core-focus task is now complete except [P20-03](P20-03.md), which is blocked on the owner-run lost-device drill and the scheduled-backup decisions. Outside Core:
+- P22-04 (ledger import of game payouts) is ready.
+- P22-06 is ready but on hold until the owner asks.
+
+Ask the owner what comes next.
 
 Next slots: `income` on Monday 4 January 2027 at 06:00. The three game directions on Monday 4 January 2027 at 06:30, 07:00 and 07:30, because their 14-day slots fall on 4 January. The collector now aims for each run's full item cap. The owner's game income and genre ideas are in [ideas](../docs/ideas.md) and feed the `game-income` and `game-genres` directions.
 

@@ -121,4 +121,4 @@ tasks:
   - {id: P22-06, status: ready, file: open, depends_on: ["P22-02"], title: "Research the legal side of publishing games"}
   - {id: P22-07, status: queued, file: open, depends_on: ["P22-03"], title: "Set up the shared games playbook repository"}
   - {id: P09-04, status: complete, file: done, depends_on: ["P09-03", "P16-04"], title: "Run research from Empire's own scheduler"}
-  - {id: P12-02, status: review, file: open, depends_on: ["P09-04", "P11-01", "P12-01"], title: "Invent original concepts from patterns and cycles"}
+  - {id: P12-02, status: complete, file: done, depends_on: ["P09-04", "P11-01", "P12-01"], title: "Invent original concepts from patterns and cycles"}
