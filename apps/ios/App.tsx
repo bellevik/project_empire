@@ -24,6 +24,7 @@ import { syntheticLife } from './life-fixture';
 import { LifeScene } from './life-scene';
 import { coverageView, treasuryView } from './core-finance';
 import { driftAlerts, intelligenceView } from './core-intelligence';
+import { closestPriorArt } from './core-proposals';
 import { sourceHost } from './core-research';
 import { buildExpiry } from './build-expiry';
 import { buildInfo } from './build-info';
@@ -266,6 +267,9 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
             )}
             {screen === 'Discover' && core && (core.expiresAt || core.research) && (
               <CoreResearch colors={colors} core={core} />
+            )}
+            {screen === 'Discover' && core && (core.expiresAt || core.proposals) && (
+              <CoreProposals colors={colors} core={core} />
             )}
             {screen === 'Discover' && !core && lock.hasSnapshot && <CoreLocked colors={colors} lock={lock} />}
             {screen === 'Discover' && (
@@ -515,6 +519,63 @@ function CoreResearch({ colors, core }: { colors: Colors; core: ReturnType<typeo
           {!live && <Text style={[styles.body, { color: colors.muted }]}>Reviews are unavailable offline.</Text>}
         </Panel>
       )}
+    </>
+  );
+}
+
+// Invention proposals (P12-02): the best concepts that passed the skeptic and every gate, with the same rows each
+// so they can be compared. Pursue or decline records interest only; nothing starts until it is promoted.
+const formLabel = { game: 'Game', website: 'Website', app: 'App', service: 'Service' } as const;
+function CoreProposals({ colors, core }: { colors: Colors; core: ReturnType<typeof useMobileCore> }) {
+  const live = core.status === 'live';
+  const list = core.proposals?.proposals;
+  const answerable = live && !core.busy;
+  return (
+    <>
+      <Panel title={live ? 'Proposals · Live' : 'Proposals · Offline'} colors={colors}>
+        {list ? (
+          <>
+            <Row colors={colors} label="To decide" value={String(list.pending)}
+              detail={`${list.pursued} pursued · ${list.declined} declined · ${list.rejected} rejected by the gates · ` +
+                `Read ${formatCoreCapture(core.proposals!.captured_at)} (Stockholm)`} />
+            <Text style={[styles.body, { color: colors.muted }]}>
+              {!list.available ? 'Core has no research store yet. Proposals appear after an invention round on the Mac.'
+                : list.pending === 0 ? 'No proposals waiting. New ones appear after the next invention round.'
+                : `The best ${list.items.length} of ${list.pending}, highest score first. An inventor proposed each and a separate skeptic reviewed it. Pursue adds it to the ideas to plan; decisions cannot be changed.`}
+            </Text>
+          </>
+        ) : <Text style={{ color: colors.muted }}>Proposals need a live Core read. Refresh on Overview.</Text>}
+        {!!core.proposalMessage && (
+          <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.accent }]}>{core.proposalMessage}</Text>
+        )}
+      </Panel>
+      {list?.items.map((proposal, index) => {
+        const closest = closestPriorArt(proposal)[0];
+        return (
+          <Panel key={proposal.concept_id} title={`${index + 1}. ${proposal.title}`} colors={colors} featured={index === 0}>
+            <Text style={[styles.label, { color: colors.text }]}>{proposal.hook}</Text>
+            <Row colors={colors} label="Score" value={`${Math.round(proposal.score_out_of_100)} / 100`}
+              detail={`${formLabel[proposal.form]} · about ${proposal.owner_minutes_per_week} owner minutes a week`} />
+            <Row colors={colors} label="Combines" value={proposal.mechanisms.join(' + ')} />
+            <Row colors={colors} label="What is new" value={proposal.what_is_new} />
+            <Row colors={colors} label="Closest prior art" value={`${closest.title} (${closest.similarity})`}
+              detail={`${sourceHost(closest.url)} · ${closest.difference}` +
+                (proposal.prior_art.length > 1 ? ` · ${proposal.prior_art.length - 1} more checked` : '')} />
+            <Row colors={colors} label="Rights risk" value={proposal.rights_risk === 'low' ? 'Low' : 'Medium'}
+              detail={proposal.rights_notes} />
+            <Row colors={colors} label="Skeptic" value={proposal.counterargument} />
+            <Row colors={colors} label="Cheapest test" value={proposal.falsification_test} />
+            <Text style={[styles.body, { color: colors.muted }]}>{proposal.description}</Text>
+            <View style={styles.decisions}>
+              <Button title="Pursue" colors={colors} disabled={!answerable}
+                onPress={() => { void core.decideProposal(proposal, 'pursue'); }} />
+              <Button title="Decline" colors={colors} disabled={!answerable}
+                onPress={() => { void core.decideProposal(proposal, 'decline'); }} />
+            </View>
+            {!live && <Text style={[styles.body, { color: colors.muted }]}>Decisions are unavailable offline.</Text>}
+          </Panel>
+        );
+      })}
     </>
   );
 }

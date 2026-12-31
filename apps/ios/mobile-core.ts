@@ -11,6 +11,8 @@ import { dashboardFrom, liveLifeFrom, parseSnapshot, serializeSnapshot } from '.
 import type { SavedSnapshot } from './core-snapshot';
 import { liveLedgerFrom, liveTreasuryFrom } from './core-finance';
 import { liveIntelligenceFrom } from './core-intelligence';
+import { liveProposalsFrom, proposalErrors } from './core-proposals';
+import type { LiveProposals, Proposal } from './core-proposals';
 import { liveResearchFrom, reviewErrors } from './core-research';
 import type { LiveResearch, ResearchItem } from './core-research';
 
@@ -128,6 +130,9 @@ export function useMobileCore() {
   // Research items to review (IG08) are read live only and never saved in the offline snapshot.
   const [research, setResearch] = useState<LiveResearch>();
   const [reviewMessage, setReviewMessage] = useState('');
+  // Invention proposals (P12-02) are also read live only and never saved.
+  const [proposals, setProposals] = useState<LiveProposals>();
+  const [proposalMessage, setProposalMessage] = useState('');
   const [decisionMessage, setDecisionMessage] = useState('');
   const [push, setPush] = useState<PushStatus>();
   const pushRegistered = useRef<string | undefined>(undefined);
@@ -175,6 +180,7 @@ export function useMobileCore() {
     setFresh(false);
     setActions(undefined);
     setResearch(undefined);
+    setProposals(undefined);
     setPush(undefined);
     await SecureStore.deleteItemAsync(key, keychainOptions);
   }, []);
@@ -238,6 +244,7 @@ export function useMobileCore() {
     let dashboard;
     let list: ActionList | undefined;
     let queue: LiveResearch | undefined;
+    let offered: LiveProposals | undefined;
     const parts: Pick<SavedSnapshot, 'life' | 'ledger' | 'treasury' | 'intelligence'> = {};
     try {
       dashboard = dashboardFrom(await request(current.origin, 'dashboard', 'GET', lifetime.signal, { token: current.token }));
@@ -249,6 +256,11 @@ export function useMobileCore() {
       }
       try {
         queue = liveResearchFrom(await request(current.origin, 'research', 'GET', lifetime.signal, { token: current.token }));
+      } catch (error) {
+        if (error instanceof SessionRejected) throw error;
+      }
+      try {
+        offered = liveProposalsFrom(await request(current.origin, 'proposals', 'GET', lifetime.signal, { token: current.token }));
       } catch (error) {
         if (error instanceof SessionRejected) throw error;
       }
@@ -280,6 +292,7 @@ export function useMobileCore() {
     setSnapshot(next);
     setActions(list);
     setResearch(queue);
+    setProposals(offered);
     setUnreachable(false);
     setFresh(true);
     try {
@@ -595,11 +608,35 @@ export function useMobileCore() {
     }, 'Could not send the review. Check the private connection; nothing is recorded unless Core confirms it.');
   }
 
+  function decideProposal(proposal: Proposal, decision: 'pursue' | 'decline') {
+    setProposalMessage('');
+    return run(async () => {
+      const current = session.current;
+      if (!current || networkRef.current || !fresh) {
+        setProposalMessage('Decisions need a live Core connection.');
+        return;
+      }
+      try {
+        await request(current.origin, 'proposals/decisions', 'POST', lifetime.signal, { token: current.token,
+          body: { concept_id: proposal.concept_id, decision } });
+      } catch (error) {
+        if (!(error instanceof CoreRefused)) throw error;
+        setProposalMessage(proposalErrors[error.code] ?? 'Core did not accept this decision.');
+        if (session.current === current) await read(current).catch(() => undefined);
+        return;
+      }
+      setProposalMessage(decision === 'pursue'
+        ? `Recorded: pursue ${proposal.title}. It enters the plan when promoted.` : `Recorded: decline ${proposal.title}.`);
+      if (session.current === current) await read(current).catch(() => undefined);
+    }, 'Could not send the decision. Check the private connection; nothing is recorded unless Core confirms it.');
+  }
+
   const status: 'offline' | 'live' | 'saved' = offline || unreachable ? 'offline' : fresh ? 'live' : 'saved';
   return {
     dashboard: snapshot?.dashboard, life: snapshot?.life, ledger: snapshot?.ledger, treasury: snapshot?.treasury,
     intelligence: snapshot?.intelligence, push, status, expiresAt, busy, message, storageMessage,
     connect, disconnect, refresh: unlock, offline, renewable, actions, decide, decisionMessage, research, reviewResearch, reviewMessage,
+    proposals, decideProposal, proposalMessage,
     approvals: session.current?.approvals ?? false,
     removeSnapshot: () => run(clearSnapshot, 'Could not clear the saved Core snapshot.'),
   };
