@@ -25,7 +25,7 @@
     {
       "id": "games",
       "enabled": true,
-      "description": "Casual mobile games: which mechanics recur and in what cycles, what players pay for, how small studios earn from ads and purchases, and which mechanics have not been combined yet.",
+      "description": "Casual mobile games: which mechanics recur and in what cycles, what players pay for, how small studios earn from ads and purchases, and which mechanics have not been combined yet. Include hole games, where the player steers a hole that swallows objects to grow: what keeps players playing, how they earn, and what players complain about, especially ads.",
       "topic_terms": [
         "casual",
         "mechanic",
