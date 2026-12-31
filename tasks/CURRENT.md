@@ -1,20 +1,19 @@
 # Current handoff
 
-Branch `claude/p12-02` (P12-02, not yet merged). The [task index](../plan/index.yaml) holds task status and dependencies; full records for unfinished tasks are in [open.yaml](../plan/open.yaml). Older checkpoints are in [HISTORY.md](HISTORY.md), which sessions do not read at startup.
+Branch `main`. The [task index](../plan/index.yaml) holds task status and dependencies; full records for unfinished tasks are in [open.yaml](../plan/open.yaml). Older checkpoints are in [HISTORY.md](HISTORY.md), which sessions do not read at startup.
 
 **Scope (owner, 30 December 2026):** this repository builds the Empire app and its Core. Apps, games and services are created in their own repositories. Each connects back for revenue tracking either automatically (project contract and ledger API) or by the owner entering it manually, depending on the product.
 
-## Next: P12-02 owner steps (approve, enable, build 17, phone check)
+## Next: P12-02 owner steps (restart Core, enable, build 17, phone check)
 
-[P12-02](P12-02.md) (invent original concepts from patterns and cycles) is built on branch `claude/p12-02` and verified with stand-in agents; it is in `review`. The owner decided on 31 December 2026 that the inventor and skeptic both get web search for prior art and rights, and that proposals reach the phone under **Discover → Proposals**.
+[P12-02](P12-02.md) (invent original concepts from patterns and cycles) is built, verified with stand-in agents and merged into `main`; it is in `review`. The owner approved web search for both roles on 31 December 2026. The owner decided on 31 December 2026 that the inventor and skeptic both get web search for prior art and rights, and that proposals reach the phone under **Discover → Proposals**.
 - The mechanism library is seeded in `.dev/research.sqlite3`: 8 mechanisms, including the yearly sort-mechanic cycle, with 24 dated observations.
 - Scheduled rounds run an inventor and then a separate skeptic. Deterministic gates and the moonshot score pick up to three proposals, and the owner can pursue or decline each.
 - No real round has run. The [owner steps](P12-02.md#remaining-for-acceptance-owner) are:
-  1. Approve web search for both roles.
-  2. Merge the branch and restart Core.
-  3. Add the `invention` block to the schedule.
-  4. Build 17.
-  5. Check the proposals on the phone.
+  1. Restart Core.
+  2. Add the `invention` block to the schedule.
+  3. Build 17.
+  4. Check the proposals on the phone.
 
 Next slots: `income` on Monday 4 January 2027 at 06:00. The three game directions on Monday 4 January 2027 at 06:30, 07:00 and 07:30, because their 14-day slots fall on 4 January. The collector now aims for each run's full item cap. The owner's game income and genre ideas are in [ideas](../docs/ideas.md) and feed the `game-income` and `game-genres` directions.
 
@@ -26,7 +25,7 @@ Owner ideas live in [docs/ideas.md](../docs/ideas.md). The owner runs signed iOS
 
 ## Local state
 
-Core runs always-on as the login LaunchAgent `org.projectempire.core`, with the private Serve route open and Shields Up off ([runbook](../docs/runbooks/always-on-core.md)); the phone is paired again (build 14, 29 December 2026). The worker and the mock scheduler are stopped. The research scheduler login job `org.projectempire.scheduler` was installed on 30 December 2026. It runs the scheduler runner with Codex dispatch on, from this checkout, so the branch checked out decides the code it runs. The checkout is on `claude/p12-02`. That code plans invention rounds only when the schedule has an enabled `invention` block, and the installed schedule has none. Its logs are in `~/Library/Logs/Empire/scheduler.log`. The schedule is `~/Library/Application Support/Empire/research-schedule.json`, and collection folders are under `~/Library/Application Support/Empire/agent-work/research/`. Remove the job with `node scripts/always-on.ts research-uninstall`. No fresh Codex `/status` reading has been recorded since 19 December. Development PostgreSQL is running in Docker Desktop on 127.0.0.1:55432 (started by the owner on 19 December 2026). The three temporary reboot jobs, isolated database and credentials were removed. Tailscale 1.106.5 is running with the iPhone-only policy retained. Native PostgreSQL is 17.12. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets. On 31 December 2026 it gained the P12-02 tables and the seed library from [the seed file](research/P12-02-mechanisms.json). The [synthetic dashboard preview](P04-PREVIEW.md) and [Expo prototype](P04-01.md) are available locally. Both preview servers and the disposable PostgreSQL test clusters are stopped. All 22 migrations are applied to the development volume (0022 on 28 December 2026). The APNs key is installed at `~/Library/Application Support/Empire/apns/` ([runbook](../docs/runbooks/push-notifications.md)). The installed app is TestFlight build 16, installed 30 December 2026. The cellular drill is no longer needed for phone checks while always-on Core runs; it conflicts with it on ports 4310 and 4311.
+Core runs always-on as the login LaunchAgent `org.projectempire.core`, with the private Serve route open and Shields Up off ([runbook](../docs/runbooks/always-on-core.md)); the phone is paired again (build 14, 29 December 2026). The worker and the mock scheduler are stopped. The research scheduler login job `org.projectempire.scheduler` was installed on 30 December 2026. It runs the scheduler runner with Codex dispatch on, from this checkout, so the branch checked out decides the code it runs. The checkout is on `main`, which includes P12-02. That code plans invention rounds only when the schedule has an enabled `invention` block, and the installed schedule has none. Its logs are in `~/Library/Logs/Empire/scheduler.log`. The schedule is `~/Library/Application Support/Empire/research-schedule.json`, and collection folders are under `~/Library/Application Support/Empire/agent-work/research/`. Remove the job with `node scripts/always-on.ts research-uninstall`. No fresh Codex `/status` reading has been recorded since 19 December. Development PostgreSQL is running in Docker Desktop on 127.0.0.1:55432 (started by the owner on 19 December 2026). The three temporary reboot jobs, isolated database and credentials were removed. Tailscale 1.106.5 is running with the iPhone-only policy retained. Native PostgreSQL is 17.12. Research evidence lives at `.dev/research.sqlite3` and is reproducible from the committed packets. On 31 December 2026 it gained the P12-02 tables and the seed library from [the seed file](research/P12-02-mechanisms.json). The [synthetic dashboard preview](P04-PREVIEW.md) and [Expo prototype](P04-01.md) are available locally. Both preview servers and the disposable PostgreSQL test clusters are stopped. All 22 migrations are applied to the development volume (0022 on 28 December 2026). The APNs key is installed at `~/Library/Application Support/Empire/apns/` ([runbook](../docs/runbooks/push-notifications.md)). The installed app is TestFlight build 16, installed 30 December 2026. The cellular drill is no longer needed for phone checks while always-on Core runs; it conflicts with it on ports 4310 and 4311.
 
 ## Last verified
 
