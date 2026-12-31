@@ -4,14 +4,14 @@ Branch `main`. The [task index](../plan/index.yaml) holds task status and depend
 
 **Scope (owner, 30 December 2026):** this repository builds the Empire app and its Core. Apps, games and services are created in their own repositories. Each connects back for revenue tracking either automatically (project contract and ledger API) or by the owner entering it manually, depending on the product.
 
-## Next: P12-02 phone check on build 17
+## Next: P12-02 awaits the owner's completion
 
 [P12-02](P12-02.md) (invent original concepts from patterns and cycles) is built, verified with stand-in agents and merged into `main`; it is in `review`. The owner approved web search for both roles on 31 December 2026. The owner decided on 31 December 2026 that the inventor and skeptic both get web search for prior art and rights, and that proposals reach the phone under **Discover → Proposals**.
 - The mechanism library is seeded in `.dev/research.sqlite3`: 8 mechanisms, including the yearly sort-mechanic cycle, with 24 dated observations.
 - Scheduled rounds run an inventor and then a separate skeptic. Deterministic gates and the moonshot score pick up to three proposals, and the owner can pursue or decline each.
 - The [owner steps](P12-02.md#remaining-for-acceptance-owner) are:
   1. ~~Build 17~~: archived from `083a2b9` and installed by the owner on 31 December 2026.
-  2. Check the proposals on the phone.
+  2. ~~Check the proposals on the phone~~: [passed](P12-02.md#phone-check-on-build-17-31-december-2026) on 31 December 2026. The owner pursued Pourallax, which is now in [ideas](../docs/ideas.md). P12-02 is in `review` until the owner marks it complete.
 
   The owner restarted Core. The [first real round](P12-02.md#first-real-round-31-december-2026) `invent-20261228` ran on 31 December 2026. The inventor proposed **Pourallax**, the skeptic advanced it with four close prior-art entries, and it scored 63/100. It waits under **Discover → Proposals**. Invention runs weekly on Mondays at 05:00. The next round, `invent-20270104`, is on Monday 4 January 2027.
 
@@ -29,6 +29,8 @@ Core runs always-on as the login LaunchAgent `org.projectempire.core`, with the 
 
 ## Last verified
 
+- [P12-02 phone check](P12-02.md#phone-check-on-build-17-31-december-2026): build 17 showed Pourallax under Discover → Proposals. The owner's Pursue was recorded by Core and the research store (1 pursued, 0 pending). 0 SEK.
+
 - [P12-02 first real round](P12-02.md#first-real-round-31-december-2026): `invent-20261228` inventor and skeptic each succeeded on the first attempt with web search. One concept, Pourallax, passed every gate at 63/100 and is listed by `proposals`. The schedule gained the invention block, and the scheduler job was restarted to load the merged code. 0 SEK.
 
 - [P12-02](P12-02.md#verification-31-december-2026): mechanism library, invention rounds with inventor and separate skeptic, gates, Core proposal routes and the Discover → Proposals screen. `npm run check` passed (75 Node, 8 worker, 32 research tests); app `tsc`, 35 tests and the iOS bundle passed. Seed library recorded (8 mechanisms, 24 observations) and replayed with 0 added. No real agent ran. 0 SEK.
@@ -36,8 +38,6 @@ Core runs always-on as the login LaunchAgent `org.projectempire.core`, with the 
 - [P09-04 owner review](P09-04.md#owner-review-31-december-2026): 33 scheduled items reviewed blind on the phone. 26 relevant; the filter shortlisted 22 of them (recall 85%) with 3 irrelevant shortlists (precision 88%). `income` collected 2 relevant out of 6. 0 SEK.
 
 - [P09-04 first real runs](P09-04.md#owner-approval-and-first-real-run-30-december-2026): four scheduled Codex collections with web search, each succeeded on the first attempt. 33 items imported and triaged at 0 SEK, 30 of 33 URLs answered 200 to `curl` (the other three sites refuse scripted clients). The login job is installed. 0 SEK.
-
-- [P09-04](P09-04.md#verification-30-december-2026) scheduled research: planner, `research.collect` route, web flag for collection only, `collect-import` check, optional `org.projectempire.scheduler` login job (not installed). `npm run check` passed: 70 Node, eight worker, 24 research tests, including prompt-injection and budget fixtures with a stand-in agent. No real agent ran. 0 SEK.
 
 Earlier checkpoints: [HISTORY.md](HISTORY.md).
 
