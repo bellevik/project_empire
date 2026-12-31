@@ -1,5 +1,7 @@
 # Empire recovery drills on the Mac mini
 
+For the owner's one-sitting version with scripts (`./backup.sh`, `./lost-phone-drill.sh`), use [Closing Core](closing-core.md).
+
 Use this runbook with the [private access checks](../../tasks/P01-02.md), [backup rehearsal and acceptance checks](../../tasks/P01-03.md), and [Sentinel procedure](local-development.md#run-a-sentinel-emergency-pause-drill). The drill uses synthetic data. Record evidence in [P20-03](../../tasks/P20-03.md). Keep destinations, device identities, addresses, tokens, and raw logs in private operator notes.
 
 ## Before the drill

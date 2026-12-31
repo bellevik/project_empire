@@ -4,15 +4,19 @@ Branch `main`. The [task index](../plan/index.yaml) holds task status and depend
 
 **Scope (owner, 30 December 2026):** this repository builds the Empire app and its Core. Apps, games and services are created in their own repositories. Each connects back for revenue tracking either automatically (project contract and ledger API) or by the owner entering it manually, depending on the product.
 
-## Next: no Core task is ready; ask the owner
+## Next: the owner's Closing Core sitting (P20-03)
 
-The owner marked [P12-02](P12-02.md) complete on 31 December 2026, after the [first real round](P12-02.md#first-real-round-31-december-2026) and the [phone check on build 17](P12-02.md#phone-check-on-build-17-31-december-2026). Invention runs weekly on Mondays at 05:00; the next round, `invent-20270104`, is on Monday 4 January 2027. The pursued concept Pourallax is in [ideas](../docs/ideas.md) and becomes a task only when the owner asks.
+The owner marked [P12-02](P12-02.md) complete on 31 December 2026. Invention runs weekly on Mondays at 05:00; the next round, `invent-20270104`, is on Monday 4 January 2027. The pursued concept Pourallax is in [ideas](../docs/ideas.md).
 
-Every Core-focus task is now complete except [P20-03](P20-03.md), which is blocked on the owner-run lost-device drill and the scheduled-backup decisions. Outside Core:
-- P22-04 (ledger import of game payouts) is ready.
-- P22-06 is ready but on hold until the owner asks.
+The last Core task, [P20-03](P20-03.md), now has a one-sitting [checklist](../docs/runbooks/closing-core.md):
+1. **Decisions D1 to D7**, each with a recommendation.
+2. **Backups:** `./backup.sh setup`, `check`, `now` and `install`.
+3. **Restore test:** `./backup.sh restore-test`, which measures RPO and RTO.
+4. **Lost-phone drill:** `./lost-phone-drill.sh`.
 
-Ask the owner what comes next.
+When the owner says "Core checklist done", read the evidence files in `~/Library/Application Support/Empire/evidence/` and `backup-status.json`. Record the results and the owner's decisions in P20-03, without device names or addresses. Then ask whether to mark it complete.
+
+Outside Core, P22-04 (ledger import of game payouts) is ready. P22-06 is on hold until the owner asks.
 
 Next slots: `income` on Monday 4 January 2027 at 06:00. The three game directions on Monday 4 January 2027 at 06:30, 07:00 and 07:30, because their 14-day slots fall on 4 January. The collector now aims for each run's full item cap. The owner's game income and genre ideas are in [ideas](../docs/ideas.md) and feed the `game-income` and `game-genres` directions.
 
