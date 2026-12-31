@@ -10,7 +10,7 @@ Branch `main`. The [task index](../plan/index.yaml) holds task status and depend
 - The mechanism library is seeded in `.dev/research.sqlite3`: 8 mechanisms, including the yearly sort-mechanic cycle, with 24 dated observations.
 - Scheduled rounds run an inventor and then a separate skeptic. Deterministic gates and the moonshot score pick up to three proposals, and the owner can pursue or decline each.
 - The [owner steps](P12-02.md#remaining-for-acceptance-owner) are:
-  1. Build 17.
+  1. Build 17: `./build.sh`, then `./publish.sh`, from the repository root.
   2. Check the proposals on the phone.
 
   The owner restarted Core. The [first real round](P12-02.md#first-real-round-31-december-2026) `invent-20261228` ran on 31 December 2026. The inventor proposed **Pourallax**, the skeptic advanced it with four close prior-art entries, and it scored 63/100. It waits under **Discover → Proposals**. Invention runs weekly on Mondays at 05:00. The next round, `invent-20270104`, is on Monday 4 January 2027.

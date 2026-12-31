@@ -60,6 +60,15 @@ Pass the 10-character Apple Developer Team ID after the bundle ID to select the 
 
 ### Plan, archive and upload
 
+**Short version.** From the repository root:
+
+```sh
+./build.sh      # archive the next build; reuses the last bundle and team IDs, picks the build number, asks first
+./publish.sh    # upload that archive to TestFlight; asks first
+```
+
+Both scripts wrap the commands below.
+
 Run from the repository root. Replace the sample bundle ID and team ID with the registered values, and use a build number that is higher than the last uploaded build for this version. Xcode preserves the build number specified here.
 
 ```sh
