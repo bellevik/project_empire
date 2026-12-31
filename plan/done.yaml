@@ -638,3 +638,14 @@ tasks:
     acceptance: ["Each chosen game has a brief a separate build repository can start from: mechanics, level generation and its automatic checks, difficulty curve, fair progression and monetization limits, the shared style guide, guideline 4.1 and 4.3 differentiation, privacy and the approvals the build needs."]
     evidence: ["docs/games/README.md", "docs/games/pour-tones.md", "docs/games/epoch-hop.md"]
     commit_ref: "4a60c4301475ca17d4d9f7a58317db7b1fe8b731"
+  - id: P09-04
+    epic: "P09"
+    title: "Run research from Empire's own scheduler"
+    depends_on: ["P09-03", "P16-04"]
+    risk: "local"
+    estimated_hours: 10
+    status: "complete"
+    spec: "docs/plan/p09-research.md"
+    acceptance: ["Empire starts bounded research runs itself: the scheduler dispatches collection and research-role agents through the gateway within the usage governor, packets are enqueued at 0 SEK and triaged in the research store, and results reach the phone's research review; directions (including games) and cadence are owner-configured; no chat session is needed; prompt-injection and budget fixtures pass."]
+    evidence: ["tasks/P09-04.md", "docs/runbooks/scheduled-research.md", "packages/scheduler/research.test.ts", "packages/research/test_collect.py"]
+    commit_ref: "fdbfa3d"

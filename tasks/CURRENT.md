@@ -4,9 +4,9 @@ Branch `main`. The [task index](../plan/index.yaml) holds task status and depend
 
 **Scope (owner, 30 December 2026):** this repository builds the Empire app and its Core. Apps, games and services are created in their own repositories. Each connects back for revenue tracking either automatically (project contract and ledger API) or by the owner entering it manually, depending on the product.
 
-## Next: owner marks P09-04 complete, then P12-02
+## Next: P12-02 (invent original concepts from patterns and cycles), with the owner's go-ahead
 
-The owner reviewed all 33 scheduled items on the phone on 31 December 2026 ([results](P09-04.md#owner-review-31-december-2026)). The filter's recall was 85% and its precision 88%. The game directions collected 24 relevant items out of 27, and `income` 2 out of 6. Acceptance checks are met. P09-04 stays `verifying` until the owner marks it complete.
+The owner marked [P09-04](P09-04.md#owner-review-31-december-2026) complete on 31 December 2026. Empire now collects research itself on the owner's schedule. P12-02 is ready: its dependencies P09-04, P11-01 and P12-01 are complete. It records patterns and cycles in the mechanism library and adds scheduled inventor and skeptic roles that propose original concepts, each with prior-art and rights checks. The owner wants Core kept as the focus.
 
 Next slots: `income` on Monday 4 January 2027 at 06:00. The three game directions on Monday 4 January 2027 at 06:30, 07:00 and 07:30, because their 14-day slots fall on 4 January. The collector now aims for each run's full item cap. P12-02 (original concepts from patterns and cycles) is next in Core once P09-04 is accepted. The owner's game income and genre ideas are in [ideas](../docs/ideas.md) and feed the `game-income` and `game-genres` directions.
 
