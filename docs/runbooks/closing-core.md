@@ -6,7 +6,7 @@ Background: the [recovery runbook](recovery.md). The backup tool is `scripts/bac
 
 ## 1. Decide
 
-Each decision has a recommendation. Tell Claude your choice, or accept them all.
+Each decision has a recommendation. The owner accepted all seven on 1 January 2027 ([record](../../tasks/P20-03.md#owner-decisions-1-january-2027)).
 
 | # | Decision | Recommendation |
 | --- | --- | --- |
@@ -47,7 +47,7 @@ Your live data is not touched. It prints and saves:
 - **RPO**: the age of the newest archive.
 - **RTO**: the time until the checks passed.
 
-Afterwards, if you accept D6:
+Afterwards, as decided in D6:
 
 ```sh
 rm -r ~/Library/Application\ Support/Empire/recovery-key-staging ~/Library/Application\ Support/Empire/backup-recipient.pem

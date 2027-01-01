@@ -14,7 +14,7 @@ The last Core task, [P20-03](P20-03.md), now has a one-sitting [checklist](../do
 3. **Restore test:** `./backup.sh restore-test`, which measures RPO and RTO.
 4. **Lost-phone drill:** `./lost-phone-drill.sh`.
 
-When the owner says "Core checklist done", read the evidence files in `~/Library/Application Support/Empire/evidence/` and `backup-status.json`. Record the results and the owner's decisions in P20-03, without device names or addresses. Then ask whether to mark it complete.
+The owner accepted decisions D1 to D7 on 1 January 2027 ([record](P20-03.md#owner-decisions-1-january-2027)). When the owner says "Core checklist done", read the evidence files in `~/Library/Application Support/Empire/evidence/` and `backup-status.json`. Record the results and the owner's decisions in P20-03, without device names or addresses. Then ask whether to mark it complete.
 
 Outside Core, P22-04 (ledger import of game payouts) is ready. P22-06 is on hold until the owner asks.
 
