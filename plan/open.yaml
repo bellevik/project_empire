@@ -132,15 +132,37 @@ tasks:
     acceptance: ["Review operating capacity and record approved next discovery, optimization and recovery actions."]
     evidence: []
     commit_ref: null
-  - id: P22-04
-    epic: "P22"
-    title: "Connect external games to the ledger"
-    depends_on: ["P03-02", "P06-02", "P22-01"]
+  - id: P05-06
+    epic: "P05"
+    title: "Manage projects from the phone"
+    depends_on: ["P05-05", "P03-02"]
     risk: "local"
     estimated_hours: 6
     status: "ready"
+    spec: "docs/plan/p05-actions.md"
+    acceptance: ["From the app the owner lists projects, registers a new one (name, kind, optional store or repository link) and removes one with Touch ID; removal stops and archives a project that has money, commands, credentials or lifecycle history and deletes only a project with none, and the app says which before confirming; Core validates and audits each change with the phone as source, retries are idempotent, and the same routes work from a Mac script; tests cover validation, idempotency, archive versus delete and a revoked phone; the owner passes a phone check on a new build."]
+    evidence: []
+    commit_ref: null
+  - id: P05-07
+    epic: "P05"
+    title: "Enter income and costs from the phone"
+    depends_on: ["P05-06", "P22-04"]
+    risk: "local"
+    estimated_hours: 8
+    status: "queued"
+    spec: "docs/plan/p05-actions.md"
+    acceptance: ["From the app, with Touch ID, the owner adds a one-off income or cost to a project in SEK or another currency with the exchange rate shown, reverses a mistaken entry, imports a payout report file chosen from the Files app through the P22-04 import route, and confirms a payout reached the bank so it counts as reconciled; the project and dashboard screens show the result; a repeated tap or re-imported file never double counts; tests cover each path and a revoked phone; the owner passes a phone check on a new build with synthetic entries that are reversed or marked simulated afterwards."]
+    evidence: []
+    commit_ref: null
+  - id: P22-04
+    epic: "P22"
+    title: "Connect external games to the ledger"
+    depends_on: ["P03-02", "P06-02", "P22-01", "P05-06"]
+    risk: "local"
+    estimated_hours: 6
+    status: "queued"
     spec: "docs/plan/p22-games.md"
-    acceptance: ["A runbook and checked-in script register an external game as an Empire project and import App Store proceeds and ad network payout reports into the ledger with source references, FX and reconciliation evidence; synthetic report fixtures prove retries and overlapping reports do not double count; the owner's manual download steps are documented."]
+    acceptance: ["A runbook and checked-in script register an external game as an Empire project and import App Store proceeds and ad network payout reports into the ledger with source references, FX and reconciliation evidence; the import (parsing, deduplication and FX) runs in Core behind an authenticated route that the Mac script uses and the phone can use in P05-07, and a one-off income or cost can be added with one command; synthetic report fixtures prove retries and overlapping reports do not double count; the owner's manual download steps are documented."]
     evidence: []
     commit_ref: null
   - id: P22-05

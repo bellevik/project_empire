@@ -4,13 +4,20 @@ Branch `main`. The [task index](../plan/index.yaml) holds task status and depend
 
 **Scope (owner, 30 December 2026):** this repository builds the Empire app and its Core. Apps, games and services are created in their own repositories. Each connects back for revenue tracking either automatically (project contract and ledger API) or by the owner entering it manually, depending on the product.
 
-## Next: Core is finished; the owner picks the next focus
+## Next: P05-06, manage projects from the phone
+
+Core is finished. On 2 January 2027 the owner asked that the app be for doing things, not only viewing, and set the order in the index's `phone_control` focus:
+1. **[P05-06](../plan/open.yaml) Manage projects from the phone** (ready, start here): register and remove projects in the app with Touch ID. Remove archives a project with history and deletes only an empty one. Same Core routes usable from a Mac script. Specification: [phone control](../docs/plan/p05-actions.md#phone-control-owner-2-january-2027).
+2. **[P22-04](../plan/open.yaml) Connect external games to the ledger:** the payout report import now runs in Core behind one route, plus a one-command one-off income or cost.
+3. **[P05-07](../plan/open.yaml) Enter income and costs from the phone:** one-off entries, reversals, report import from Files and bank confirmation, with Touch ID.
+
+Each phone task ends with a phone check on a new TestFlight build (next build number 18).
 
 The owner marked [P12-02](P12-02.md) complete on 31 December 2026. Invention runs weekly on Mondays at 05:00; the next round, `invent-20270104`, is on Monday 4 January 2027. The pursued concept Pourallax is in [ideas](../docs/ideas.md).
 
 The owner ran the [Closing Core sitting](P20-03.md#closing-core-sitting-2-january-2027) on 2 January 2027: a dedicated SMB-only NAS user, the first encrypted backup, the daily backup job, a restore test (RPO 173 seconds, RTO 21 seconds), old key files deleted and the lost-phone drill (containment 219 seconds, access restored in 425 seconds). The owner marked P20-03 complete on 2 January 2027; all 13 Core-focus tasks are complete. Check `./backup.sh status` after the first scheduled run on 3 January 2027 at 03:30.
 
-Outside Core, P22-04 (ledger import of game payouts) is ready. P22-06 is on hold until the owner asks.
+P22-06 and P22-07 are on hold until the owner asks.
 
 Next slots: `income` on Monday 4 January 2027 at 06:00. The three game directions on Monday 4 January 2027 at 06:30, 07:00 and 07:30, because their 14-day slots fall on 4 January. The collector now aims for each run's full item cap. The owner's game income and genre ideas are in [ideas](../docs/ideas.md) and feed the `game-income` and `game-genres` directions.
 

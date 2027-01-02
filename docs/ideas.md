@@ -27,6 +27,7 @@ This file keeps the owner’s ideas until someone decides what to do with them. 
 
 ## Promoted
 
+- **2027-01-02 · Do things from the phone, not only view** → [P05-06](../plan/index.yaml) (register and remove projects) and [P05-07](../plan/index.yaml) (enter income and costs, import payout reports, confirm bank payouts), with [P22-04](../plan/index.yaml) building the shared import in Core. Promoted by the owner on 2 January 2027, right after Core was finished.
 - **2026-12-30 · Simple ad-funded mobile games** → [P22](plan/p22-games.md), tasks P22-01 to P22-06 in [the task index](../plan/index.yaml). Promoted by the owner on 30 December 2026. The owner's clarifications (own name and theme on a proven formula, fair progression without forced ads, procedural levels and generated graphics, one shared look) are carried into the specification.
 - **2026-12-15 · Manual completion on the phone** → [P05-04](../tasks/P05-04.md). Promoted by the owner on 19 December 2026.
 - **2026-12-19 · Review research filter results on the phone** → [IG08](../tasks/IG08.md). Suggested by the agent after IG07; promoted by the owner on 19 December 2026.
