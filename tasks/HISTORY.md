@@ -8,6 +8,8 @@ IG04 and IG05 verified rules and defer and the three routine call sites. Both IG
 
 ## Verified checkpoints
 
+- [P09-04 owner review](P09-04.md#owner-review-31-december-2026): 33 scheduled items reviewed blind on the phone. 26 relevant; the filter shortlisted 22 of them (recall 85%) with 3 irrelevant shortlists (precision 88%). `income` collected 2 relevant out of 6. 0 SEK.
+
 - [P09-04 first real runs](P09-04.md#owner-approval-and-first-real-run-30-december-2026): four scheduled Codex collections with web search, each succeeded on the first attempt. 33 items imported and triaged at 0 SEK, 30 of 33 URLs answered 200 to `curl` (the other three sites refuse scripted clients). The login job is installed. 0 SEK.
 
 - [P09-04](P09-04.md#verification-30-december-2026) scheduled research: planner, `research.collect` route, web flag for collection only, `collect-import` check, optional `org.projectempire.scheduler` login job (not installed). `npm run check` passed: 70 Node, eight worker, 24 research tests, including prompt-injection and budget fixtures with a stand-in agent. No real agent ran. 0 SEK.

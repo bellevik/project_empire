@@ -78,7 +78,7 @@ tasks:
   - {id: P05-03, status: complete, file: done, depends_on: ["P05-02", "P20-02", "P16-01"], title: "Send notifications automatically under the owner's push policy"}
   - {id: P05-04, status: complete, file: done, depends_on: ["P05-01", "P04-01"], title: "Mark actions manually completed on the phone"}
   - {id: P05-05, status: complete, file: done, depends_on: ["P05-04", "P01-02"], title: "Keep Core reachable from the phone without a drill"}
-  - {id: P05-06, status: ready, file: open, depends_on: ["P05-05", "P03-02"], title: "Manage projects from the phone"}
+  - {id: P05-06, status: verifying, file: open, depends_on: ["P05-05", "P03-02"], title: "Manage projects from the phone"}
   - {id: P05-07, status: queued, file: open, depends_on: ["P05-06", "P22-04"], title: "Enter income and costs from the phone"}
   - {id: P06-01, status: complete, file: done, depends_on: ["P02-02"], title: "Create journal and currency records"}
   - {id: P06-02, status: complete, file: done, depends_on: ["P06-01", "P03-01"], title: "Reconcile accounts and calculate break-even"}

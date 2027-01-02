@@ -25,6 +25,8 @@ import { LifeScene } from './life-scene';
 import { coverageView, treasuryView } from './core-finance';
 import { driftAlerts, intelligenceView } from './core-intelligence';
 import { closestPriorArt } from './core-proposals';
+import { kinds, linkHost, projectIdFrom, registrationFrom, removalSummary, statusLabel as projectStatus } from './core-projects';
+import type { ProjectKind, RemovalPreview } from './core-projects';
 import { sourceHost } from './core-research';
 import { buildExpiry } from './build-expiry';
 import { buildInfo } from './build-info';
@@ -165,9 +167,12 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
   const liveTreasury = core?.treasury;
   const liveIntelligence = core?.intelligence;
   const expiry = buildExpiry(buildInfo.archivedAt, buildInfo.buildNumber, Date.now());
-  const corePanelTitle = {
-    live: 'Live Core · Read only', offline: 'Offline Core · Read only', saved: 'Saved Core · Read only',
-  }[core?.status ?? 'saved'];
+  // Projects can change from the phone with Touch ID (P05-06); every other Core view is read only.
+  const readOnly = !(screen === 'Projects' && core?.projects?.changes);
+  const corePanelTitle = `${{ live: 'Live Core', offline: 'Offline Core', saved: 'Saved Core' }[core?.status ?? 'saved']}` +
+    (readOnly ? ' · Read only' : '');
+  // Projects lists the managed registry itself once Core has sent it (P05-06).
+  const managedProjects = screen === 'Projects' && !!core?.projects;
 
   // The bottom inset goes inside the scroll view, so content scrolls under the home indicator
   // instead of stopping at a strip above it.
@@ -193,10 +198,10 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
                     <Row colors={colors} label="Core"
                       value={core.status === 'live' ? 'Reachable' : 'Last known'}
                       detail={`Captured ${formatCoreCapture(core.dashboard.captured_at)} (Stockholm)`} />
-                    {core.dashboard.projects.map(({ id, name, status }) => (
+                    {!managedProjects && core.dashboard.projects.map(({ id, name, status }) => (
                       <Row key={id} colors={colors} label={name} value={status} />
                     ))}
-                    {core.dashboard.projects.length === 0 && (
+                    {!managedProjects && core.dashboard.projects.length === 0 && (
                       <Text style={{ color: colors.muted }}>The Core registry is empty.</Text>
                     )}
                   </>
@@ -234,7 +239,10 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
             </View>}
             {screen === 'Overview' && <Overview {...ui} wide={wide} dark={dark} life={life} coverage={coverage}
               drift={liveIntelligence ? driftAlerts(liveIntelligence.intelligence) : []} />}
-            {screen === 'Projects' && (
+            {screen === 'Projects' && core && (core.expiresAt || core.projects) && (
+              <CoreProjects colors={colors} core={core} />
+            )}
+            {screen === 'Projects' && !core?.projects && (
               <Panel title="Project registry" colors={colors}>
                 {projects.map(({ id, name, status, detail }) => (
                   <Row key={id} colors={colors} label={name} value={status} detail={detail} />
@@ -472,6 +480,129 @@ function CoreActionDetails({ colors, core, action }: {
         )}
         {core.status !== 'live' && <Text style={[styles.body, { color: colors.muted }]}>Unavailable offline.</Text>}
       </Panel>
+    </>
+  );
+}
+
+const kindLabel = Object.fromEntries(kinds.map(({ value, label }) => [value, label])) as Record<ProjectKind, string>;
+type ProjectDraft = { name: string; id: string; idEdited: boolean; kind?: ProjectKind; link: string };
+const emptyDraft: ProjectDraft = { name: '', id: '', idEdited: false, link: '' };
+
+// Register and remove projects with Touch ID (P05-06). Removal first asks Core what it would do, shows that, and
+// only then asks for the fingerprint; Core refuses if the answer changed in between.
+function CoreProjects({ colors, core }: { colors: Colors; core: ReturnType<typeof useMobileCore> }) {
+  const [draft, setDraft] = useState<ProjectDraft>(emptyDraft);
+  const [adding, setAdding] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [confirm, setConfirm] = useState<RemovalPreview>();
+  const live = core.status === 'live';
+  const list = core.projects;
+  const ready = live && !core.busy && !!list?.changes;
+  const field = [styles.field, { color: colors.text, backgroundColor: colors.well, boxShadow: inset(colors) }];
+  let note = '';
+  if (!live) note = 'Project changes are unavailable offline.';
+  else if (list && !list.changes) note = 'Project changes need a pairing with Touch ID. Revoke the session in Settings and pair again.';
+  return (
+    <>
+      <Panel title={live ? 'Projects · Live' : 'Projects · Offline'} colors={colors}>
+        {list ? (
+          <>
+            {list.projects.map((project) => {
+              const details = [project.kind ? kindLabel[project.kind] : 'Kind not set', project.id,
+                project.link && linkHost(project.link)].filter(Boolean).join(' · ');
+              const confirming = confirm?.project_id === project.id;
+              return (
+                <View key={project.id} style={styles.actionEntry}>
+                  <Row colors={colors} label={project.name} value={projectStatus[project.status]} detail={details} />
+                  {!confirming && project.removal.removable && (
+                    <Button title={project.removal.outcome === 'delete' ? 'Remove…' : 'Remove (archive)…'} colors={colors}
+                      disabled={!ready} onPress={() => {
+                        void core.previewRemoval(project).then((preview) => setConfirm(preview));
+                      }} />
+                  )}
+                  {confirming && (
+                    <>
+                      <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.text }]}>
+                        {removalSummary(confirm)}
+                      </Text>
+                      <View style={styles.decisions}>
+                        {confirm.removable && (
+                          <Button title={confirm.outcome === 'delete' ? 'Delete with Touch ID' : 'Archive with Touch ID'}
+                            colors={colors} disabled={!ready} onPress={() => {
+                              void core.changeProject({ remove: confirm }).then((done) => { if (done) setConfirm(undefined); });
+                            }} />
+                        )}
+                        <Button title="Cancel" colors={colors} onPress={() => setConfirm(undefined)} />
+                      </View>
+                    </>
+                  )}
+                </View>
+              );
+            })}
+            {list.projects.length === 0 && <Text style={{ color: colors.muted }}>The Core registry is empty.</Text>}
+            <Text style={[styles.body, { color: colors.muted }]}>
+              Removing a project with money, commands, credentials or lifecycle history stops it and archives it, and
+              keeps that history. Only a project with none is deleted. The app shows which before Touch ID.
+            </Text>
+          </>
+        ) : <Text style={{ color: colors.muted }}>Projects need a live Core read. Pull down to refresh.</Text>}
+        {!!core.projectMessage && (
+          <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.accent }]}>{core.projectMessage}</Text>
+        )}
+        {!!note && <Text style={[styles.body, { color: colors.muted }]}>{note}</Text>}
+      </Panel>
+      {list && (
+        <Panel title="Register a project" colors={colors}>
+          {!adding ? (
+            <Button title="Register a project…" colors={colors} disabled={!ready} onPress={() => setAdding(true)} />
+          ) : (
+            <>
+              <TextInput value={draft.name} maxLength={120} accessibilityLabel="Project name" placeholder="Name"
+                placeholderTextColor={colors.muted} editable={ready} style={field}
+                onChangeText={(name) => setDraft((previous) => ({
+                  ...previous, name, id: previous.idEdited ? previous.id : projectIdFrom(name),
+                }))} />
+              <TextInput value={draft.id} maxLength={63} autoCapitalize="none" autoCorrect={false}
+                accessibilityLabel="Project ID" placeholder="ID, such as pour-tones" placeholderTextColor={colors.muted}
+                editable={ready} style={field} onChangeText={(id) => setDraft((previous) => ({ ...previous, id, idEdited: true }))} />
+              <View accessibilityRole="radiogroup" accessibilityLabel="Kind" style={styles.decisions}>
+                {kinds.map(({ value, label }) => (
+                  <Button key={value} title={draft.kind === value ? `✓ ${label}` : label} colors={colors} disabled={!ready}
+                    onPress={() => setDraft((previous) => ({ ...previous, kind: value }))} />
+                ))}
+              </View>
+              <TextInput value={draft.link} maxLength={512} autoCapitalize="none" autoCorrect={false} keyboardType="url"
+                accessibilityLabel="Store or repository link, optional" placeholder="Store or repository link (optional)"
+                placeholderTextColor={colors.muted} editable={ready} style={field}
+                onChangeText={(link) => setDraft((previous) => ({ ...previous, link }))} />
+              <View style={styles.decisions}>
+                <Button title="Register with Touch ID" colors={colors} disabled={!ready || !draft.name.trim()}
+                  onPress={() => {
+                    const registration = registrationFrom(draft);
+                    if ('error' in registration) {
+                      setFormError(registration.error);
+                      return;
+                    }
+                    setFormError('');
+                    void core.changeProject({ register: registration }).then((done) => {
+                      if (!done) return;
+                      setDraft(emptyDraft);
+                      setAdding(false);
+                    });
+                  }} />
+                <Button title="Cancel" colors={colors} onPress={() => {
+                  setDraft(emptyDraft);
+                  setFormError('');
+                  setAdding(false);
+                }} />
+              </View>
+              {!!formError && (
+                <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.warning }]}>{formError}</Text>
+              )}
+            </>
+          )}
+        </Panel>
+      )}
     </>
   );
 }

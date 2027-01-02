@@ -12,6 +12,10 @@ import { readMobileLedger } from './ledger-report.ts';
 import { readProgression } from './life.ts';
 import { deviceTokenFormat, forgetDevice, pushAction, registerDevice } from './push.ts';
 import type { PushSender } from './push.ts';
+import { listProjects, phoneSource, previewRemoval, registerProject, registrationSchema, removalSchema, removeProject,
+} from './project-changes.ts';
+import type { RegistrationInput, RemovalInput } from './project-changes.ts';
+import { projectParams } from './project-credentials.ts';
 import { emptyProposals, proposalDecisionSchema } from './proposals.ts';
 import type { Proposals } from './proposals.ts';
 import { researchReviewSchema } from './research-review.ts';
@@ -31,6 +35,7 @@ const digest = (token: string) => createHash('sha256').update(token).digest();
 type Session = { digest: Buffer; expiresAt: number; deviceKey?: KeyObject };
 type Challenge = { session: Session; actionId: string; decisionId: string; value: string; expiresAt: number };
 type Renewal = { value: string; deviceKey: string; expiresAt: number };
+type ChangeChallenge = { session: Session; changeId: string; value: string; expiresAt: number };
 type MobileDecision = ActionDecisionInput & { signature?: string };
 
 function issue(now: number, lifetime: number) {
@@ -50,6 +55,18 @@ function unauthorized(reply: FastifyReply) {
 export function approvalMessage(challenge: string, actionId: string, decisionId: string) {
   return Buffer.from(`empire-mobile-approval-v1\n${challenge}\n${actionId}\n${decisionId}\napprove`, 'utf8');
 }
+
+/**
+ * The exact bytes the device signs, with Touch ID, for one project change (P05-06). The operation names everything
+ * the owner confirmed, so a signature for one project, name, link or outcome is useless for any other.
+ */
+export function projectChangeMessage(challenge: string, changeId: string, operation: unknown[]) {
+  return Buffer.from(`empire-mobile-project-v1\n${challenge}\n${changeId}\n${JSON.stringify(operation)}`, 'utf8');
+}
+
+export const registrationOperation = ({ id, name, kind, link }: Omit<RegistrationInput, 'change_id'>) =>
+  ['register', id, name, kind, link ?? null];
+export const removalOperation = (id: string, outcome: RemovalInput['expected_outcome']) => ['remove', id, outcome];
 
 /** The exact bytes the device signs, with Touch ID, to renew its session (P05-05). */
 export function renewalMessage(challenge: string) {
@@ -124,6 +141,7 @@ export function buildMobileApp(operator: FastifyInstance, pool: Pool, {
   let session: Session | undefined;
   let challenge: Challenge | undefined;
   let renewal: Renewal | undefined;
+  let changeChallenge: ChangeChallenge | undefined;
   function authorizedSession(request: FastifyRequest) {
     const bearer = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(request.headers.authorization ?? '')?.[1];
     if (session && session.expiresAt > now() && bearer && timingSafeEqual(session.digest, digest(bearer))) {
@@ -147,7 +165,7 @@ export function buildMobileApp(operator: FastifyInstance, pool: Pool, {
     return reply.header('Cache-Control', 'no-store').code(201).send(issued.response);
   });
   operator.delete('/v1/mobile/pairing', async (_request, reply) => {
-    pairing = session = challenge = renewal = undefined;
+    pairing = session = challenge = renewal = changeChallenge = undefined;
     // Revoking phone access also stops notifications to it and ends Touch ID renewal.
     await forgetPhone(pool);
     return reply.header('Cache-Control', 'no-store').code(204).send();
@@ -182,7 +200,7 @@ export function buildMobileApp(operator: FastifyInstance, pool: Pool, {
     if (!pairing || pairing.expiresAt <= now() || !timingSafeEqual(pairing.digest, digest(request.body.code))) {
       return unauthorized(reply);
     }
-    pairing = challenge = renewal = undefined;
+    pairing = challenge = renewal = changeChallenge = undefined;
     // A pairing without a device key is read-only and cannot renew.
     await enroll(pool, deviceKey && request.body.device_key);
     const issued = issue(now(), sessionLifetime);
@@ -223,7 +241,7 @@ export function buildMobileApp(operator: FastifyInstance, pool: Pool, {
       request.log.warn('Mobile session renewal rejected');
       return unauthorized(reply);
     }
-    challenge = undefined;
+    challenge = changeChallenge = undefined;
     const issued = issue(now(), sessionLifetime);
     session = { ...issued.state, deviceKey: key };
     request.log.info('Mobile session renewed with Touch ID');
@@ -231,7 +249,7 @@ export function buildMobileApp(operator: FastifyInstance, pool: Pool, {
   });
   app.delete('/v1/mobile/session', async (request, reply) => {
     if (!authorizedSession(request)) return unauthorized(reply);
-    session = challenge = renewal = undefined;
+    session = challenge = renewal = changeChallenge = undefined;
     await forgetPhone(pool);
     return reply.code(204).send();
   });
@@ -326,6 +344,88 @@ export function buildMobileApp(operator: FastifyInstance, pool: Pool, {
     if (result === 'not_found') return reply.code(404).send({ error: 'proposal_not_found' });
     if (result === 'conflict') return reply.code(409).send({ error: 'proposal_decision_conflict' });
     return reply.code(201).send({ recorded: true });
+  });
+
+  // Project management, asked for by the owner on 2 January 2027 (P05-06). Registering and removing need a Touch ID
+  // signature over the exact change; Core then applies it through the same functions as the Mac routes.
+  function signedChange(lease: Session, changeId: string, operation: unknown[], signature: string) {
+    // Consume the challenge before verifying, so every challenge admits at most one attempt.
+    const pending = changeChallenge;
+    changeChallenge = undefined;
+    return lease.deviceKey !== undefined && pending !== undefined && pending.session === lease &&
+      pending.expiresAt > now() && pending.changeId === changeId &&
+      verify('sha256', projectChangeMessage(pending.value, changeId, operation),
+        { key: lease.deviceKey, dsaEncoding: 'der' }, Buffer.from(signature, 'base64url'));
+  }
+  const signed = { signature: { type: 'string', pattern: signatureFormat.source } };
+
+  app.get('/v1/mobile/projects', { exposeHeadRoute: false }, async (request, reply) => {
+    const lease = authorizedSession(request);
+    if (!lease) return unauthorized(reply);
+    const projects = await listProjects(pool);
+    if (!current(lease)) return unauthorized(reply);
+    return { captured_at: new Date(now()).toISOString(), changes: lease.deviceKey !== undefined, projects };
+  });
+  app.get<{ Params: { id: string } }>('/v1/mobile/projects/:id/removal', {
+    exposeHeadRoute: false, schema: { params: projectParams },
+  }, async (request, reply) => {
+    const lease = authorizedSession(request);
+    if (!lease) return unauthorized(reply);
+    const removal = await previewRemoval(pool, request.params.id);
+    if (!current(lease)) return unauthorized(reply);
+    return removal ?? reply.code(404).send({ error: 'project_not_found' });
+  });
+  app.post<{ Body: { change_id: string } }>('/v1/mobile/projects/change-challenge', {
+    schema: { body: {
+      type: 'object', additionalProperties: false, required: ['change_id'],
+      properties: { change_id: removalSchema.properties.change_id },
+    } },
+  }, async (request, reply) => {
+    const lease = authorizedSession(request);
+    if (!lease) return unauthorized(reply);
+    if (!lease.deviceKey) return reply.code(403).send({ error: 'approval_key_missing' });
+    const value = randomBytes(32).toString('base64url');
+    const expiresAt = now() + challengeLifetime;
+    changeChallenge = { session: lease, changeId: request.body.change_id, value, expiresAt };
+    return reply.code(201).send({ challenge: value, expires_at: new Date(expiresAt).toISOString() });
+  });
+  app.post<{ Body: RegistrationInput & { signature: string } }>('/v1/mobile/projects/registrations', {
+    schema: { body: {
+      ...registrationSchema, required: [...registrationSchema.required, 'signature'],
+      properties: { ...registrationSchema.properties, ...signed },
+    } },
+  }, async (request, reply) => {
+    const lease = authorizedSession(request);
+    if (!lease) return unauthorized(reply);
+    const { signature, ...input } = request.body;
+    const { change_id, ...operation } = input;
+    if (!signedChange(lease, change_id, registrationOperation(operation), signature)) {
+      request.log.warn('Mobile project registration signature rejected');
+      return reply.code(403).send({ error: 'approval_signature_invalid' });
+    }
+    if (!current(lease)) return unauthorized(reply);
+    const result = await registerProject(pool, input, phoneSource);
+    request.log.info({ status: result.status }, 'Mobile project registration');
+    return reply.code(result.status).send(result.body);
+  });
+  app.post<{ Params: { id: string }; Body: RemovalInput & { signature: string } }>('/v1/mobile/projects/:id/removals', {
+    schema: { params: projectParams, body: {
+      ...removalSchema, required: [...removalSchema.required, 'signature'],
+      properties: { ...removalSchema.properties, ...signed },
+    } },
+  }, async (request, reply) => {
+    const lease = authorizedSession(request);
+    if (!lease) return unauthorized(reply);
+    const { signature, ...input } = request.body;
+    const { id } = request.params;
+    if (!signedChange(lease, input.change_id, removalOperation(id, input.expected_outcome), signature)) {
+      request.log.warn('Mobile project removal signature rejected');
+      return reply.code(403).send({ error: 'approval_signature_invalid' });
+    }
+    if (!current(lease)) return unauthorized(reply);
+    const result = await removeProject(pool, id, input, phoneSource);
+    request.log.info({ status: result.status }, 'Mobile project removal');
+    return reply.code(result.status).send(result.body);
   });
 
   app.get('/v1/mobile/actions', { exposeHeadRoute: false }, async (request, reply) => {

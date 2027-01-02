@@ -2,7 +2,7 @@
   "openapi": "3.1.1",
   "info": {
     "title": "Empire Core project API",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "description": "Local development contract. The operator bearer token manages projects and issues commands. A scoped project credential can read its own registration, send its own reports, and poll and acknowledge its own commands. Report identity is scoped by project ID, report kind, and report ID."
   },
   "servers": [
@@ -16,6 +16,190 @@
     }
   ],
   "paths": {
+    "/v1/projects/registrations": {
+        "post": {
+          "operationId": "registerProjectChange",
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectChangeRegistration"
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Original receipt on replay.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ProjectChangeReceipt"
+                  }
+                }
+              }
+            },
+            "201": {
+              "description": "Project registered and audited.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ProjectChangeReceipt"
+                  }
+                }
+              }
+            },
+            "400": {
+              "$ref": "#/components/responses/BadRequest"
+            },
+            "401": {
+              "$ref": "#/components/responses/Unauthorized"
+            },
+            "409": {
+              "description": "The project ID exists, the change_id was used for other input, or an emergency hold is active.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "500": {
+              "$ref": "#/components/responses/Unexpected"
+            }
+          }
+        }
+      },
+      "/v1/projects/{id}/removal": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 63,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            }
+          }
+        ],
+        "get": {
+          "operationId": "previewProjectRemoval",
+          "responses": {
+            "200": {
+              "description": "What removal would do.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ProjectRemovalPreview"
+                  }
+                }
+              }
+            },
+            "400": {
+              "$ref": "#/components/responses/BadRequest"
+            },
+            "401": {
+              "$ref": "#/components/responses/Unauthorized"
+            },
+            "404": {
+              "description": "Project is absent.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "500": {
+              "$ref": "#/components/responses/Unexpected"
+            }
+          }
+        }
+      },
+      "/v1/projects/{id}/removals": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 63,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            }
+          }
+        ],
+        "post": {
+          "operationId": "removeProject",
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRemovalInput"
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Original receipt on replay.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ProjectChangeReceipt"
+                  }
+                }
+              }
+            },
+            "201": {
+              "description": "Project archived through the lifecycle, or deleted when it had no history.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ProjectChangeReceipt"
+                  }
+                }
+              }
+            },
+            "400": {
+              "$ref": "#/components/responses/BadRequest"
+            },
+            "401": {
+              "$ref": "#/components/responses/Unauthorized"
+            },
+            "404": {
+              "description": "Project is absent.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "Already archived, the outcome changed since the owner confirmed, a change_id conflict, or an emergency hold is active.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "500": {
+              "$ref": "#/components/responses/Unexpected"
+            }
+          }
+        }
+      },
     "/v1/health": {
       "get": {
         "operationId": "health",
@@ -2302,6 +2486,260 @@
       }
     },
     "schemas": {
+      "ProjectKind": {
+          "type": "string",
+          "enum": [
+            "app",
+            "game",
+            "service",
+            "content",
+            "other"
+          ]
+        },
+        "ProjectChangeRegistration": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "change_id",
+            "id",
+            "name",
+            "kind"
+          ],
+          "description": "Registers a project from the phone or a Mac script (P05-06). A retry with the same change_id and input returns the original receipt.",
+          "properties": {
+            "change_id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              "format": "uuid"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 63,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120,
+              "pattern": "\\S",
+              "not": {
+                "pattern": "\\u0000"
+              }
+            },
+            "kind": {
+              "$ref": "#/components/schemas/ProjectKind"
+            },
+            "link": {
+              "type": "string",
+              "minLength": 9,
+              "maxLength": 512,
+              "pattern": "^https://[^/?#@\\s]+([/?#]\\S*)?$",
+              "description": "Optional store or repository page. HTTPS only, without credentials."
+            }
+          }
+        },
+        "ProjectRemovalInput": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "change_id",
+            "expected_outcome"
+          ],
+          "description": "Removes a project. Core refuses with removal_outcome_changed if the outcome the owner confirmed no longer applies.",
+          "properties": {
+            "change_id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              "format": "uuid"
+            },
+            "expected_outcome": {
+              "type": "string",
+              "enum": [
+                "delete",
+                "archive"
+              ]
+            }
+          }
+        },
+        "ProjectRemovalPreview": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "project_id",
+            "name",
+            "state",
+            "outcome",
+            "removable",
+            "reason",
+            "history"
+          ],
+          "description": "What removing the project would do. A project with any history is stopped and archived; only one with none is deleted.",
+          "properties": {
+            "project_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 63,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            },
+            "name": {
+              "type": "string"
+            },
+            "state": {
+              "$ref": "#/components/schemas/ProjectLifecycleState"
+            },
+            "outcome": {
+              "type": "string",
+              "enum": [
+                "delete",
+                "archive"
+              ]
+            },
+            "removable": {
+              "type": "boolean"
+            },
+            "reason": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "project_already_archived",
+                "emergency_pause_active",
+                null
+              ]
+            },
+            "history": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "ledger_entries",
+                "commands",
+                "credentials",
+                "transitions",
+                "reports",
+                "actions",
+                "audit_events"
+              ],
+              "properties": {
+                "ledger_entries": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "commands": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "credentials": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "transitions": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "reports": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "actions": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "audit_events": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "ProjectChangeReceipt": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "change_id",
+            "project_id",
+            "change",
+            "outcome",
+            "source",
+            "recorded_at"
+          ],
+          "properties": {
+            "change_id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              "format": "uuid"
+            },
+            "project_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 63,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            },
+            "change": {
+              "type": "string",
+              "enum": [
+                "register",
+                "remove"
+              ]
+            },
+            "outcome": {
+              "type": "string",
+              "enum": [
+                "registered",
+                "archived",
+                "deleted"
+              ]
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "operator",
+                "phone"
+              ]
+            },
+            "recorded_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "project": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "name",
+                "kind",
+                "link",
+                "status"
+              ],
+              "description": "Present on the first response to a registration.",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 63,
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "kind": {
+                  "$ref": "#/components/schemas/ProjectKind"
+                },
+                "link": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "status": {
+                  "$ref": "#/components/schemas/ProjectLifecycleState"
+                }
+              }
+            }
+          }
+        },
       "Health": {
         "type": "object",
         "additionalProperties": false,

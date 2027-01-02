@@ -14,6 +14,11 @@ import { liveIntelligenceFrom } from './core-intelligence';
 import { liveProposalsFrom, proposalErrors } from './core-proposals';
 import type { LiveProposals, Proposal } from './core-proposals';
 import { liveResearchFrom, reviewErrors } from './core-research';
+import {
+  changeReason, liveProjectsFrom, projectChangeMessage, projectErrors, registrationOperation, removalOperation,
+  removalPreviewFrom,
+} from './core-projects';
+import type { LiveProjects, Project, Registration, RemovalPreview } from './core-projects';
 import type { LiveResearch, ResearchItem } from './core-research';
 
 type Session = { origin: string; token: string; expires_at: string; approvals: boolean };
@@ -133,6 +138,11 @@ export function useMobileCore() {
   // Invention proposals (P12-02) are also read live only and never saved.
   const [proposals, setProposals] = useState<LiveProposals>();
   const [proposalMessage, setProposalMessage] = useState('');
+  // The managed project list (P05-06), also read live only.
+  const [projects, setProjects] = useState<LiveProjects>();
+  const [projectMessage, setProjectMessage] = useState('');
+  // One change id per intended change, kept until Core answers, so a retry after a lost reply cannot act twice.
+  const pendingChanges = useRef(new Map<string, string>());
   const [decisionMessage, setDecisionMessage] = useState('');
   const [push, setPush] = useState<PushStatus>();
   const pushRegistered = useRef<string | undefined>(undefined);
@@ -181,6 +191,7 @@ export function useMobileCore() {
     setActions(undefined);
     setResearch(undefined);
     setProposals(undefined);
+    setProjects(undefined);
     setPush(undefined);
     await SecureStore.deleteItemAsync(key, keychainOptions);
   }, []);
@@ -245,6 +256,7 @@ export function useMobileCore() {
     let list: ActionList | undefined;
     let queue: LiveResearch | undefined;
     let offered: LiveProposals | undefined;
+    let managed: LiveProjects | undefined;
     const parts: Pick<SavedSnapshot, 'life' | 'ledger' | 'treasury' | 'intelligence'> = {};
     try {
       dashboard = dashboardFrom(await request(current.origin, 'dashboard', 'GET', lifetime.signal, { token: current.token }));
@@ -261,6 +273,11 @@ export function useMobileCore() {
       }
       try {
         offered = liveProposalsFrom(await request(current.origin, 'proposals', 'GET', lifetime.signal, { token: current.token }));
+      } catch (error) {
+        if (error instanceof SessionRejected) throw error;
+      }
+      try {
+        managed = liveProjectsFrom(await request(current.origin, 'projects', 'GET', lifetime.signal, { token: current.token }));
       } catch (error) {
         if (error instanceof SessionRejected) throw error;
       }
@@ -293,6 +310,7 @@ export function useMobileCore() {
     setActions(list);
     setResearch(queue);
     setProposals(offered);
+    setProjects(managed);
     setUnreachable(false);
     setFresh(true);
     try {
@@ -631,12 +649,90 @@ export function useMobileCore() {
     }, 'Could not send the decision. Check the private connection; nothing is recorded unless Core confirms it.');
   }
 
+  // Asks Core what removing a project would do right now. The confirmation shows this before Touch ID.
+  function previewRemoval(project: Project) {
+    setProjectMessage('');
+    let preview: RemovalPreview | undefined;
+    return run(async () => {
+      const current = session.current;
+      if (!current || networkRef.current || !fresh) {
+        setProjectMessage('Project changes need a live Core connection.');
+        return;
+      }
+      try {
+        preview = removalPreviewFrom(await request(current.origin, `projects/${project.id}/removal`, 'GET',
+          lifetime.signal, { token: current.token }));
+      } catch (error) {
+        if (!(error instanceof CoreRefused)) throw error;
+        setProjectMessage(projectErrors[error.code] ?? 'Core did not describe this removal.');
+      }
+    }, 'Could not reach Core. Check the private connection and try again.').then(() => preview);
+  }
+
+  // Signs one project change with Touch ID and sends it. Resolves true when Core recorded it.
+  function changeProject(change: { register: Registration } | { remove: RemovalPreview }) {
+    setProjectMessage('');
+    let recorded = false;
+    return run(async () => {
+      const current = session.current;
+      if (!current || networkRef.current || !fresh) {
+        setProjectMessage('Project changes need a live Core connection.');
+        return;
+      }
+      if (!approvalKey) throw new Error('Approval support unavailable');
+      if (!current.approvals) {
+        setProjectMessage(projectErrors.approval_key_missing);
+        return;
+      }
+      const operation = 'register' in change ? registrationOperation(change.register)
+        : removalOperation(change.remove.project_id, change.remove.outcome);
+      const intent = JSON.stringify(operation);
+      const change_id = pendingChanges.current.get(intent) ?? await approvalKey.randomUUID();
+      pendingChanges.current.set(intent, change_id);
+      const route = 'register' in change ? 'projects/registrations' : `projects/${change.remove.project_id}/removals`;
+      const body: Record<string, unknown> = 'register' in change ? { change_id, ...change.register }
+        : { change_id, expected_outcome: change.remove.outcome };
+      try {
+        const { challenge } = await request(current.origin, 'projects/change-challenge', 'POST', lifetime.signal,
+          { token: current.token, body: { change_id } });
+        const signed = await approvalKey.sign(projectChangeMessage(challenge, change_id, operation), changeReason(change));
+        if (signed.status !== 'signed') {
+          setProjectMessage({
+            cancelled: 'Cancelled. Nothing was sent to Core.',
+            busy: 'Touch ID is already open.',
+            failed: 'Touch ID did not verify your fingerprint. Nothing changed.',
+            unavailable: 'Touch ID is unavailable, so projects cannot change here.',
+            key_invalid: 'The approval key changed or was removed, for example after a fingerprint change. Pair again.',
+          }[signed.status]);
+          return;
+        }
+        await request(current.origin, route, 'POST', lifetime.signal,
+          { token: current.token, body: { ...body, signature: signed.signature } });
+      } catch (error) {
+        if (error instanceof CoreRefused) {
+          if (error.code !== 'approval_signature_invalid') pendingChanges.current.delete(intent);
+          setProjectMessage(projectErrors[error.code] ?? 'Core did not accept this change.');
+          if (session.current === current) await read(current).catch(() => undefined);
+          return;
+        }
+        throw error;
+      }
+      pendingChanges.current.delete(intent);
+      recorded = true;
+      setProjectMessage('register' in change ? `Registered ${change.register.name}. Core recorded it.`
+        : change.remove.outcome === 'delete' ? `Deleted ${change.remove.name}. Core kept a record of the removal.`
+        : `Stopped and archived ${change.remove.name}. Its history is kept.`);
+      if (session.current === current) await read(current).catch(() => undefined);
+    }, 'Could not send the change. Check the private connection; nothing changes unless Core confirms it. ' +
+      'Trying again is safe.').then(() => recorded);
+  }
+
   const status: 'offline' | 'live' | 'saved' = offline || unreachable ? 'offline' : fresh ? 'live' : 'saved';
   return {
     dashboard: snapshot?.dashboard, life: snapshot?.life, ledger: snapshot?.ledger, treasury: snapshot?.treasury,
     intelligence: snapshot?.intelligence, push, status, expiresAt, busy, message, storageMessage,
     connect, disconnect, refresh: unlock, offline, renewable, actions, decide, decisionMessage, research, reviewResearch, reviewMessage,
-    proposals, decideProposal, proposalMessage,
+    proposals, decideProposal, proposalMessage, projects, projectMessage, previewRemoval, changeProject,
     approvals: session.current?.approvals ?? false,
     removeSnapshot: () => run(clearSnapshot, 'Could not clear the saved Core snapshot.'),
   };

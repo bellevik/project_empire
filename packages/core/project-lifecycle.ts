@@ -46,18 +46,19 @@ const lifecycleInputSchema = {
 };
 
 export async function recordProjectTransition(client: PoolClient, id: string, previous: State, state: State,
-  input: Input | { transition_id: string; action: 'emergency_pause'; incident_id: string }, commandId: string | null) {
+  input: Input | { transition_id: string; action: 'emergency_pause'; incident_id: string }, commandId: string | null,
+  source: { actor: string; provenance: string } = { actor: 'local-operator', provenance: 'core-lifecycle' }) {
   await client.query('UPDATE empire_core.projects SET lifecycle_state = $2 WHERE id = $1', [id, state]);
   const { rows: [receipt] } = await client.query(`
     WITH audited AS (
       INSERT INTO empire_core.audit_events (action, project_id, actor, command_id, provenance)
-      VALUES ('project.lifecycle.' || ($6::jsonb->>'action'), $1, 'local-operator', $5, 'core-lifecycle') RETURNING id
+      VALUES ('project.lifecycle.' || ($6::jsonb->>'action'), $1, $7, $5, $8) RETURNING id
     )
     INSERT INTO empire_core.project_lifecycle_transitions
       (project_id, transition_id, previous_state, state, command_id, input, audit_event_id)
     SELECT $1, $2, $3, $4, $5, $6, id FROM audited
     RETURNING ${fields}, input->>'action' AS action
-  `, [id, input.transition_id, previous, state, commandId, input]);
+  `, [id, input.transition_id, previous, state, commandId, input, source.actor, source.provenance]);
   return receipt;
 }
 

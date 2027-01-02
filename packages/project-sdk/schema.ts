@@ -4,6 +4,58 @@
  */
 
 export interface paths {
+    "/v1/projects/registrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["registerProjectChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{id}/removal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get: operations["previewProjectRemoval"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{id}/removals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["removeProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/health": {
         parameters: {
             query?: never;
@@ -592,6 +644,66 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        ProjectKind: "app" | "game" | "service" | "content" | "other";
+        /** @description Registers a project from the phone or a Mac script (P05-06). A retry with the same change_id and input returns the original receipt. */
+        ProjectChangeRegistration: {
+            /** Format: uuid */
+            change_id: string;
+            id: string;
+            name: string;
+            kind: components["schemas"]["ProjectKind"];
+            /** @description Optional store or repository page. HTTPS only, without credentials. */
+            link?: string;
+        };
+        /** @description Removes a project. Core refuses with removal_outcome_changed if the outcome the owner confirmed no longer applies. */
+        ProjectRemovalInput: {
+            /** Format: uuid */
+            change_id: string;
+            /** @enum {string} */
+            expected_outcome: "delete" | "archive";
+        };
+        /** @description What removing the project would do. A project with any history is stopped and archived; only one with none is deleted. */
+        ProjectRemovalPreview: {
+            project_id: string;
+            name: string;
+            state: components["schemas"]["ProjectLifecycleState"];
+            /** @enum {string} */
+            outcome: "delete" | "archive";
+            removable: boolean;
+            /** @enum {string|null} */
+            reason: "project_already_archived" | "emergency_pause_active" | null;
+            history: {
+                ledger_entries: number;
+                commands: number;
+                credentials: number;
+                transitions: number;
+                reports: number;
+                actions: number;
+                audit_events: number;
+            };
+        };
+        ProjectChangeReceipt: {
+            /** Format: uuid */
+            change_id: string;
+            project_id: string;
+            /** @enum {string} */
+            change: "register" | "remove";
+            /** @enum {string} */
+            outcome: "registered" | "archived" | "deleted";
+            /** @enum {string} */
+            source: "operator" | "phone";
+            /** Format: date-time */
+            recorded_at: string;
+            /** @description Present on the first response to a registration. */
+            project?: {
+                id: string;
+                name: string;
+                kind: components["schemas"]["ProjectKind"];
+                link: string | null;
+                status: components["schemas"]["ProjectLifecycleState"];
+            };
+        };
         Health: {
             /** @constant */
             status: "ok";
@@ -1416,6 +1528,141 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    registerProjectChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectChangeRegistration"];
+            };
+        };
+        responses: {
+            /** @description Original receipt on replay. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectChangeReceipt"];
+                };
+            };
+            /** @description Project registered and audited. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectChangeReceipt"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description The project ID exists, the change_id was used for other input, or an emergency hold is active. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    previewProjectRemoval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What removal would do. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectRemovalPreview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description Project is absent. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    removeProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectRemovalInput"];
+            };
+        };
+        responses: {
+            /** @description Original receipt on replay. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectChangeReceipt"];
+                };
+            };
+            /** @description Project archived through the lifecycle, or deleted when it had no history. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectChangeReceipt"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description Project is absent. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Already archived, the outcome changed since the owner confirmed, a change_id conflict, or an emergency hold is active. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            500: components["responses"]["Unexpected"];
+        };
+    };
     health: {
         parameters: {
             query?: never;
