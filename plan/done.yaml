@@ -682,3 +682,14 @@ tasks:
     acceptance: ["Exercise restore, reboot and lost-device recovery; record observed RPO/RTO and gaps."]
     evidence: ["tasks/P20-03.md", "docs/runbooks/recovery.md", "docs/runbooks/closing-core.md", "tasks/verification/p20-03-loopback.ts", "scripts/backup.py", "scripts/test_backup.py", "scripts/lost-phone-drill.py"]
     commit_ref: "6837195"
+  - id: P22-04
+    epic: "P22"
+    title: "Connect external games to the ledger"
+    depends_on: ["P03-02", "P06-02", "P22-01", "P05-06"]
+    risk: "local"
+    estimated_hours: 6
+    status: "complete"
+    spec: "docs/plan/p22-games.md"
+    acceptance: ["A runbook and checked-in script register an external game as an Empire project and import App Store proceeds and ad network payout reports into the ledger with source references, FX and reconciliation evidence; the import (parsing, deduplication and FX) runs in Core behind an authenticated route that the Mac script uses and the phone can use in P05-07, and a one-off income or cost can be added with one command; synthetic report fixtures prove retries and overlapping reports do not double count; the owner's manual download steps are documented."]
+    evidence: ["tasks/P22-04.md#verification-2-january-2027", "packages/core/ledger-imports.test.ts", "docs/runbooks/money.md", "tasks/P22-04.md#migration-and-restart-2-january-2027", "packages/core/fixtures/ledger-imports/README.md"]
+    commit_ref: "0f4deac"
