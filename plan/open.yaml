@@ -165,7 +165,7 @@ tasks:
     spec: "docs/plan/p22-games.md"
     acceptance: ["A runbook and checked-in script register an external game as an Empire project and import App Store proceeds and ad network payout reports into the ledger with source references, FX and reconciliation evidence; the import (parsing, deduplication and FX) runs in Core behind an authenticated route that the Mac script uses and the phone can use in P05-07, and a one-off income or cost can be added with one command; synthetic report fixtures prove retries and overlapping reports do not double count; the owner's manual download steps are documented."]
     evidence: ["tasks/P22-04.md#verification-2-january-2027", "packages/core/ledger-imports.test.ts", "docs/runbooks/money.md", "packages/core/fixtures/ledger-imports/README.md"]
-    commit_ref: null
+    commit_ref: "0f4deac"
   - id: P22-05
     epic: "P22"
     title: "Connect the first released game"
