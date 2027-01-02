@@ -141,7 +141,7 @@ tasks:
     status: "verifying"
     spec: "docs/plan/p05-actions.md"
     acceptance: ["From the app the owner lists projects, registers a new one (name, kind, optional store or repository link) and removes one with Touch ID; removal stops and archives a project that has money, commands, credentials or lifecycle history and deletes only a project with none, and the app says which before confirming; Core validates and audits each change with the phone as source, retries are idempotent, and the same routes work from a Mac script; tests cover validation, idempotency, archive versus delete and a revoked phone; the owner passes a phone check on a new build."]
-    evidence: ["tasks/P05-06.md#verification-2-january-2027", "packages/core/project-changes.test.ts", "apps/ios/core-projects.test.mjs", "docs/runbooks/projects.md"]
+    evidence: ["tasks/P05-06.md#verification-2-january-2027", "tasks/P05-06.md#phone-check-on-build-18-2-january-2027", "packages/core/project-changes.test.ts", "apps/ios/core-projects.test.mjs", "docs/runbooks/projects.md"]
     commit_ref: "ed422e0"
   - id: P05-07
     epic: "P05"

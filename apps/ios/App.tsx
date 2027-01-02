@@ -183,7 +183,8 @@ function Dashboard({ navigation, setNavigation, lock, core, pairing, setPairing 
         <View style={styles.main}>
           <ScrollView key={screen} style={styles.root}
             contentContainerStyle={[styles.frame, styles.content, { paddingBottom: 32 + bottom }]}
-            keyboardShouldPersistTaps="handled" refreshControl={pullToRefresh}>
+            keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
+            keyboardDismissMode="interactive" refreshControl={pullToRefresh}>
             <View style={styles.pageHeading}>
               <Text style={[styles.wordmark, { color: colors.accent }]}>Empire</Text>
               <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{screen}</Text>

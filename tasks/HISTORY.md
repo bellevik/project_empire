@@ -8,6 +8,8 @@ IG04 and IG05 verified rules and defer and the three routine call sites. Both IG
 
 ## Verified checkpoints
 
+- [P12-02](P12-02.md#verification-31-december-2026): mechanism library, invention rounds with inventor and separate skeptic, gates, Core proposal routes and the Discover → Proposals screen. `npm run check` passed (75 Node, 8 worker, 32 research tests); app `tsc`, 35 tests and the iOS bundle passed. Seed library recorded (8 mechanisms, 24 observations) and replayed with 0 added. No real agent ran. 0 SEK.
+
 - [P09-04 owner review](P09-04.md#owner-review-31-december-2026): 33 scheduled items reviewed blind on the phone. 26 relevant; the filter shortlisted 22 of them (recall 85%) with 3 irrelevant shortlists (precision 88%). `income` collected 2 relevant out of 6. 0 SEK.
 
 - [P09-04 first real runs](P09-04.md#owner-approval-and-first-real-run-30-december-2026): four scheduled Codex collections with web search, each succeeded on the first attempt. 33 items imported and triaged at 0 SEK, 30 of 33 URLs answered 200 to `curl` (the other three sites refuse scripted clients). The login job is installed. 0 SEK.
