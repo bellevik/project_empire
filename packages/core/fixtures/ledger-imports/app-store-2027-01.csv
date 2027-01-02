@@ -1,0 +1,6 @@
+Country or Region (Currency),Units,Earned,Pre-Tax Subtotal,Input Tax,Adjustments,Withholding Tax,Total Owed,Exchange Rate,Proceeds,Bank Account Currency
+Americas (USD),41,28.70,28.70,0.00,0.00,0.00,28.70,10.48210,300.84,SEK
+Euro-Zone (EUR),22,15.40,15.40,0.00,0.00,0.00,15.40,11.20450,172.55,SEK
+Sweden (SEK),9,63.00,63.00,0.00,0.00,0.00,63.00,1.00000,63.00,SEK
+Japan (JPY),0,0,0,0,0,0,0,0.07012,0.00,SEK
+Total,,,,,,,,,536.39,SEK

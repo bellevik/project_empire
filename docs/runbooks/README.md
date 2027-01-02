@@ -9,5 +9,6 @@
 - [Scheduled research](scheduled-research.md)
 - [Closing Core: backups and the lost-phone drill](closing-core.md)
 - [Managing projects from the phone or the Mac](projects.md)
+- [Recording money: payout reports and one-off entries](money.md)
 
 G0 records a read-only inventory and an [initial threat model](../decisions/g0-threat-model.md). Track operational exercise evidence in [P20-03](../../tasks/P20-03.md).

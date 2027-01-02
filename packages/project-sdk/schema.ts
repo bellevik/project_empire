@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/v1/ledger/imports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Parse a payout report and say what importing it would record, without writing. 400 names the problem: import_columns_missing (with the missing columns), import_fx_rate_missing (with the currency and dates), import_period_required and the like. */
+        post: operations["previewLedgerImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ledger/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Record every new payout in a report as a ledger entry with the report as reconciliation evidence. Payouts already in the ledger are skipped; one with other values refuses the whole import. */
+        post: operations["recordLedgerImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/projects/registrations": {
         parameters: {
             query?: never;
@@ -644,6 +678,121 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        LedgerImportPreviewInput: {
+            project_id: string;
+            /** @enum {string} */
+            format: "app-store" | "ad-payments" | "payouts";
+            /** @description The report file as text: comma-, semicolon- or tab-separated with a header row. */
+            report: string;
+            /** @description Ledger source system for the payouts, such as admob. Required for ad-payments and payouts; app-store defaults to app-store. */
+            source?: string;
+            /** @description Fiscal month the App Store payment covers. Required for app-store. */
+            period?: string;
+            /**
+             * Format: date
+             * @description Date the App Store payment reached the bank. Required for app-store.
+             */
+            paid_on?: string;
+            /** @description Rates for non-SEK payouts. Each payout uses the latest rate for its currency dated on or up to 7 days before it was paid. */
+            fx_rates?: {
+                currency: string;
+                /** @description SEK per unit of the currency. */
+                rate: string;
+                /** Format: date */
+                rate_date: string;
+                source_reference: string;
+            }[];
+        };
+        LedgerImportInput: {
+            /**
+             * Format: uuid
+             * @description Chosen by the caller. A retry with the same ID and input replays the receipt.
+             */
+            import_id: string;
+            project_id: string;
+            /** @enum {string} */
+            format: "app-store" | "ad-payments" | "payouts";
+            /** @description The report file as text: comma-, semicolon- or tab-separated with a header row. */
+            report: string;
+            /** @description Ledger source system for the payouts, such as admob. Required for ad-payments and payouts; app-store defaults to app-store. */
+            source?: string;
+            /** @description Fiscal month the App Store payment covers. Required for app-store. */
+            period?: string;
+            /**
+             * Format: date
+             * @description Date the App Store payment reached the bank. Required for app-store.
+             */
+            paid_on?: string;
+            /** @description Rates for non-SEK payouts. Each payout uses the latest rate for its currency dated on or up to 7 days before it was paid. */
+            fx_rates?: {
+                currency: string;
+                /** @description SEK per unit of the currency. */
+                rate: string;
+                /** Format: date */
+                rate_date: string;
+                source_reference: string;
+            }[];
+        };
+        LedgerImportRow: {
+            line: number;
+            reference: string;
+            label: string;
+            /** @enum {string} */
+            category: "revenue" | "refund";
+            /** Format: date */
+            recognized_on: string;
+            /** Format: date */
+            settled_on: string;
+            amount_minor: string;
+            currency: string;
+            fx: null | {
+                rate: string;
+                /** Format: date */
+                rate_date: string;
+                source_reference: string;
+            };
+            amount_sek_minor: string;
+            /** Format: uuid */
+            entry_id: string;
+            /**
+             * @description new: the import records it. already_recorded: an identical payout is in the ledger. conflict: the same payout is in the ledger with other values, so the import is refused.
+             * @enum {string}
+             */
+            state: "new" | "already_recorded" | "conflict";
+        };
+        LedgerImportPreview: {
+            project_id: string;
+            /** @enum {string} */
+            format: "app-store" | "ad-payments" | "payouts";
+            source_system: string;
+            report_sha256: string;
+            rows: components["schemas"]["LedgerImportRow"][];
+            skipped: {
+                line: number;
+                reason: string;
+            }[];
+            totals: components["schemas"]["LedgerImportTotals"];
+        };
+        LedgerImportTotals: {
+            new: number;
+            already_recorded: number;
+            conflicts: number;
+            new_sek_minor: string;
+        };
+        LedgerImportReceipt: {
+            /** Format: uuid */
+            import_id: string;
+            project_id: string;
+            /** @enum {string} */
+            format: "app-store" | "ad-payments" | "payouts";
+            report_sha256: string;
+            entries: components["schemas"]["LedgerImportRow"][];
+            /** @enum {string} */
+            source: "operator" | "phone";
+            /** Format: date-time */
+            recorded_at: string;
+            totals: components["schemas"]["LedgerImportTotals"];
+        };
         /** @enum {string} */
         ProjectKind: "app" | "game" | "service" | "content" | "other";
         /** @description Registers a project from the phone or a Mac script (P05-06). A retry with the same change_id and input returns the original receipt. */
@@ -1528,6 +1677,96 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    previewLedgerImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerImportPreviewInput"];
+            };
+        };
+        responses: {
+            /** @description What the import would record. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerImportPreview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description The project does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+        };
+    };
+    recordLedgerImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerImportInput"];
+            };
+        };
+        responses: {
+            /** @description Original receipt on replay. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerImportReceipt"];
+                };
+            };
+            /** @description Import recorded. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerImportReceipt"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description The project does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The import_id was used for other input (import_id_conflict), or a payout is already in the ledger with other values (ledger_entry_conflict). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+        };
+    };
     registerProjectChange: {
         parameters: {
             query?: never;

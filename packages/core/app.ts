@@ -10,6 +10,7 @@ import { registerLedgerRoutes } from './ledger.ts';
 import { registerLedgerReconciliation } from './ledger-reconciliation.ts';
 import { registerLedgerReports } from './ledger-report.ts';
 import { registerLifeRoutes } from './life.ts';
+import { registerLedgerImportRoutes } from './ledger-imports.ts';
 import { registerProjectChangeRoutes } from './project-changes.ts';
 import { registerCommandRoutes } from './project-commands.ts';
 import { projectParams, registerProjectCredentials } from './project-credentials.ts';
@@ -84,7 +85,7 @@ export function buildApp(pool: Pool, token: string, logger: boolean | Writable =
           empire_core.push_registration, empire_core.push_deliveries, empire_core.push_policy,
           empire_core.push_notices, empire_core.push_digests, empire_core.gateway_routes,
           empire_core.gateway_models, empire_core.gateway_model_events, empire_core.gateway_outcomes,
-          empire_core.agent_usage_snapshots, empire_core.project_changes LIMIT 0
+          empire_core.agent_usage_snapshots, empire_core.project_changes, empire_core.ledger_imports LIMIT 0
       `);
       return { status: 'ok' };
     } catch (error) {
@@ -150,6 +151,7 @@ export function buildApp(pool: Pool, token: string, logger: boolean | Writable =
   });
 
   registerProjectChangeRoutes(app, pool);
+  registerLedgerImportRoutes(app, pool);
   registerReportRoutes(app, pool);
   registerActionRoutes(app, pool, actionDestinations);
   registerCommandRoutes(app, pool);

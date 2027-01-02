@@ -2,7 +2,7 @@
   "openapi": "3.1.1",
   "info": {
     "title": "Empire Core project API",
-    "version": "1.5.0",
+    "version": "1.6.0",
     "description": "Local development contract. The operator bearer token manages projects and issues commands. A scoped project credential can read its own registration, send its own reports, and poll and acknowledge its own commands. Report identity is scoped by project ID, report kind, and report ID."
   },
   "servers": [
@@ -16,6 +16,120 @@
     }
   ],
   "paths": {
+    "/v1/ledger/imports/preview": {
+      "post": {
+        "operationId": "previewLedgerImport",
+        "description": "Parse a payout report and say what importing it would record, without writing. 400 names the problem: import_columns_missing (with the missing columns), import_fx_rate_missing (with the currency and dates), import_period_required and the like.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerImportPreviewInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What the import would record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerImportPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "The project does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          }
+        }
+      }
+    },
+    "/v1/ledger/imports": {
+      "post": {
+        "operationId": "recordLedgerImport",
+        "description": "Record every new payout in a report as a ledger entry with the report as reconciliation evidence. Payouts already in the ledger are skipped; one with other values refuses the whole import.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerImportInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Original receipt on replay.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerImportReceipt"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Import recorded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerImportReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "The project does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The import_id was used for other input (import_id_conflict), or a payout is already in the ledger with other values (ledger_entry_conflict).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          }
+        }
+      }
+    },
     "/v1/projects/registrations": {
         "post": {
           "operationId": "registerProjectChange",
@@ -2486,6 +2600,429 @@
       }
     },
     "schemas": {
+      "LedgerImportPreviewInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "project_id",
+          "format",
+          "report"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "app-store",
+              "ad-payments",
+              "payouts"
+            ]
+          },
+          "report": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1048576,
+            "description": "The report file as text: comma-, semicolon- or tab-separated with a header row."
+          },
+          "source": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$",
+            "description": "Ledger source system for the payouts, such as admob. Required for ad-payments and payouts; app-store defaults to app-store."
+          },
+          "period": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])$",
+            "description": "Fiscal month the App Store payment covers. Required for app-store."
+          },
+          "paid_on": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "description": "Date the App Store payment reached the bank. Required for app-store."
+          },
+          "fx_rates": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "currency",
+                "rate",
+                "rate_date",
+                "source_reference"
+              ],
+              "properties": {
+                "currency": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                },
+                "rate": {
+                  "type": "string",
+                  "pattern": "^(?:0|[1-9][0-9]{0,14})(?:\\.[0-9]{1,15})?$",
+                  "description": "SEK per unit of the currency."
+                },
+                "rate_date": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                },
+                "source_reference": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256,
+                  "pattern": "\\S"
+                }
+              }
+            },
+            "description": "Rates for non-SEK payouts. Each payout uses the latest rate for its currency dated on or up to 7 days before it was paid."
+          }
+        }
+      },
+      "LedgerImportInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "import_id",
+          "project_id",
+          "format",
+          "report"
+        ],
+        "properties": {
+          "import_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            "description": "Chosen by the caller. A retry with the same ID and input replays the receipt."
+          },
+          "project_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "app-store",
+              "ad-payments",
+              "payouts"
+            ]
+          },
+          "report": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1048576,
+            "description": "The report file as text: comma-, semicolon- or tab-separated with a header row."
+          },
+          "source": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$",
+            "description": "Ledger source system for the payouts, such as admob. Required for ad-payments and payouts; app-store defaults to app-store."
+          },
+          "period": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])$",
+            "description": "Fiscal month the App Store payment covers. Required for app-store."
+          },
+          "paid_on": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "description": "Date the App Store payment reached the bank. Required for app-store."
+          },
+          "fx_rates": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "currency",
+                "rate",
+                "rate_date",
+                "source_reference"
+              ],
+              "properties": {
+                "currency": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                },
+                "rate": {
+                  "type": "string",
+                  "pattern": "^(?:0|[1-9][0-9]{0,14})(?:\\.[0-9]{1,15})?$",
+                  "description": "SEK per unit of the currency."
+                },
+                "rate_date": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                },
+                "source_reference": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256,
+                  "pattern": "\\S"
+                }
+              }
+            },
+            "description": "Rates for non-SEK payouts. Each payout uses the latest rate for its currency dated on or up to 7 days before it was paid."
+          }
+        }
+      },
+      "LedgerImportRow": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "line",
+          "reference",
+          "label",
+          "category",
+          "recognized_on",
+          "settled_on",
+          "amount_minor",
+          "currency",
+          "fx",
+          "amount_sek_minor",
+          "entry_id",
+          "state"
+        ],
+        "properties": {
+          "line": {
+            "type": "integer",
+            "minimum": 2
+          },
+          "reference": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "revenue",
+              "refund"
+            ]
+          },
+          "recognized_on": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "settled_on": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "amount_minor": {
+            "type": "string",
+            "pattern": "^-?[1-9][0-9]{0,18}$"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "fx": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "rate",
+                  "rate_date",
+                  "source_reference"
+                ],
+                "properties": {
+                  "rate": {
+                    "type": "string"
+                  },
+                  "rate_date": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  },
+                  "source_reference": {
+                    "type": "string"
+                  }
+                }
+              }
+            ]
+          },
+          "amount_sek_minor": {
+            "type": "string",
+            "pattern": "^-?[0-9]+$"
+          },
+          "entry_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "new",
+              "already_recorded",
+              "conflict"
+            ],
+            "description": "new: the import records it. already_recorded: an identical payout is in the ledger. conflict: the same payout is in the ledger with other values, so the import is refused."
+          }
+        }
+      },
+      "LedgerImportPreview": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "project_id",
+          "format",
+          "source_system",
+          "report_sha256",
+          "rows",
+          "skipped",
+          "totals"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "app-store",
+              "ad-payments",
+              "payouts"
+            ]
+          },
+          "source_system": {
+            "type": "string"
+          },
+          "report_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LedgerImportRow"
+            }
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "line",
+                "reason"
+              ],
+              "properties": {
+                "line": {
+                  "type": "integer"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/LedgerImportTotals"
+          }
+        }
+      },
+      "LedgerImportTotals": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "new",
+          "already_recorded",
+          "conflicts",
+          "new_sek_minor"
+        ],
+        "properties": {
+          "new": {
+            "type": "integer"
+          },
+          "already_recorded": {
+            "type": "integer"
+          },
+          "conflicts": {
+            "type": "integer"
+          },
+          "new_sek_minor": {
+            "type": "string",
+            "pattern": "^-?[0-9]+$"
+          }
+        }
+      },
+      "LedgerImportReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "import_id",
+          "project_id",
+          "format",
+          "report_sha256",
+          "entries",
+          "source",
+          "recorded_at",
+          "totals"
+        ],
+        "properties": {
+          "import_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "app-store",
+              "ad-payments",
+              "payouts"
+            ]
+          },
+          "report_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LedgerImportRow"
+            }
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "operator",
+              "phone"
+            ]
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/LedgerImportTotals"
+          }
+        }
+      },
       "ProjectKind": {
           "type": "string",
           "enum": [
