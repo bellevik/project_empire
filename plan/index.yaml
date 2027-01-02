@@ -20,6 +20,9 @@ focus:
   # 2027-01-02 owner: Core is finished (P20-03). The app must be for doing, not only viewing:
   # register and remove projects and enter money from the phone. Work these in order.
   phone_control: ["P05-06", "P22-04", "P05-07"]
+  # 2027-01-02 owner: nicer Life graphics as a "version 1.1", flat illustrated from a free human-made
+  # pack (AI-drawn art looks wrong to the owner). Start after the first real income, or when the owner says go.
+  life_v1_1: ["P19-03"]
 gates:
   G0:
     tasks: ["G0-06"]
@@ -78,7 +81,7 @@ tasks:
   - {id: P05-03, status: complete, file: done, depends_on: ["P05-02", "P20-02", "P16-01"], title: "Send notifications automatically under the owner's push policy"}
   - {id: P05-04, status: complete, file: done, depends_on: ["P05-01", "P04-01"], title: "Mark actions manually completed on the phone"}
   - {id: P05-05, status: complete, file: done, depends_on: ["P05-04", "P01-02"], title: "Keep Core reachable from the phone without a drill"}
-  - {id: P05-06, status: verifying, file: open, depends_on: ["P05-05", "P03-02"], title: "Manage projects from the phone"}
+  - {id: P05-06, status: complete, file: done, depends_on: ["P05-05", "P03-02"], title: "Manage projects from the phone"}
   - {id: P05-07, status: queued, file: open, depends_on: ["P05-06", "P22-04"], title: "Enter income and costs from the phone"}
   - {id: P06-01, status: complete, file: done, depends_on: ["P02-02"], title: "Create journal and currency records"}
   - {id: P06-02, status: complete, file: done, depends_on: ["P06-01", "P03-01"], title: "Reconcile accounts and calculate break-even"}
@@ -110,6 +113,7 @@ tasks:
   - {id: P18-02, status: complete, file: done, depends_on: ["P18-01"], title: "Implement archive and wind-down workflow"}
   - {id: P19-01, status: complete, file: done, depends_on: ["P06-02", "P06A-02"], title: "Implement authoritative cosmetic progression"}
   - {id: P19-02, status: complete, file: done, depends_on: ["P19-01", "P04-01"], title: "Render Life and milestone views"}
+  - {id: P19-03, status: queued, file: open, depends_on: ["P19-02"], title: "Illustrate the Life home (version 1.1)"}
   - {id: P20-01, status: complete, file: done, depends_on: ["G0-03", "P03-02"], title: "Translate threat model into boundary tests"}
   - {id: P20-02, status: complete, file: done, depends_on: ["P20-01", "P18-01"], title: "Implement Sentinel and emergency pause"}
   - {id: P20-03, status: complete, file: done, depends_on: ["P01-02", "P01-03", "P20-02"], title: "Exercise recovery and operational runbooks"}
@@ -121,7 +125,7 @@ tasks:
   - {id: P22-01, status: complete, file: done, depends_on: ["P09-03"], title: "Research proven casual game formulas"}
   - {id: P22-02, status: complete, file: done, depends_on: ["P22-01"], title: "Choose the game concepts with the owner"}
   - {id: P22-03, status: complete, file: done, depends_on: ["P22-02"], title: "Write the game design briefs"}
-  - {id: P22-04, status: queued, file: open, depends_on: ["P03-02", "P06-02", "P22-01", "P05-06"], title: "Connect external games to the ledger"}
+  - {id: P22-04, status: ready, file: open, depends_on: ["P03-02", "P06-02", "P22-01", "P05-06"], title: "Connect external games to the ledger"}
   - {id: P22-05, status: queued, file: open, depends_on: ["P22-04"], title: "Connect the first released game"}
   - {id: P22-06, status: ready, file: open, depends_on: ["P22-02"], title: "Research the legal side of publishing games"}
   - {id: P22-07, status: queued, file: open, depends_on: ["P22-03"], title: "Set up the shared games playbook repository"}

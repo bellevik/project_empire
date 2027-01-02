@@ -99,6 +99,18 @@ tasks:
     acceptance: ["Record controlled improvement comparison and update recommendations within approved limits."]
     evidence: []
     commit_ref: null
+  - id: P19-03
+    epic: "P19"
+    title: "Illustrate the Life home (version 1.1)"
+    depends_on: ["P19-02"]
+    risk: "local"
+    estimated_hours: 14
+    status: "queued"
+    start_when: "The first verified real income is in the ledger, or the owner says go."
+    spec: "docs/plan/p19-empire-life.md"
+    acceptance: ["The owner picks a free, human-made flat illustrated art pack from two or three candidates shown as previews, and its source and licence are recorded in a credits file; every home tier is redrawn from that pack as layered illustrations with depth, shadows and window light, with a day and night look that follows the phone's local time; the character has small idle animations (typing, a coffee, looking out of the window); each tier has its own furniture so an upgrade is visible; reduced motion stops every animation and VoiceOver still reads the scene description; authoritative progression is unchanged and no art can change money, risk or spending; the owner passes a phone check on a new build and judges that it does not look AI-drawn."]
+    evidence: []
+    commit_ref: null
   - id: P21-02
     epic: "P21"
     title: "Record first eligible revenue"
@@ -132,17 +144,6 @@ tasks:
     acceptance: ["Review operating capacity and record approved next discovery, optimization and recovery actions."]
     evidence: []
     commit_ref: null
-  - id: P05-06
-    epic: "P05"
-    title: "Manage projects from the phone"
-    depends_on: ["P05-05", "P03-02"]
-    risk: "local"
-    estimated_hours: 6
-    status: "verifying"
-    spec: "docs/plan/p05-actions.md"
-    acceptance: ["From the app the owner lists projects, registers a new one (name, kind, optional store or repository link) and removes one with Touch ID; removal stops and archives a project that has money, commands, credentials or lifecycle history and deletes only a project with none, and the app says which before confirming; Core validates and audits each change with the phone as source, retries are idempotent, and the same routes work from a Mac script; tests cover validation, idempotency, archive versus delete and a revoked phone; the owner passes a phone check on a new build."]
-    evidence: ["tasks/P05-06.md#verification-2-january-2027", "tasks/P05-06.md#phone-check-on-build-18-2-january-2027", "packages/core/project-changes.test.ts", "apps/ios/core-projects.test.mjs", "docs/runbooks/projects.md"]
-    commit_ref: "ed422e0"
   - id: P05-07
     epic: "P05"
     title: "Enter income and costs from the phone"
@@ -160,7 +161,7 @@ tasks:
     depends_on: ["P03-02", "P06-02", "P22-01", "P05-06"]
     risk: "local"
     estimated_hours: 6
-    status: "queued"
+    status: "ready"
     spec: "docs/plan/p22-games.md"
     acceptance: ["A runbook and checked-in script register an external game as an Empire project and import App Store proceeds and ad network payout reports into the ledger with source references, FX and reconciliation evidence; the import (parsing, deduplication and FX) runs in Core behind an authenticated route that the Mac script uses and the phone can use in P05-07, and a one-off income or cost can be added with one command; synthetic report fixtures prove retries and overlapping reports do not double count; the owner's manual download steps are documented."]
     evidence: []

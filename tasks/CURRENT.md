@@ -4,14 +4,16 @@ Branch `main`. The [task index](../plan/index.yaml) holds task status and depend
 
 **Scope (owner, 30 December 2026):** this repository builds the Empire app and its Core. Apps, games and services are created in their own repositories. Each connects back for revenue tracking either automatically (project contract and ledger API) or by the owner entering it manually, depending on the product.
 
-## Next: owner steps for P05-06, then P22-04
+## Next: P22-04, then P05-07
 
 Core is finished. On 2 January 2027 the owner asked that the app be for doing things, not only viewing, and set the order in the index's `phone_control` focus:
-1. **[P05-06](P05-06.md) Manage projects from the phone** (verifying): the owner passed the [phone check on build 18](P05-06.md#phone-check-on-build-18-2-january-2027) on 2 January 2027. Core recorded the register and the delete with source `phone`. One finding: fields were hidden behind the keyboard, and the link field could not be reached at all. The fix is in source for build 19. **Owner steps:** decide whether to mark P05-06 complete now or after the build 19 recheck; on build 19, check that the name and link fields stay above the keyboard while typing.
-2. **[P22-04](../plan/open.yaml) Connect external games to the ledger:** the payout report import now runs in Core behind one route, plus a one-command one-off income or cost. Its index dependency on P05-06 is met when the phone check passes. It reuses the P05-06 change-ID pattern for idempotency.
+1. **[P05-06](P05-06.md) Manage projects from the phone**: the owner passed the [phone check on build 18](P05-06.md#phone-check-on-build-18-2-january-2027) and marked it complete on 2 January 2027. The keyboard fix (fields hidden behind the keyboard) is in build 19, which the owner is uploading. **Owner step:** on build 19, check that the name and link fields in **Register a project…** stay above the keyboard while typing.
+2. **[P22-04](../plan/open.yaml) Connect external games to the ledger:** the payout report import now runs in Core behind one route, plus a one-command one-off income or cost. Ready since P05-06 completed on 2 January 2027; next to work on. It reuses the P05-06 change-ID pattern for idempotency.
 3. **[P05-07](../plan/open.yaml) Enter income and costs from the phone:** one-off entries, reversals, report import from Files and bank confirmation, with Touch ID.
 
-Each phone task ends with a phone check on a new TestFlight build (next build number 19).
+Each phone task ends with a phone check on a new TestFlight build (build 19 is uploading; the next number is 20).
+
+**[P19-03](P19-03.md) Illustrate the Life home (version 1.1)** is queued (owner, 2 January 2027): flat illustrated, from a free human-made pack, because AI-drawn art looks wrong to the owner. It starts after the first verified real income, or when the owner says go.
 
 The owner marked [P12-02](P12-02.md) complete on 31 December 2026. Invention runs weekly on Mondays at 05:00; the next round, `invent-20270104`, is on Monday 4 January 2027. The pursued concept Pourallax is in [ideas](../docs/ideas.md).
 
