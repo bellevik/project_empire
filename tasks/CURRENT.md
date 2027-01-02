@@ -4,11 +4,11 @@ Branch `main`. The [task index](../plan/index.yaml) holds task status and depend
 
 **Scope (owner, 30 December 2026):** this repository builds the Empire app and its Core. Apps, games and services are created in their own repositories. Each connects back for revenue tracking either automatically (project contract and ledger API) or by the owner entering it manually, depending on the product.
 
-## Next: the owner decides whether P20-03 is complete
+## Next: Core is finished; the owner picks the next focus
 
 The owner marked [P12-02](P12-02.md) complete on 31 December 2026. Invention runs weekly on Mondays at 05:00; the next round, `invent-20270104`, is on Monday 4 January 2027. The pursued concept Pourallax is in [ideas](../docs/ideas.md).
 
-The owner ran the [Closing Core sitting](P20-03.md#closing-core-sitting-2-january-2027) on 2 January 2027: a dedicated SMB-only NAS user, the first encrypted backup, the daily backup job, a restore test (RPO 173 seconds, RTO 21 seconds), old key files deleted and the lost-phone drill (containment 219 seconds, access restored in 425 seconds). P20-03 is the last Core task; it is complete when the owner marks it complete. Check `./backup.sh status` after the first scheduled run on 3 January 2027 at 03:30.
+The owner ran the [Closing Core sitting](P20-03.md#closing-core-sitting-2-january-2027) on 2 January 2027: a dedicated SMB-only NAS user, the first encrypted backup, the daily backup job, a restore test (RPO 173 seconds, RTO 21 seconds), old key files deleted and the lost-phone drill (containment 219 seconds, access restored in 425 seconds). The owner marked P20-03 complete on 2 January 2027; all 13 Core-focus tasks are complete. Check `./backup.sh status` after the first scheduled run on 3 January 2027 at 03:30.
 
 Outside Core, P22-04 (ledger import of game payouts) is ready. P22-06 is on hold until the owner asks.
 
@@ -40,6 +40,6 @@ Earlier checkpoints: [HISTORY.md](HISTORY.md).
 
 ## Open items
 
-- [P20-03](P20-03.md) waits for the owner to mark it complete. The first scheduled backup runs on 3 January 2027 at 03:30.
+- The first scheduled backup runs on 3 January 2027 at 03:30; confirm with `./backup.sh status`.
 - The Foundation desk test is stopped. P14-01 needs a passing approved experiment and separate prototype approval.
 P07-01 needs the owner-designated existing repository or redacted contract.

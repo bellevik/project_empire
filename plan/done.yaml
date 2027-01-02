@@ -660,3 +660,14 @@ tasks:
     acceptance: ["The mechanism library records recurring patterns and cycles (such as the yearly rotation of sort-game mechanics found in P22-01) with dated evidence; scheduled inventor and skeptic roles propose original concepts that combine mechanisms rather than copy existing products, each with a prior-art and rights check, and the best reach the owner as comparable proposals."]
     evidence: ["tasks/P12-02.md", "tasks/research/P12-02-mechanisms.json", "docs/runbooks/scheduled-research.md", "packages/research/test_concepts.py", "packages/scheduler/moonshot.test.ts", "packages/core/proposals.test.ts"]
     commit_ref: "18339f8"
+  - id: P20-03
+    epic: "P20"
+    title: "Exercise recovery and operational runbooks"
+    depends_on: ["P01-02", "P01-03", "P20-02"]
+    risk: "security"
+    estimated_hours: 7
+    status: "complete"
+    spec: "docs/plan/p20-sentinel.md"
+    acceptance: ["Exercise restore, reboot and lost-device recovery; record observed RPO/RTO and gaps."]
+    evidence: ["tasks/P20-03.md", "docs/runbooks/recovery.md", "docs/runbooks/closing-core.md", "tasks/verification/p20-03-loopback.ts", "scripts/backup.py", "scripts/test_backup.py", "scripts/lost-phone-drill.py"]
+    commit_ref: "6837195"

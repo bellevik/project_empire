@@ -107,7 +107,7 @@ tasks:
   - {id: P19-02, status: complete, file: done, depends_on: ["P19-01", "P04-01"], title: "Render Life and milestone views"}
   - {id: P20-01, status: complete, file: done, depends_on: ["G0-03", "P03-02"], title: "Translate threat model into boundary tests"}
   - {id: P20-02, status: complete, file: done, depends_on: ["P20-01", "P18-01"], title: "Implement Sentinel and emergency pause"}
-  - {id: P20-03, status: blocked, file: open, depends_on: ["P01-02", "P01-03", "P20-02"], title: "Exercise recovery and operational runbooks"}
+  - {id: P20-03, status: complete, file: done, depends_on: ["P01-02", "P01-03", "P20-02"], title: "Exercise recovery and operational runbooks"}
   - {id: P21-01, status: complete, file: done, depends_on: ["P01-02", "P01-03", "P02-02", "P03-02", "IG03"], title: "Review G1 platform evidence"}
   - {id: P21-02, status: queued, file: open, depends_on: ["P15-02", "P06-02"], title: "Record first eligible revenue"}
   - {id: P21-05, status: complete, file: done, depends_on: ["P04-01", "P05-02", "P06-02", "P06A-02", "P04-03"], title: "Review G2 evidence"}

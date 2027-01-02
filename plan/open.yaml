@@ -99,17 +99,6 @@ tasks:
     acceptance: ["Record controlled improvement comparison and update recommendations within approved limits."]
     evidence: []
     commit_ref: null
-  - id: P20-03
-    epic: "P20"
-    title: "Exercise recovery and operational runbooks"
-    depends_on: ["P01-02", "P01-03", "P20-02"]
-    risk: "security"
-    estimated_hours: 7
-    status: "blocked"
-    spec: "docs/plan/p20-sentinel.md"
-    acceptance: ["Exercise restore, reboot and lost-device recovery; record observed RPO/RTO and gaps."]
-    evidence: ["tasks/P20-03.md", "docs/runbooks/recovery.md", "tasks/verification/p20-03-loopback.ts"]
-    commit_ref: "66c6c5c5fe0a7bbfdc00060ecc95748ee2bdf20c"
   - id: P21-02
     epic: "P21"
     title: "Record first eligible revenue"
