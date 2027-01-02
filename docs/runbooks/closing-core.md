@@ -15,7 +15,7 @@ Each decision has a recommendation. The owner accepted all seven on 1 January 20
 | D3 | **How long archives are kept** | The newest archive of each of the last 14 days and of each of the last 12 months: at most 26 archives, about 20 MB. |
 | D4 | **Who runs the job** | A login job in your signed-in session, like Core and the scheduler. The Mac signs in by itself after a restart (verified in [P01-02](../../tasks/P01-02.md)), so the job runs whenever the Mac is up. Like Core, it would miss runs only while the Mac sits at the login screen. A separate macOS user with a system job would avoid that, at the cost of a second account to maintain. |
 | D5 | **The NAS account** | A dedicated NAS account that can reach only the backup share. `./backup.sh check OTHER_SHARE` proves this: the account must be refused on a share it shouldn't see. If the account you used for the P01-03 drill can see other shares, restrict it in the NAS admin first. |
-| D6 | **Old key files on the Mac** | Delete them after the restore test passes. They are the first, synthetic-only key pair (`recovery-key-staging`) and the staged copy of the current encrypted key (`replacement/recovery-key.pem`). The backup job needs only the public certificate, and the private key's only home should be Apple Passwords, so that losing the Mac doesn't also expose it. |
+| D6 | **Old key files on the Mac** | Delete them after the restore test passes. They are the first, synthetic-only key pair (`recovery-key-staging`) and the staged copy of the current encrypted key (`replacement/recovery-key-staging/recovery-key.pem`). Keep `replacement/backup-recipient.pem`: it is the current public certificate. The backup job needs only that certificate, and the private key's only home should be Apple Passwords, so that losing the Mac doesn't also expose it. |
 | D7 | **Lost-phone drill** | Use the same iPhone, enrolled again, as the replacement device, and the MacBook for the Tailscale admin console. A different replacement device, such as an iPad, is equally fine. |
 
 ## 2. Backups
@@ -51,7 +51,7 @@ Afterwards, as decided in D6:
 
 ```sh
 rm -r ~/Library/Application\ Support/Empire/recovery-key-staging ~/Library/Application\ Support/Empire/backup-recipient.pem
-rm ~/Library/Application\ Support/Empire/replacement/recovery-key.pem
+rm ~/Library/Application\ Support/Empire/replacement/recovery-key-staging/recovery-key.pem
 ```
 
 ## 4. Lost-phone drill

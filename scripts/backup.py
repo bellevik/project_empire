@@ -48,7 +48,7 @@ NODE = REPO / ".dev/node-v24.24.0-darwin-arm64/bin/node"
 SOURCE_DB = {"host": "127.0.0.1", "port": 55432, "user": "empire_dev", "database": "empire_dev"}
 RESEARCH_DB = REPO / ".dev/research.sqlite3"
 SCHEDULE = SUPPORT / "research-schedule.json"
-RECIPIENT = SUPPORT / "replacement/recipient.pem"
+RECIPIENT = SUPPORT / "replacement/backup-recipient.pem"
 # The v2 recovery certificate verified in P01-03 on the synced Passwords entry.
 RECIPIENT_SHA256 = "41:82:70:29:33:D6:D7:D8:5B:C3:CC:FC:CE:FB:78:F1:8F:4C:C3:CA:58:F0:2F:E5:D7:83:69:26:18:78:A6:55"
 ARCHIVE = re.compile(r"empire-(\d{8}T\d{6}Z)\.cms")
