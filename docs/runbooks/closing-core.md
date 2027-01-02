@@ -69,6 +69,8 @@ The script asks before each step and times everything from the moment you declar
 
 If something goes wrong, press Control-C. The Mac's console still reaches Core, and `npm run core:mobile -- issue` pairs the phone again.
 
+If the phone stays at "Starting…" in the Tailscale app after it was removed in the admin console, it is still using its old identity. Log out in the Tailscale app and log in again; if that fails, reinstall Tailscale. Approve the phone in the admin console if it shows "Needs approval".
+
 ## 5. Tell Claude
 
 Say "Core checklist done". Both scripts save their evidence under `~/Library/Application Support/Empire/evidence/` and `backup-status.json`. The evidence holds no device names, addresses or tokens. Claude records it in P20-03 with your decisions. P20-03 is complete when you mark it complete.
