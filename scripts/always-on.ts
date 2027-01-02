@@ -36,6 +36,33 @@ const quiet = (file: string, args: string[]) => {
   }
 };
 
+/**
+ * Stops a login job and waits until launchd has let it go. `launchctl bootout` returns before a running job has
+ * exited (Core may take up to its 25-second exit timeout), and bootstrapping it again too early fails with
+ * "Bootstrap failed: 5: Input/output error".
+ */
+function unload(name: string) {
+  quiet('/bin/launchctl', ['bootout', `${domain}/${name}`]);
+  const deadline = Date.now() + 40_000;
+  while (quiet('/bin/launchctl', ['print', `${domain}/${name}`]) !== undefined) {
+    if (Date.now() > deadline) throw new Error(`${name} did not stop within 40 seconds; try again shortly.`);
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250);
+  }
+}
+
+/** Loads a login job, retrying briefly if launchd still reports the previous instance as busy. */
+function load(plistPath: string) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      run('/bin/launchctl', ['bootstrap', domain, plistPath]);
+      return;
+    } catch (error) {
+      if (attempt >= 5) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2_000);
+    }
+  }
+}
+
 type Serve = { TCP?: Record<string, unknown>; Web?: Record<string, { Handlers?: Record<string, { Proxy?: string }> }>;
   AllowFunnel?: Record<string, boolean>; Foreground?: Record<string, unknown> };
 const serve = (): Serve => JSON.parse(run(tailscale, ['serve', 'status', '--json']) || '{}');
@@ -90,10 +117,10 @@ if (command === 'install') {
     StandardErrorPath: join(logs, 'core.log'),
   };
   const xml = run('/usr/bin/plutil', ['-convert', 'xml1', '-o', '-', '--', '-'], JSON.stringify(definition));
-  quiet('/bin/launchctl', ['bootout', `${domain}/${label}`]);
+  unload(label);
   writeFileSync(plist, xml, { mode: 0o644 });
   run('/usr/bin/plutil', ['-lint', '--', plist]);
-  run('/bin/launchctl', ['bootstrap', domain, plist]);
+  load(plist);
   console.log(`Installed ${label}: Core starts at login and restarts if it stops. Push ${push ? 'on' : 'off (no APNs key)'}.`);
   console.log(`Logs: ${join(logs, 'core.log')}`);
 } else if (command === 'uninstall') {
@@ -126,10 +153,10 @@ if (command === 'install') {
     StandardErrorPath: join(logs, 'scheduler.log'),
   };
   const xml = run('/usr/bin/plutil', ['-convert', 'xml1', '-o', '-', '--', '-'], JSON.stringify(definition));
-  quiet('/bin/launchctl', ['bootout', `${domain}/${researchLabel}`]);
+  unload(researchLabel);
   writeFileSync(researchPlist, xml, { mode: 0o644 });
   run('/usr/bin/plutil', ['-lint', '--', researchPlist]);
-  run('/bin/launchctl', ['bootstrap', domain, researchPlist]);
+  load(researchPlist);
   console.log(`Installed ${researchLabel}: the scheduler runs at login with ${agent} dispatch on and plans research ` +
     `from ${researchSchedule}. Logs: ${join(logs, 'scheduler.log')}`);
 } else if (command === 'research-uninstall') {
